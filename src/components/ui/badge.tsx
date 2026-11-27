@@ -10,6 +10,8 @@ const badgeVariants = cva(
         tonal: 'bg-primary-container text-on-primary-container',
         surface: 'bg-surface-container-high text-on-surface-variant',
         success: 'bg-tertiary-container text-on-tertiary-container',
+        warning: 'bg-warning-container text-on-warning-container',
+        danger: 'bg-danger-container text-on-danger-container',
         outlined: 'border border-outline-variant text-on-surface-variant',
       },
     },

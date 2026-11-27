@@ -21,6 +21,7 @@ const NAV_ITEMS: Array<{
   icon: string
   badge?: string
 }> = [
+  { id: 'catalog', label: 'UI Catalog', icon: 'widgets', badge: '28' },
   { id: 'chat', label: 'Chat', icon: 'chat_bubble_outline' },
   { id: 'stream', label: 'Stream', icon: 'graphic_eq', badge: 'Live' },
   { id: 'build', label: 'Build', icon: 'deployed_code' },

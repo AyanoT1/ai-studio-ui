@@ -32,6 +32,10 @@
   --tertiary-container: #c4eed0;
   --on-tertiary-container: #072711;
 
+  --warning: #b06000;
+  --warning-container: #feefc3;
+  --on-warning-container: #412300;
+
   --danger: #b3261e;
   --danger-container: #f9dedc;
   --on-danger-container: #410e0b;
@@ -69,6 +73,10 @@
   --tertiary: #6dd58c;
   --tertiary-container: rgba(109, 213, 140, 0.14);
   --on-tertiary-container: #c4eed0;
+
+  --warning: #fdd663;
+  --warning-container: rgba(253, 214, 99, 0.14);
+  --on-warning-container: #feefc3;
 
   --danger: #f2b8b5;
   --danger-container: rgba(242, 184, 181, 0.14);
@@ -110,6 +118,10 @@
   --color-tertiary: var(--tertiary);
   --color-tertiary-container: var(--tertiary-container);
   --color-on-tertiary-container: var(--on-tertiary-container);
+
+  --color-warning: var(--warning);
+  --color-warning-container: var(--warning-container);
+  --color-on-warning-container: var(--on-warning-container);
 
   --color-danger: var(--danger);
   --color-danger-container: var(--danger-container);
@@ -190,4 +202,139 @@ body,
   border-radius: 2px;
   background: var(--primary);
   animation: pulse-cursor 0.85s ease-in-out infinite;
+}
+
+/*
+ * Material 3 Motion System — emphasized decelerate cubic-bezier(0.2, 0, 0, 1)
+ * Crisp, zero-bounce desktop workbench animations.
+ */
+@keyframes m3-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes m3-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes m3-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes m3-dialog-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+}
+@keyframes m3-sheet-right-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes m3-sheet-right-out {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+@keyframes m3-sheet-left-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+@keyframes m3-sheet-left-out {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+@keyframes m3-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+@keyframes m3-pop-out {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.96) translateY(-3px);
+  }
+}
+@keyframes m3-accordion-down {
+  from { height: 0; opacity: 0; }
+  to { height: var(--radix-accordion-content-height); opacity: 1; }
+}
+@keyframes m3-accordion-up {
+  from { height: var(--radix-accordion-content-height); opacity: 1; }
+  to { height: 0; opacity: 0; }
+}
+@keyframes m3-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes m3-indeterminate {
+  0% { transform: translateX(-100%) scaleX(0.35); }
+  50% { transform: translateX(40%) scaleX(0.6); }
+  100% { transform: translateX(220%) scaleX(0.35); }
+}
+
+.m3-overlay[data-state="open"] {
+  animation: m3-fade-in 180ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+.m3-overlay[data-state="closed"] {
+  animation: m3-fade-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.m3-dialog[data-state="open"] {
+  animation: m3-dialog-in 210ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+.m3-dialog[data-state="closed"] {
+  animation: m3-dialog-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.m3-sheet-right[data-state="open"] {
+  animation: m3-sheet-right-in 240ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+.m3-sheet-right[data-state="closed"] {
+  animation: m3-sheet-right-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.m3-sheet-left[data-state="open"] {
+  animation: m3-sheet-left-in 240ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+.m3-sheet-left[data-state="closed"] {
+  animation: m3-sheet-left-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.m3-pop[data-state="open"] {
+  animation: m3-pop-in 150ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+.m3-pop[data-state="closed"] {
+  animation: m3-pop-out 110ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.m3-accordion-content[data-state="open"] {
+  animation: m3-accordion-down 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.m3-accordion-content[data-state="closed"] {
+  animation: m3-accordion-up 160ms cubic-bezier(0.4, 0, 1, 1);
+}
+.m3-toast {
+  animation: m3-toast-in 200ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+.m3-progress-indeterminate {
+  animation: m3-indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }

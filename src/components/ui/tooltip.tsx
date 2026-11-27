@@ -31,7 +31,7 @@ export function Tooltip({
           side={side}
           sideOffset={6}
           className={cn(
-            'z-50 rounded-lg bg-surface-container-highest px-2.5 py-1 text-xs font-medium text-on-surface shadow-md ring-1 ring-outline-variant'
+            'm3-pop z-50 rounded-lg bg-surface-container-highest px-2.5 py-1 text-xs font-medium text-on-surface shadow-md ring-1 ring-outline-variant'
           )}
         >
           {content}

@@ -1,4 +1,4 @@
-export type NavSection = 'chat' | 'stream' | 'build' | 'library'
+export type NavSection = 'chat' | 'catalog' | 'stream' | 'build' | 'library'
 
 export interface ModelSpec {
   id: string

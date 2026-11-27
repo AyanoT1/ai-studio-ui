@@ -14,7 +14,17 @@ Default `shadcn/ui` inherits a Vercel/Linear aesthetic (`rounded-md`, `1px` bord
 4. **Google-style typography & icons (`index.html`, `src/components/ui/icon.tsx`):** `DM Sans` + `JetBrains Mono` (`tabular-nums` for token meters & sliders) paired with **Material Symbols Outlined**.
 5. **Zero-latency local state:** Every inspector slider, tool toggle, theme switch, and inline turn edit runs immediately client-side with zero network waterfalls.
 
-## Features
+## Component Catalog (`src/components/ui/`)
+
+The app opens directly onto the interactive **UI Catalog** showcasing all **28 source-owned Radix / shadcn-pattern components** adapted to Google AI Studio's pared-down Material 3 tonal system (with live interactive demos, dark/light token swatches, and copyable JSX snippets):
+
+- **Buttons & Actions:** `button.tsx`, `segmented-control.tsx`, `badge.tsx`, `icon.tsx`
+- **Inputs & Forms:** `input.tsx`, `textarea.tsx`, `switch.tsx`, `checkbox.tsx`, `radio-group.tsx`, `slider.tsx`, `select.tsx`
+- **Overlays & Motion:** `dialog.tsx` (animated Settings modal), `sheet.tsx` (left & right slide-over drawers), `popover.tsx`, `dropdown-menu.tsx`, `command.tsx` (`Ctrl + K` palette), `tooltip.tsx`
+- **Feedback & Status:** `alert.tsx`, `toast.tsx` (M3 snackbar with Undo action), `progress.tsx` (determinate & indeterminate), `skeleton.tsx`
+- **Data & Layout:** `tabs.tsx`, `accordion.tsx`, `card.tsx`, `table.tsx`, `avatar.tsx`, `breadcrumb.tsx`, `separator.tsx`
+
+## Workbench Features
 
 - **3-pane AI Studio Workbench:** Collapsible navigation rail, elevated center prompt canvas, collapsible **Run settings** inspector.
 - **Interactive Prompt Playground:** Collapsible System Instructions, inline turn editing, rerun/regenerate, collapsible **Thinking process** accordion, attachment chips, live token counter, and `Ctrl/Cmd + Enter` to run.

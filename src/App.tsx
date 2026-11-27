@@ -16,6 +16,9 @@ import { Sidebar } from '@/components/Sidebar'
 import { RunSettingsPanel } from '@/components/RunSettingsPanel'
 import { ChatTurn } from '@/components/ChatTurn'
 import { GetCodeDialog } from '@/components/GetCodeDialog'
+import { ComponentCatalogView } from '@/components/ComponentCatalogView'
+import { CommandPalette, type CommandItemSpec } from '@/components/ui/command'
+import { ToastViewport, type ToastItem } from '@/components/ui/toast'
 import {
   ApiKeyDialog,
   BuildView,
@@ -47,7 +50,33 @@ export default function App() {
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [rightPanelOpen, setRightPanelOpen] = useState(true)
-  const [activeSection, setActiveSection] = useState<NavSection>('chat')
+  const [activeSection, setActiveSection] = useState<NavSection>('catalog')
+  const [commandOpen, setCommandOpen] = useState(false)
+  const [toasts, setToasts] = useState<ToastItem[]>([])
+
+  const notify = useCallback((toast: Omit<ToastItem, 'id'>) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+    setToasts((prev) => [...prev.slice(-3), { ...toast, id }])
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id))
+    }, 3600)
+  }, [])
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id))
+  }, [])
+
+  // Global Ctrl+K / Cmd+K shortcut for Command Palette
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setCommandOpen((o) => !o)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   const [promptTitle, setPromptTitle] = useState(SAVED_PROMPTS[0].title)
   const [editingTitle, setEditingTitle] = useState(false)
@@ -406,6 +435,72 @@ export default function App() {
     setAttachments((prev) => (prev.some((a) => a.id === sample.id) ? prev : [...prev, sample]))
   }
 
+  const commandItems = useMemo<CommandItemSpec[]>(
+    () => [
+      {
+        id: 'nav-catalog',
+        group: 'Navigation',
+        label: 'Open UI Component Catalog',
+        icon: 'widgets',
+        onSelect: () => setActiveSection('catalog'),
+      },
+      {
+        id: 'nav-chat',
+        group: 'Navigation',
+        label: 'Open Chat Playground',
+        icon: 'chat_bubble_outline',
+        onSelect: () => setActiveSection('chat'),
+      },
+      {
+        id: 'nav-stream',
+        group: 'Navigation',
+        label: 'Open Stream Realtime',
+        icon: 'graphic_eq',
+        onSelect: () => setActiveSection('stream'),
+      },
+      {
+        id: 'nav-build',
+        group: 'Navigation',
+        label: 'Open Build Live Preview',
+        icon: 'deployed_code',
+        onSelect: () => setActiveSection('build'),
+      },
+      {
+        id: 'nav-library',
+        group: 'Navigation',
+        label: 'Open My Library',
+        icon: 'folder_open',
+        onSelect: () => setActiveSection('library'),
+      },
+      {
+        id: 'act-theme',
+        group: 'Actions',
+        label: `Switch to ${theme === 'dark' ? 'Light' : 'Dark'} theme`,
+        icon: theme === 'dark' ? 'light_mode' : 'dark_mode',
+        shortcut: 'Theme',
+        onSelect: () => {
+          setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
+          notify({ title: `Switched to ${theme === 'dark' ? 'Light' : 'Dark'} theme` })
+        },
+      },
+      {
+        id: 'act-code',
+        group: 'Actions',
+        label: 'Get SDK code snippet',
+        icon: 'code',
+        onSelect: () => setCodeDialogOpen(true),
+      },
+      {
+        id: 'act-key',
+        group: 'Actions',
+        label: 'Configure Gemini API key',
+        icon: 'key',
+        onSelect: () => setApiKeyDialogOpen(true),
+      },
+    ],
+    [notify, theme]
+  )
+
   return (
     <TooltipProvider>
       <div className="flex h-screen w-screen overflow-hidden bg-surface-dim text-on-surface">
@@ -424,6 +519,14 @@ export default function App() {
 
         {/* Center Elevated Workspace Sheet */}
         <main className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[20px] bg-surface ring-1 ring-outline-variant">
+          {activeSection === 'catalog' && (
+            <ComponentCatalogView
+              theme={theme}
+              onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+              onOpenCommand={() => setCommandOpen(true)}
+              onNotify={notify}
+            />
+          )}
           {activeSection === 'stream' && <StreamRealtimeView />}
           {activeSection === 'build' && <BuildView />}
           {activeSection === 'library' && (
@@ -760,6 +863,14 @@ export default function App() {
           apiKey={apiKey}
           onSaveKey={handleSaveApiKey}
         />
+
+        <CommandPalette
+          open={commandOpen}
+          onOpenChange={setCommandOpen}
+          items={commandItems}
+        />
+
+        <ToastViewport toasts={toasts} onDismiss={dismissToast} />
       </div>
     </TooltipProvider>
   )
