@@ -742,7 +742,7 @@ export default function App() {
                       }}
                       rows={1}
                       placeholder="Start typing a prompt..."
-                      className="max-h-[180px] w-full resize-none bg-transparent px-1.5 py-1 text-[14px] leading-relaxed text-on-surface placeholder:text-on-surface-muted outline-none"
+                      className="block max-h-[180px] w-full resize-none bg-transparent px-1.5 py-1 text-[14px] leading-relaxed text-on-surface placeholder:text-on-surface-muted outline-none"
                     />
 
                     {/* Bottom Composer Bar */}

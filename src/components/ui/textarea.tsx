@@ -10,9 +10,9 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     <textarea
       ref={ref}
       className={cn(
-        'flex min-h-[88px] w-full resize-y rounded-2xl bg-surface-container-high px-3.5 py-2.5 text-[13.5px] leading-relaxed text-on-surface placeholder:text-on-surface-muted transition-[box-shadow,background-color] duration-100 outline-none',
+        'block min-h-[88px] w-full resize-y rounded-2xl bg-surface-container-high px-3.5 py-2.5 text-left text-[13.5px] leading-relaxed text-on-surface placeholder:text-on-surface-muted transition-[box-shadow,background-color] duration-100 outline-none',
         error
-          ? 'ring-1.5 ring-danger focus:ring-2 focus:ring-danger'
+          ? 'ring-[1.5px] ring-danger focus:ring-2 focus:ring-danger'
           : 'hover:bg-surface-container-highest/75 focus:bg-surface-container-high focus:ring-2 focus:ring-primary/50',
         'disabled:cursor-not-allowed disabled:opacity-45',
         className

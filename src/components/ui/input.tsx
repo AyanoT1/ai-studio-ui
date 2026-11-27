@@ -21,18 +21,18 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <Icon
             name={leadingIcon}
             size={18}
-            className="pointer-events-none absolute left-3 text-on-surface-variant"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant"
           />
         )}
         <input
           ref={ref}
           className={cn(
-            'flex h-10 w-full bg-surface-container-high px-3.5 text-[13.5px] text-on-surface placeholder:text-on-surface-muted transition-[box-shadow,background-color] duration-100 outline-none',
+            'block h-10 w-full bg-surface-container-high px-3.5 text-[13.5px] text-on-surface placeholder:text-on-surface-muted transition-[box-shadow,background-color] duration-100 outline-none',
             pill ? 'rounded-full' : 'rounded-xl',
             leadingIcon && 'pl-9.5',
             trailingIcon && 'pr-9.5',
             error
-              ? 'ring-1.5 ring-danger focus:ring-2 focus:ring-danger'
+              ? 'ring-[1.5px] ring-danger focus:ring-2 focus:ring-danger'
               : 'hover:bg-surface-container-highest/75 focus:bg-surface-container-high focus:ring-2 focus:ring-primary/50',
             'disabled:cursor-not-allowed disabled:opacity-45',
             className
@@ -43,7 +43,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           <Icon
             name={trailingIcon}
             size={18}
-            className="pointer-events-none absolute right-3 text-on-surface-variant"
+            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant"
           />
         )}
       </div>

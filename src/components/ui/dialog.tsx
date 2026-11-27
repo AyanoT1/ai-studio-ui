@@ -13,22 +13,24 @@ export const DialogContent = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <DialogPrimitive.Portal>
     <DialogPrimitive.Overlay className="m3-overlay fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px]" />
-    <DialogPrimitive.Content
-      ref={ref}
-      className={cn(
-        'm3-dialog fixed left-1/2 top-1/2 z-50 grid w-[min(92vw,720px)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-[28px] bg-surface-container p-6 text-on-surface shadow-2xl ring-1 ring-outline-variant focus:outline-none',
-        className
-      )}
-      {...props}
-    >
-      {children}
-      <DialogPrimitive.Close
-        aria-label="Close"
-        className="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors duration-100 hover:bg-surface-container-high hover:text-on-surface focus:outline-none"
+    <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
+      <DialogPrimitive.Content
+        ref={ref}
+        className={cn(
+          'm3-dialog pointer-events-auto relative grid max-h-[90vh] w-[min(92vw,720px)] gap-4 overflow-y-auto rounded-[28px] bg-surface-container p-6 text-on-surface shadow-2xl ring-1 ring-outline-variant focus:outline-none',
+          className
+        )}
+        {...props}
       >
-        <Icon name="close" size={18} />
-      </DialogPrimitive.Close>
-    </DialogPrimitive.Content>
+        {children}
+        <DialogPrimitive.Close
+          aria-label="Close"
+          className="absolute right-4 top-4 inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors duration-100 hover:bg-surface-container-high hover:text-on-surface focus:outline-none"
+        >
+          <Icon name="close" size={18} />
+        </DialogPrimitive.Close>
+      </DialogPrimitive.Content>
+    </div>
   </DialogPrimitive.Portal>
 ))
 DialogContent.displayName = 'DialogContent'

@@ -77,11 +77,12 @@ export function CommandPalette({
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="m3-overlay fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px]" />
-        <DialogPrimitive.Content
-          onKeyDown={handleKeyDown}
-          aria-describedby={undefined}
-          className="m3-dialog fixed left-1/2 top-[38%] z-50 w-[min(92vw,560px)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[26px] bg-surface-container text-on-surface shadow-2xl ring-1 ring-outline-variant focus:outline-none"
-        >
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-start justify-center p-4 pt-[15vh]">
+          <DialogPrimitive.Content
+            onKeyDown={handleKeyDown}
+            aria-describedby={undefined}
+            className="m3-dialog pointer-events-auto relative w-[min(92vw,560px)] overflow-hidden rounded-[26px] bg-surface-container text-on-surface shadow-2xl ring-1 ring-outline-variant focus:outline-none"
+          >
           <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
           <div className="flex items-center gap-3 border-b border-outline-variant px-4 py-3">
             <Icon name="search" size={19} className="text-on-surface-variant" />
@@ -142,7 +143,8 @@ export function CommandPalette({
               ))
             )}
           </div>
-        </DialogPrimitive.Content>
+          </DialogPrimitive.Content>
+        </div>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
   )
