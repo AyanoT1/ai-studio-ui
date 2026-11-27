@@ -1,0 +1,412 @@
+import { useEffect, useState } from 'react'
+import { cn } from '@/lib/utils'
+import { Icon } from '@/components/ui/icon'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import type { SavedPrompt } from '@/types/studio'
+
+/* -------------------------------------------------------------------------- */
+/* Stream Realtime View                                                       */
+/* -------------------------------------------------------------------------- */
+
+const VOICES = ['Puck', 'Charon', 'Kore', 'Fenrir', 'Aoede']
+
+export function StreamRealtimeView() {
+  const [live, setLive] = useState(false)
+  const [voice, setVoice] = useState('Puck')
+  const [mode, setMode] = useState<'mic' | 'webcam' | 'screen'>('mic')
+  const [bars, setBars] = useState<number[]>(() => Array.from({ length: 24 }, () => 18))
+
+  useEffect(() => {
+    if (!live) {
+      setBars(Array.from({ length: 24 }, () => 14))
+      return
+    }
+    const id = window.setInterval(() => {
+      setBars((prev) =>
+        prev.map((_, idx) => {
+          const wave = Math.sin(Date.now() / 180 + idx * 0.55) * 32 + 44
+          const jitter = Math.random() * 26
+          return Math.max(12, Math.min(96, Math.round(wave + jitter - 12)))
+        })
+      )
+    }, 95)
+    return () => window.clearInterval(id)
+  }, [live])
+
+  return (
+    <div className="flex h-full flex-col">
+      <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
+        <div className="flex items-center gap-2.5">
+          <span className="text-[15px] font-medium text-on-surface">Stream Realtime</span>
+          <Badge variant={live ? 'success' : 'surface'}>
+            <span
+              className={cn(
+                'h-1.5 w-1.5 rounded-full',
+                live ? 'bg-tertiary animate-pulse' : 'bg-on-surface-muted'
+              )}
+            />
+            {live ? 'Connected · 112ms RTT' : 'Idle'}
+          </Badge>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {VOICES.map((v) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setVoice(v)}
+              className={cn(
+                'h-7 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors duration-100',
+                voice === v
+                  ? 'bg-primary-container text-on-primary-container'
+                  : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
+              )}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <div className="flex flex-1 flex-col items-center justify-center gap-7 p-6">
+        {/* Waveform Surface */}
+        <div className="flex h-52 w-full max-w-xl flex-col items-center justify-center gap-4 rounded-[28px] bg-surface-container p-6">
+          <div className="flex h-24 items-center gap-1.5">
+            {bars.map((height, i) => (
+              <span
+                key={i}
+                className={cn(
+                  'w-1.5 rounded-full transition-[height,background-color] duration-100',
+                  live ? 'bg-primary' : 'bg-surface-container-highest'
+                )}
+                style={{ height: `${height}%` }}
+              />
+            ))}
+          </div>
+          <p className="text-[13px] text-on-surface-variant">
+            {live
+              ? `Streaming duplex audio (${voice} voice) over WebSocket simulator`
+              : 'Choose an input source below and start a low-latency multimodal session'}
+          </p>
+        </div>
+
+        {/* Input Source Pills */}
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
+          {(
+            [
+              { id: 'mic', icon: 'mic', label: 'Talk to Gemini' },
+              { id: 'webcam', icon: 'videocam', label: 'Show webcam' },
+              { id: 'screen', icon: 'present_to_all', label: 'Share screen' },
+            ] as const
+          ).map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setMode(item.id)}
+              className={cn(
+                'inline-flex h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-[13.5px] font-medium transition-colors duration-100',
+                mode === item.id
+                  ? 'bg-primary-container text-on-primary-container'
+                  : 'bg-surface-container-high text-on-surface hover:bg-surface-container-highest'
+              )}
+            >
+              <Icon name={item.icon} size={18} />
+              <span>{item.label}</span>
+            </button>
+          ))}
+        </div>
+
+        <Button
+          variant={live ? 'danger' : 'filled'}
+          size="lg"
+          onClick={() => setLive((v) => !v)}
+          className="px-6"
+        >
+          <Icon name={live ? 'stop_circle' : 'play_arrow'} size={20} />
+          <span>{live ? 'End live session' : 'Start session'}</span>
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Build View (Live HTML/CSS Split Workbench)                                 */
+/* -------------------------------------------------------------------------- */
+
+const STARTER_PREVIEW_HTML = `<!doctype html>
+<html>
+<head>
+<style>
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: #131314; color: #e3e3e3; padding: 24px;
+  }
+  .card {
+    width: min(420px, 100%); background: #1e1f20; border-radius: 24px;
+    padding: 24px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .pill {
+    display: inline-flex; width: fit-content; align-items: center; gap: 6px;
+    background: rgba(168, 199, 250, 0.14); color: #d3e3fd;
+    padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
+  }
+  h2 { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
+  p { margin: 0; font-size: 13.5px; color: #a8abb0; line-height: 1.55; }
+  .row { display: flex; gap: 8px; }
+  button {
+    border: 0; border-radius: 999px; padding: 9px 18px; font-size: 13px;
+    font-weight: 500; cursor: pointer; transition: opacity 100ms;
+  }
+  .primary { background: #a8c7fa; color: #062e6f; }
+  .tonal { background: #282a2c; color: #e3e3e3; }
+  button:hover { opacity: 0.9; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <span class="pill">✦ Material 3 Tonal Card</span>
+    <h2>Zero box borders. Pure tonal depth.</h2>
+    <p>Edit the HTML/CSS on the left to see instant client-side preview rendering—just like AI Studio's Build workbench.</p>
+    <div class="row">
+      <button class="primary" onclick="this.textContent='Clicked ✓'">Run action</button>
+      <button class="tonal" onclick="document.body.style.background='#0f1115'">Dim canvas</button>
+    </div>
+  </div>
+</body>
+</html>`
+
+export function BuildView() {
+  const [code, setCode] = useState(STARTER_PREVIEW_HTML)
+
+  return (
+    <div className="flex h-full flex-col">
+      <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
+        <div className="flex items-center gap-2.5">
+          <span className="text-[15px] font-medium text-on-surface">Build</span>
+          <Badge variant="tonal">Live preview</Badge>
+        </div>
+        <Button variant="surface" size="sm" onClick={() => setCode(STARTER_PREVIEW_HTML)}>
+          <Icon name="restart_alt" size={15} />
+          <span>Reset starter</span>
+        </Button>
+      </header>
+
+      <div className="grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-2">
+        <div className="flex min-h-0 flex-col border-b border-outline-variant lg:border-b-0 lg:border-r">
+          <div className="flex items-center justify-between bg-surface-container/60 px-4 py-2 text-xs text-on-surface-variant">
+            <span className="font-mono">index.html</span>
+            <span>Updates live</span>
+          </div>
+          <textarea
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            spellCheck={false}
+            className="flex-1 resize-none bg-code-bg p-4 font-mono text-[12.5px] leading-[1.6] text-on-surface outline-none"
+          />
+        </div>
+
+        <div className="flex min-h-0 flex-col bg-surface-dim">
+          <div className="flex items-center justify-between bg-surface-container/60 px-4 py-2 text-xs text-on-surface-variant">
+            <span>Sandboxed Preview</span>
+            <span className="font-mono text-[11px] text-tertiary">0ms local render</span>
+          </div>
+          <iframe
+            title="Live preview"
+            sandbox="allow-scripts"
+            srcDoc={code}
+            className="h-full w-full flex-1 border-0 bg-surface-dim"
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* My Library View                                                            */
+/* -------------------------------------------------------------------------- */
+
+export function LibraryView({
+  prompts,
+  onSelectPrompt,
+}: {
+  prompts: SavedPrompt[]
+  onSelectPrompt: (prompt: SavedPrompt) => void
+}) {
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState<string>('All')
+
+  const categories = ['All', 'Chat', 'Code', 'Structured', 'Reasoning']
+  const filtered = prompts.filter((p) => {
+    const matchesCat = category === 'All' || p.category === category
+    const matchesQ =
+      !query.trim() ||
+      p.title.toLowerCase().includes(query.toLowerCase()) ||
+      p.description.toLowerCase().includes(query.toLowerCase())
+    return matchesCat && matchesQ
+  })
+
+  return (
+    <div className="flex h-full flex-col">
+      <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
+        <span className="text-[15px] font-medium text-on-surface">My Library</span>
+        <span className="text-xs text-on-surface-variant">
+          {filtered.length} saved prompt{filtered.length === 1 ? '' : 's'}
+        </span>
+      </header>
+
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="mx-auto max-w-4xl space-y-5">
+          {/* Search + Category Pills */}
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex h-10 flex-1 min-w-[220px] items-center gap-2.5 rounded-full bg-surface-container-high px-4">
+              <Icon name="search" size={18} className="text-on-surface-variant" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search saved prompts..."
+                className="w-full bg-transparent text-[13.5px] text-on-surface placeholder:text-on-surface-muted outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={cn(
+                    'h-8 cursor-pointer rounded-full px-3.5 text-xs font-medium transition-colors duration-100',
+                    category === cat
+                      ? 'bg-primary-container text-on-primary-container'
+                      : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'
+                  )}
+                >
+                  {cat}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Prompt Grid */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {filtered.map((prompt) => (
+              <button
+                key={prompt.id}
+                type="button"
+                onClick={() => onSelectPrompt(prompt)}
+                className="group flex cursor-pointer flex-col gap-2.5 rounded-2xl bg-surface-container p-4 text-left transition-colors duration-100 hover:bg-surface-container-high"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-[14.5px] font-medium text-on-surface group-hover:text-primary">
+                    {prompt.title}
+                  </span>
+                  <Badge variant="tonal">{prompt.category}</Badge>
+                </div>
+                <p className="text-[13px] leading-relaxed text-on-surface-variant">
+                  {prompt.description}
+                </p>
+                <div className="mt-auto flex items-center justify-between pt-1 text-[11.5px] text-on-surface-muted">
+                  <span>{prompt.turns.length} turns</span>
+                  <span>{prompt.updatedAt}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Optional Live Gemini API Key Dialog                                        */
+/* -------------------------------------------------------------------------- */
+
+export function ApiKeyDialog({
+  open,
+  onOpenChange,
+  apiKey,
+  onSaveKey,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  apiKey: string
+  onSaveKey: (key: string) => void
+}) {
+  const [draft, setDraft] = useState(apiKey)
+
+  useEffect(() => {
+    setDraft(apiKey)
+  }, [apiKey, open])
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="w-[min(92vw,520px)]">
+        <DialogHeader>
+          <DialogTitle>Gemini API Key (Optional)</DialogTitle>
+          <DialogDescription>
+            Without a key, this workbench runs a zero-latency local streaming simulator. Paste a
+            real Gemini API key to stream directly from Google&apos;s API from your browser.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-3">
+          <input
+            type="password"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="AIzaSy..."
+            className="h-11 w-full rounded-2xl bg-surface-container-high px-4 font-mono text-xs text-on-surface placeholder:text-on-surface-muted outline-none focus:ring-2 focus:ring-primary/50"
+          />
+          <p className="text-xs text-on-surface-muted">
+            Stored strictly in your browser&apos;s <code className="font-mono">localStorage</code>{' '}
+            and sent only to <code className="font-mono">generativelanguage.googleapis.com</code>.
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 pt-1">
+          {apiKey ? (
+            <Button
+              variant="danger"
+              size="sm"
+              onClick={() => {
+                onSaveKey('')
+                onOpenChange(false)
+              }}
+            >
+              Remove key
+            </Button>
+          ) : (
+            <span />
+          )}
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="filled"
+              onClick={() => {
+                onSaveKey(draft.trim())
+                onOpenChange(false)
+              }}
+            >
+              Save key
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

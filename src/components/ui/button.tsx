@@ -1,0 +1,63 @@
+import * as React from 'react'
+import { Slot } from '@radix-ui/react-slot'
+import { cva, type VariantProps } from 'class-variance-authority'
+import { cn } from '@/lib/utils'
+
+/**
+ * Pared-down Material 3 Button (shadcn/Radix pattern).
+ * - Full pill geometry (`rounded-full`)
+ * - Tonal surface fills instead of boxy borders
+ * - Fast 100ms state transitions for snappy desktop feel
+ */
+const buttonVariants = cva(
+  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-medium transition-colors duration-100 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:pointer-events-none disabled:opacity-45',
+  {
+    variants: {
+      variant: {
+        filled:
+          'bg-primary text-on-primary hover:bg-primary-hover active:opacity-90',
+        tonal:
+          'bg-primary-container text-on-primary-container hover:bg-primary/20',
+        surface:
+          'bg-surface-container-high text-on-surface hover:bg-surface-container-highest',
+        outlined:
+          'border border-outline-variant bg-transparent text-on-surface hover:bg-surface-container-high',
+        ghost:
+          'bg-transparent text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface',
+        danger:
+          'bg-danger-container text-on-danger-container hover:opacity-90',
+      },
+      size: {
+        sm: 'h-7 px-3 text-xs',
+        md: 'h-8 px-3.5 text-[13px]',
+        lg: 'h-9 px-4 text-sm',
+        icon: 'h-8 w-8 p-0',
+        'icon-sm': 'h-7 w-7 p-0',
+      },
+    },
+    defaultVariants: {
+      variant: 'ghost',
+      size: 'md',
+    },
+  }
+)
+
+export interface ButtonProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof buttonVariants> {
+  asChild?: boolean
+}
+
+export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
+  ({ className, variant, size, asChild = false, ...props }, ref) => {
+    const Comp = asChild ? Slot : 'button'
+    return (
+      <Comp
+        ref={ref}
+        className={cn(buttonVariants({ variant, size, className }))}
+        {...props}
+      />
+    )
+  }
+)
+Button.displayName = 'Button'

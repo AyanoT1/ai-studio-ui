@@ -1,0 +1,766 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import {
+  DEFAULT_RUN_SETTINGS,
+  MODELS,
+  SAMPLE_ATTACHMENTS,
+  SAVED_PROMPTS,
+  buildSimulatedResponse,
+} from '@/data/presets'
+import { cn, estimateTokens } from '@/lib/utils'
+import { Tooltip, TooltipProvider } from '@/components/ui/tooltip'
+import { Button } from '@/components/ui/button'
+import { Icon } from '@/components/ui/icon'
+import { Badge } from '@/components/ui/badge'
+import { Sidebar } from '@/components/Sidebar'
+import { RunSettingsPanel } from '@/components/RunSettingsPanel'
+import { ChatTurn } from '@/components/ChatTurn'
+import { GetCodeDialog } from '@/components/GetCodeDialog'
+import {
+  ApiKeyDialog,
+  BuildView,
+  LibraryView,
+  StreamRealtimeView,
+} from '@/components/StudioViews'
+import type {
+  Attachment,
+  ChatTurnData,
+  NavSection,
+  RunSettings,
+  SavedPrompt,
+} from '@/types/studio'
+
+const STORAGE_KEY_API = 'ai-studio-ui:gemini-api-key'
+const STORAGE_KEY_THEME = 'ai-studio-ui:theme'
+
+const STARTER_CHIPS = [
+  'Compare Material 3 tonal surfaces vs default shadcn borders',
+  'Write a fast React streaming component with zero layout thrashing',
+  'Why do streaming LLM UIs lag and how do I fix it?',
+]
+
+export default function App() {
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY_THEME)
+    return saved === 'light' ? 'light' : 'dark'
+  })
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [rightPanelOpen, setRightPanelOpen] = useState(true)
+  const [activeSection, setActiveSection] = useState<NavSection>('chat')
+
+  const [promptTitle, setPromptTitle] = useState(SAVED_PROMPTS[0].title)
+  const [editingTitle, setEditingTitle] = useState(false)
+  const [systemInstruction, setSystemInstruction] = useState(SAVED_PROMPTS[0].systemInstruction)
+  const [systemExpanded, setSystemExpanded] = useState(false)
+
+  const [turns, setTurns] = useState<ChatTurnData[]>(SAVED_PROMPTS[0].turns)
+  const [input, setInput] = useState('')
+  const [attachments, setAttachments] = useState<Attachment[]>([])
+  const [settings, setSettings] = useState<RunSettings>(DEFAULT_RUN_SETTINGS)
+  const [isGenerating, setIsGenerating] = useState(false)
+
+  const [codeDialogOpen, setCodeDialogOpen] = useState(false)
+  const [apiKeyDialogOpen, setApiKeyDialogOpen] = useState(false)
+  const [apiKey, setApiKey] = useState(() => localStorage.getItem(STORAGE_KEY_API) ?? '')
+
+  const abortRef = useRef<AbortController | null>(null)
+  const bottomRef = useRef<HTMLDivElement | null>(null)
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle('dark', theme === 'dark')
+    localStorage.setItem(STORAGE_KEY_THEME, theme)
+  }, [theme])
+
+  const handleSaveApiKey = (key: string) => {
+    setApiKey(key)
+    if (key) {
+      localStorage.setItem(STORAGE_KEY_API, key)
+    } else {
+      localStorage.removeItem(STORAGE_KEY_API)
+    }
+  }
+
+  // Live token calculation across system instruction + all turns + composer
+  const totalTokens = useMemo(() => {
+    let sum = estimateTokens(systemInstruction) + estimateTokens(input)
+    for (const att of attachments) sum += att.tokens
+    for (const t of turns) {
+      sum += estimateTokens(t.content)
+      if (t.thoughts) sum += estimateTokens(t.thoughts)
+      if (t.attachments) {
+        for (const a of t.attachments) sum += a.tokens
+      }
+    }
+    return sum
+  }, [attachments, input, systemInstruction, turns])
+
+  const updateSettings = useCallback((patch: Partial<RunSettings>) => {
+    setSettings((prev) => ({ ...prev, ...patch }))
+  }, [])
+
+  const stopGeneration = useCallback(() => {
+    abortRef.current?.abort()
+    abortRef.current = null
+    setIsGenerating(false)
+    setTurns((prev) =>
+      prev.map((t) => (t.isStreaming ? { ...t, isStreaming: false, isThinking: false } : t))
+    )
+  }, [])
+
+  const streamModelResponse = useCallback(
+    async (conversationHistory: ChatTurnData[], userPromptText: string) => {
+      abortRef.current?.abort()
+      const controller = new AbortController()
+      abortRef.current = controller
+      setIsGenerating(true)
+
+      const modelTurnId = `model-${Date.now()}`
+      const startedAt = performance.now()
+      const activeModel = MODELS.find((m) => m.id === settings.modelId) ?? MODELS[0]
+      const showThinking = settings.thinkingEnabled && activeModel.supportsThinking
+
+      setTurns([
+        ...conversationHistory,
+        {
+          id: modelTurnId,
+          role: 'model',
+          modelId: settings.modelId,
+          content: '',
+          thoughts: showThinking ? '' : undefined,
+          isStreaming: true,
+          isThinking: showThinking,
+        },
+      ])
+
+      requestAnimationFrame(() => {
+        bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+      })
+
+      // Live Gemini REST API streaming when the user provides their own API key
+      if (apiKey) {
+        try {
+          const contents = conversationHistory.map((t) => ({
+            role: t.role === 'model' ? 'model' : 'user',
+            parts: [{ text: t.content }],
+          }))
+
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+              settings.modelId
+            )}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: controller.signal,
+              body: JSON.stringify({
+                contents,
+                ...(systemInstruction.trim()
+                  ? { systemInstruction: { parts: [{ text: systemInstruction.trim() }] } }
+                  : {}),
+                generationConfig: {
+                  temperature: settings.temperature,
+                  topP: settings.topP,
+                  maxOutputTokens: settings.maxOutputTokens,
+                  ...(settings.structuredOutput ? { responseMimeType: 'application/json' } : {}),
+                  ...(settings.stopSequences.length
+                    ? { stopSequences: settings.stopSequences }
+                    : {}),
+                },
+              }),
+            }
+          )
+
+          if (!res.ok || !res.body) {
+            const errText = await res.text()
+            throw new Error(`API ${res.status}: ${errText.slice(0, 200)}`)
+          }
+
+          const reader = res.body.getReader()
+          const decoder = new TextDecoder()
+          let buffer = ''
+          let accumulated = ''
+
+          while (!controller.signal.aborted) {
+            const { value, done } = await reader.read()
+            if (done) break
+            buffer += decoder.decode(value, { stream: true })
+            const frames = buffer.split('\n\n')
+            buffer = frames.pop() ?? ''
+
+            for (const frame of frames) {
+              const dataLine = frame
+                .split('\n')
+                .filter((l) => l.startsWith('data:'))
+                .map((l) => l.slice(5).trim())
+                .join('')
+              if (!dataLine) continue
+              try {
+                const parsed = JSON.parse(dataLine)
+                const chunkText =
+                  parsed?.candidates?.[0]?.content?.parts
+                    ?.map((p: { text?: string }) => p.text ?? '')
+                    .join('') ?? ''
+                if (chunkText) {
+                  accumulated += chunkText
+                  setTurns((prev) =>
+                    prev.map((t) =>
+                      t.id === modelTurnId
+                        ? { ...t, content: accumulated, isThinking: false }
+                        : t
+                    )
+                  )
+                }
+              } catch {
+                // Ignore partial SSE JSON frames
+              }
+            }
+          }
+
+          const latencyMs = Math.round(performance.now() - startedAt)
+          setTurns((prev) =>
+            prev.map((t) =>
+              t.id === modelTurnId
+                ? { ...t, isStreaming: false, isThinking: false, latencyMs }
+                : t
+            )
+          )
+          setIsGenerating(false)
+          return
+        } catch (err) {
+          if (controller.signal.aborted) return
+          const message = err instanceof Error ? err.message : 'Request failed'
+          setTurns((prev) =>
+            prev.map((t) =>
+              t.id === modelTurnId
+                ? {
+                    ...t,
+                    isStreaming: false,
+                    isThinking: false,
+                    content: `> **Gemini API Error:** ${message}\n\nCheck your API key in **Get API key**, or remove it to switch back to the built-in local simulator.`,
+                  }
+                : t
+            )
+          )
+          setIsGenerating(false)
+          return
+        }
+      }
+
+      // Built-in zero-latency streaming simulator
+      const { thoughts, content } = buildSimulatedResponse(
+        userPromptText,
+        settings,
+        systemInstruction
+      )
+
+      const sleep = (ms: number) =>
+        new Promise<void>((resolve, reject) => {
+          const timer = window.setTimeout(resolve, ms)
+          controller.signal.addEventListener('abort', () => {
+            window.clearTimeout(timer)
+            reject(new DOMException('Aborted', 'AbortError'))
+          })
+        })
+
+      try {
+        let thinkingMs = 0
+        if (showThinking) {
+          const thoughtStart = performance.now()
+          const thoughtTokens = thoughts.split(/(\s+)/)
+          let accThought = ''
+          for (let i = 0; i < thoughtTokens.length; i += 3) {
+            accThought += thoughtTokens.slice(i, i + 3).join('')
+            setTurns((prev) =>
+              prev.map((t) => (t.id === modelTurnId ? { ...t, thoughts: accThought } : t))
+            )
+            await sleep(22)
+          }
+          thinkingMs = Math.round(performance.now() - thoughtStart)
+          setTurns((prev) =>
+            prev.map((t) =>
+              t.id === modelTurnId ? { ...t, isThinking: false, thinkingMs } : t
+            )
+          )
+        }
+
+        const speedChunk =
+          settings.modelId === 'gemini-2.5-flash-lite'
+            ? 6
+            : settings.modelId === 'gemini-2.5-flash'
+              ? 4
+              : 3
+        const contentTokens = content.split(/(\s+)/)
+        let accContent = ''
+        for (let i = 0; i < contentTokens.length; i += speedChunk) {
+          accContent += contentTokens.slice(i, i + speedChunk).join('')
+          setTurns((prev) =>
+            prev.map((t) => (t.id === modelTurnId ? { ...t, content: accContent } : t))
+          )
+          await sleep(18)
+        }
+
+        const latencyMs = Math.round(performance.now() - startedAt)
+        setTurns((prev) =>
+          prev.map((t) =>
+            t.id === modelTurnId
+              ? { ...t, isStreaming: false, isThinking: false, latencyMs, thinkingMs }
+              : t
+          )
+        )
+      } catch {
+        // Aborted cleanly by Stop button
+      } finally {
+        setIsGenerating(false)
+      }
+    },
+    [apiKey, settings, systemInstruction]
+  )
+
+  const handleRun = useCallback(
+    (overrideText?: string) => {
+      const promptText = (overrideText ?? input).trim()
+      if (!promptText || isGenerating) return
+
+      const attachmentContext = attachments.length
+        ? `\n\n${attachments.map((a) => `[Attached: ${a.name}]\n${a.preview}`).join('\n\n')}`
+        : ''
+
+      const userTurn: ChatTurnData = {
+        id: `user-${Date.now()}`,
+        role: 'user',
+        content: promptText,
+        attachments: attachments.length ? [...attachments] : undefined,
+      }
+
+      const nextHistory = [...turns, userTurn]
+      if (!overrideText) setInput('')
+      setAttachments([])
+      if (textareaRef.current) textareaRef.current.style.height = 'auto'
+
+      void streamModelResponse(nextHistory, promptText + attachmentContext)
+    },
+    [attachments, input, isGenerating, streamModelResponse, turns]
+  )
+
+  const handleEditTurn = useCallback((id: string, newContent: string) => {
+    setTurns((prev) => prev.map((t) => (t.id === id ? { ...t, content: newContent } : t)))
+  }, [])
+
+  const handleDeleteTurn = useCallback((id: string) => {
+    setTurns((prev) => prev.filter((t) => t.id !== id))
+  }, [])
+
+  const handleRerunFromTurn = useCallback(
+    (id: string) => {
+      if (isGenerating) return
+      const idx = turns.findIndex((t) => t.id === id)
+      if (idx === -1) return
+      const target = turns[idx]
+
+      if (target.role === 'user') {
+        const sliced = turns.slice(0, idx + 1)
+        void streamModelResponse(sliced, target.content)
+      } else {
+        // Regenerate from the user turn immediately preceding this model turn
+        const prevUserIdx = [...turns.slice(0, idx)]
+          .reverse()
+          .findIndex((t) => t.role === 'user')
+        if (prevUserIdx === -1) return
+        const actualUserIdx = idx - 1 - prevUserIdx
+        const sliced = turns.slice(0, actualUserIdx + 1)
+        void streamModelResponse(sliced, turns[actualUserIdx].content)
+      }
+    },
+    [isGenerating, streamModelResponse, turns]
+  )
+
+  const handleNewPrompt = () => {
+    stopGeneration()
+    setActiveSection('chat')
+    setPromptTitle('Untitled prompt')
+    setSystemInstruction('')
+    setSystemExpanded(false)
+    setTurns([])
+    setAttachments([])
+    setInput('')
+    textareaRef.current?.focus()
+  }
+
+  const handleLoadSavedPrompt = (preset: SavedPrompt) => {
+    stopGeneration()
+    setActiveSection('chat')
+    setPromptTitle(preset.title)
+    setSystemInstruction(preset.systemInstruction)
+    setSystemExpanded(false)
+    setTurns(preset.turns)
+    setAttachments([])
+    if (preset.settingsPatch) {
+      setSettings((prev) => ({ ...prev, ...preset.settingsPatch }))
+    }
+  }
+
+  const handleAddAttachment = (sample: Attachment) => {
+    setAttachments((prev) => (prev.some((a) => a.id === sample.id) ? prev : [...prev, sample]))
+  }
+
+  return (
+    <TooltipProvider>
+      <div className="flex h-screen w-screen overflow-hidden bg-surface-dim text-on-surface">
+        {/* Left Navigation Rail */}
+        <Sidebar
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+          activeSection={activeSection}
+          onSelectSection={setActiveSection}
+          onNewPrompt={handleNewPrompt}
+          onOpenApiKeys={() => setApiKeyDialogOpen(true)}
+          hasApiKey={Boolean(apiKey)}
+          theme={theme}
+          onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        />
+
+        {/* Center Elevated Workspace Sheet */}
+        <main className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[20px] bg-surface ring-1 ring-outline-variant">
+          {activeSection === 'stream' && <StreamRealtimeView />}
+          {activeSection === 'build' && <BuildView />}
+          {activeSection === 'library' && (
+            <LibraryView prompts={SAVED_PROMPTS} onSelectPrompt={handleLoadSavedPrompt} />
+          )}
+
+          {activeSection === 'chat' && (
+            <div className="flex h-full min-h-0 flex-col">
+              {/* Top Prompt Toolbar */}
+              <header className="flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-4">
+                <div className="flex min-w-0 items-center gap-2">
+                  {editingTitle ? (
+                    <input
+                      value={promptTitle}
+                      onChange={(e) => setPromptTitle(e.target.value)}
+                      onBlur={() => setEditingTitle(false)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === 'Escape') setEditingTitle(false)
+                      }}
+                      autoFocus
+                      className="h-8 w-64 rounded-xl bg-surface-container-high px-2.5 text-[14.5px] font-medium text-on-surface outline-none focus:ring-2 focus:ring-primary/50"
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setEditingTitle(true)}
+                      className="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[14.5px] font-medium text-on-surface transition-colors duration-100 hover:bg-surface-container-high"
+                    >
+                      <span className="truncate">{promptTitle || 'Untitled prompt'}</span>
+                      <Icon name="edit" size={14} className="text-on-surface-muted" />
+                    </button>
+                  )}
+
+                  <Tooltip content={apiKey ? 'Connected to live Gemini API' : 'Zero-latency local simulator'}>
+                    <span className="hidden items-center gap-1 rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] text-on-surface-variant sm:inline-flex">
+                      <Icon
+                        name={apiKey ? 'bolt' : 'cloud_done'}
+                        size={14}
+                        className={apiKey ? 'text-tertiary' : 'text-on-surface-muted'}
+                      />
+                      <span>{apiKey ? 'Live API' : 'Local demo'}</span>
+                    </span>
+                  </Tooltip>
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <Button variant="tonal" size="sm" onClick={() => setCodeDialogOpen(true)}>
+                    <Icon name="code" size={16} />
+                    <span>Get code</span>
+                  </Button>
+
+                  <Tooltip content="Clear conversation">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      disabled={turns.length === 0 || isGenerating}
+                      onClick={() => setTurns([])}
+                      aria-label="Clear conversation"
+                    >
+                      <Icon name="delete_sweep" size={18} />
+                    </Button>
+                  </Tooltip>
+
+                  <Tooltip content={rightPanelOpen ? 'Hide run settings' : 'Show run settings'}>
+                    <Button
+                      variant={rightPanelOpen ? 'surface' : 'ghost'}
+                      size="icon"
+                      onClick={() => setRightPanelOpen((o) => !o)}
+                      aria-label="Toggle run settings"
+                    >
+                      <Icon name="tune" size={18} />
+                    </Button>
+                  </Tooltip>
+                </div>
+              </header>
+
+              {/* Collapsible System Instructions Bar */}
+              <div className="shrink-0 border-b border-outline-variant bg-surface-container-low px-4 py-2">
+                <div className="mx-auto max-w-[820px]">
+                  <button
+                    type="button"
+                    onClick={() => setSystemExpanded((e) => !e)}
+                    className="flex w-full cursor-pointer items-center justify-between gap-3 text-left"
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Icon name="tune" size={15} className="text-on-surface-variant" />
+                      <span className="shrink-0 text-xs font-medium text-on-surface-variant">
+                        System Instructions
+                      </span>
+                      {!systemExpanded && systemInstruction && (
+                        <span className="truncate text-xs text-on-surface-muted">
+                          — {systemInstruction}
+                        </span>
+                      )}
+                    </div>
+                    <Icon
+                      name="expand_more"
+                      size={17}
+                      className={cn(
+                        'text-on-surface-variant transition-transform duration-150',
+                        systemExpanded && 'rotate-180'
+                      )}
+                    />
+                  </button>
+
+                  {systemExpanded && (
+                    <textarea
+                      value={systemInstruction}
+                      onChange={(e) => setSystemInstruction(e.target.value)}
+                      rows={3}
+                      placeholder="Optional tone and style instructions for the model..."
+                      className="mt-2 w-full resize-none rounded-2xl bg-surface-container-high px-3.5 py-2.5 text-[13px] leading-relaxed text-on-surface placeholder:text-on-surface-muted outline-none focus:ring-2 focus:ring-primary/45"
+                    />
+                  )}
+                </div>
+              </div>
+
+              {/* Scrollable Conversation Area */}
+              <div className="flex-1 overflow-y-auto px-4 py-5">
+                <div className="mx-auto flex max-w-[820px] flex-col gap-3">
+                  {turns.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-20 text-center">
+                      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-container text-primary">
+                        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor">
+                          <path d="M12 2c.7 4.9 4.9 9.1 9.8 9.8-4.9.7-9.1 4.9-9.8 9.8-.7-4.9-4.9-9.1-9.8-9.8C7.1 11.1 11.3 6.9 12 2z" />
+                        </svg>
+                      </div>
+                      <h1 className="text-2xl font-medium tracking-[-0.02em] text-on-surface">
+                        What do you want to build?
+                      </h1>
+                      <p className="mt-1.5 max-w-md text-[13.5px] text-on-surface-variant">
+                        A React + Tailwind + Radix replica of Google AI Studio&apos;s pared-down
+                        Material 3 workbench. Try a prompt below or tweak run settings on the right.
+                      </p>
+
+                      <div className="mt-6 flex flex-wrap justify-center gap-2">
+                        {STARTER_CHIPS.map((chip) => (
+                          <button
+                            key={chip}
+                            type="button"
+                            onClick={() => handleRun(chip)}
+                            className="cursor-pointer rounded-full bg-surface-container-high px-4 py-2 text-[13px] text-on-surface transition-colors duration-100 hover:bg-surface-container-highest"
+                          >
+                            {chip}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    turns.map((turn) => (
+                      <ChatTurn
+                        key={turn.id}
+                        turn={turn}
+                        onEdit={handleEditTurn}
+                        onDelete={handleDeleteTurn}
+                        onRerun={handleRerunFromTurn}
+                        disabled={isGenerating}
+                      />
+                    ))
+                  )}
+                  <div ref={bottomRef} />
+                </div>
+              </div>
+
+              {/* Floating Pill Prompt Composer */}
+              <div className="shrink-0 px-4 pb-4 pt-2">
+                <div className="mx-auto max-w-[820px]">
+                  <div className="rounded-[26px] bg-surface-container-high px-3.5 py-2.5 ring-1 ring-outline-variant transition-[box-shadow] duration-100 focus-within:ring-2 focus-within:ring-primary/50">
+                    {/* Attached context pills */}
+                    {attachments.length > 0 && (
+                      <div className="mb-2 flex flex-wrap gap-1.5 px-1">
+                        {attachments.map((att) => (
+                          <Badge key={att.id} variant="tonal" className="py-1 pl-2.5 pr-1.5">
+                            <Icon
+                              name={
+                                att.type === 'code'
+                                  ? 'code'
+                                  : att.type === 'json'
+                                    ? 'data_object'
+                                    : 'description'
+                              }
+                              size={14}
+                            />
+                            <span>{att.name}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setAttachments((prev) => prev.filter((a) => a.id !== att.id))
+                              }
+                              className="ml-0.5 inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full hover:bg-primary/20"
+                              aria-label={`Remove ${att.name}`}
+                            >
+                              ×
+                            </button>
+                          </Badge>
+                        ))}
+                      </div>
+                    )}
+
+                    <textarea
+                      ref={textareaRef}
+                      value={input}
+                      onChange={(e) => {
+                        setInput(e.target.value)
+                        e.target.style.height = 'auto'
+                        e.target.style.height = `${Math.min(180, e.target.scrollHeight)}px`
+                      }}
+                      onKeyDown={(e) => {
+                        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                          e.preventDefault()
+                          handleRun()
+                        }
+                      }}
+                      rows={1}
+                      placeholder="Start typing a prompt..."
+                      className="max-h-[180px] w-full resize-none bg-transparent px-1.5 py-1 text-[14px] leading-relaxed text-on-surface placeholder:text-on-surface-muted outline-none"
+                    />
+
+                    {/* Bottom Composer Bar */}
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1">
+                        <DropdownMenu.Root>
+                          <Tooltip content="Attach sample context">
+                            <DropdownMenu.Trigger asChild>
+                              <Button variant="ghost" size="icon" aria-label="Attach file">
+                                <Icon name="add_circle" size={20} />
+                              </Button>
+                            </DropdownMenu.Trigger>
+                          </Tooltip>
+                          <DropdownMenu.Portal>
+                            <DropdownMenu.Content
+                              side="top"
+                              align="start"
+                              sideOffset={8}
+                              className="z-50 min-w-[220px] rounded-2xl bg-surface-container-high p-1.5 text-on-surface shadow-xl ring-1 ring-outline-variant"
+                            >
+                              <div className="px-2.5 py-1 text-[11px] font-medium text-on-surface-muted">
+                                Attach sample file
+                              </div>
+                              {SAMPLE_ATTACHMENTS.map((sample) => (
+                                <DropdownMenu.Item
+                                  key={sample.id}
+                                  onSelect={() => handleAddAttachment(sample)}
+                                  className="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-[13px] outline-none hover:bg-surface-container-highest focus:bg-surface-container-highest"
+                                >
+                                  <span className="flex items-center gap-2">
+                                    <Icon
+                                      name={
+                                        sample.type === 'code'
+                                          ? 'code'
+                                          : sample.type === 'json'
+                                            ? 'data_object'
+                                            : 'description'
+                                      }
+                                      size={16}
+                                      className="text-primary"
+                                    />
+                                    {sample.name}
+                                  </span>
+                                  <span className="font-mono text-[11px] text-on-surface-muted">
+                                    {sample.tokens}t
+                                  </span>
+                                </DropdownMenu.Item>
+                              ))}
+                            </DropdownMenu.Content>
+                          </DropdownMenu.Portal>
+                        </DropdownMenu.Root>
+
+                        {settings.structuredOutput && (
+                          <Badge variant="tonal">
+                            <Icon name="data_object" size={13} />
+                            JSON mode
+                          </Badge>
+                        )}
+                        {settings.googleSearch && (
+                          <Badge variant="surface">
+                            <Icon name="travel_explore" size={13} />
+                            Search
+                          </Badge>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2.5">
+                        <span className="hidden font-mono text-[11px] tabular-nums text-on-surface-muted sm:inline">
+                          Ctrl + Enter
+                        </span>
+                        {isGenerating ? (
+                          <Button variant="danger" size="md" onClick={stopGeneration}>
+                            <Icon name="stop" size={16} filled />
+                            <span>Stop</span>
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="filled"
+                            size="md"
+                            disabled={!input.trim()}
+                            onClick={() => handleRun()}
+                          >
+                            <span>Run</span>
+                            <Icon name="keyboard_return" size={16} />
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+
+        {/* Right Run Settings Inspector */}
+        {activeSection === 'chat' && rightPanelOpen && (
+          <RunSettingsPanel
+            settings={settings}
+            onChange={updateSettings}
+            onReset={() => setSettings(DEFAULT_RUN_SETTINGS)}
+            totalTokens={totalTokens}
+          />
+        )}
+
+        {/* Modals */}
+        <GetCodeDialog
+          open={codeDialogOpen}
+          onOpenChange={setCodeDialogOpen}
+          settings={settings}
+          systemInstruction={systemInstruction}
+          turns={turns}
+        />
+
+        <ApiKeyDialog
+          open={apiKeyDialogOpen}
+          onOpenChange={setApiKeyDialogOpen}
+          apiKey={apiKey}
+          onSaveKey={handleSaveApiKey}
+        />
+      </div>
+    </TooltipProvider>
+  )
+}
