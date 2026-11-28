@@ -395,23 +395,24 @@ function ThemeSwitch({
 }
 
 /**
- * Target-style marker for something new or updated: a yellow core inside a
- * ring with a transparent gap (a translucent yellow gap reads olive on dark).
- * Ring and core edge use ink — graphite on light, yellow on dark — with a
- * tight yellow glow. Pulses a few times on appear, then rests.
+ * Target-style marker for something new or updated, drawn as one SVG so the
+ * core, ring and pulse share an exact center. Small yellow core, fixed ink
+ * ring (graphite on light, yellow on dark), transparent gap (a translucent
+ * yellow gap reads olive on dark), tight yellow glow. On appear a thin ring
+ * expands outward from the fixed ring three times; the core never moves.
  */
 export function NotifyDot({ className }: { className?: string }) {
   return (
-    <span
-      aria-label="Updated"
+    <svg
+      viewBox="0 0 14 14"
       role="img"
-      className={cn(
-        'notify-pulse relative inline-flex h-3 w-3 items-center justify-center rounded-full border-[1.5px] border-primary-ink filter-(--notify-glow)',
-        className
-      )}
+      aria-label="Updated"
+      className={cn('h-3.5 w-3.5 shrink-0 overflow-visible filter-(--notify-glow)', className)}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-primary inset-ring inset-ring-primary-ink" />
-    </span>
+      <circle className="notify-pulse-ring" cx="7" cy="7" r="5.25" fill="none" stroke="var(--primary-ink)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+      <circle cx="7" cy="7" r="5.25" fill="none" stroke="var(--primary-ink)" strokeWidth="1.5" />
+      <circle cx="7" cy="7" r="2" fill="var(--primary)" stroke="var(--primary-ink)" strokeWidth="0.75" />
+    </svg>
   )
 }
 

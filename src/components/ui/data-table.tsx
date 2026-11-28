@@ -333,16 +333,20 @@ export function DataTable<T extends RowData>({
     <div className={cn('flex flex-col gap-3', className)}>
       {/* Toolbar ⇄ selection bar */}
       {selectable && selectedRows.length > 0 ? (
-        <div className="flex h-(--control-h) items-center justify-between gap-3 rounded-xl bg-inverse-surface px-3 text-on-inverse-surface">
+        <div
+          role="region"
+          aria-label="Selection"
+          className="flex h-(--control-h) items-center justify-between gap-3 rounded-xl bg-primary-container px-3 text-on-primary-container inset-ring inset-ring-primary-container-edge"
+        >
           <span className="flex items-center gap-2 text-[13px] font-semibold">
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] tabular-nums text-on-primary">
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-md bg-control px-1.5 text-[11px] tabular-nums text-on-control">
               {selectedRows.length}
             </span>
             selected
           </span>
           <div className="flex items-center gap-1.5">
             {bulkActions?.(selectedRows, clearSelection)}
-            <Button variant="ghost" size="sm" onClick={clearSelection} className="text-on-inverse-surface hover:bg-on-inverse-surface/10 hover:text-on-inverse-surface">
+            <Button variant="ghost" size="sm" onClick={clearSelection} className="text-on-primary-container hover:bg-on-primary-container/10 hover:text-on-primary-container">
               Clear
             </Button>
           </div>

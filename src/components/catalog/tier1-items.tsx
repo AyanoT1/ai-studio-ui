@@ -328,7 +328,7 @@ function InventoryTableDemo({ notify }: CatalogItemContext) {
           </Button>
           <ConfirmDialog
             tone="danger"
-            trigger={<Button variant="ghost" size="sm" className="text-on-inverse-surface hover:bg-on-inverse-surface/10 hover:text-on-inverse-surface">Delete</Button>}
+            trigger={<Button variant="ghost" size="sm" className="text-on-primary-container hover:bg-on-primary-container/10 hover:text-on-primary-container">Delete</Button>}
             title={`Delete ${rows.length} items?`}
             description="Stock history for these SKUs is removed. This can't be undone."
             confirmLabel="Delete"
