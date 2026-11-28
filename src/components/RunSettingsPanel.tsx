@@ -101,7 +101,7 @@ const RunSettingsBody = memo(function RunSettingsBody({
   return (
     <aside
       className={cn(
-        'flex h-full shrink-0 flex-col select-none',
+        'hybrid-dark flex h-full shrink-0 flex-col text-on-surface select-none',
         variant === 'docked' ? 'm3-panel-right-in w-[300px] border-l border-outline-variant bg-surface-dim' : 'w-full'
       )}
     >

@@ -111,7 +111,70 @@
   color-scheme: light;
 }
 
-.dark {
+/*
+ * Hybrid mode (Endfield dark-chrome + matte stone content):
+ * Main surfaces sit deeper and calmer than pure Light (#f7f7f5) so the
+ * workspace feels architectural rather than all-white, while structural chrome
+ * (.hybrid-dark: sidebar, top bar, right inspector) inherits the full Dark
+ * token palette below.
+ */
+.hybrid {
+  --surface-dim: #d2d6d0;
+  --surface: #e4e7e2;
+  --surface-container-low: #eceee9;
+  --surface-container: #d8dcd6;
+  --surface-container-high: #ccd1cb;
+  --surface-container-highest: #bec4bd;
+
+  --on-surface: #171b1c;
+  --on-surface-variant: #343b3d;
+  --on-surface-muted: #58605e;
+
+  --outline-variant: #bec4be;
+  --outline: #858f8e;
+
+  --primary-container: rgba(248, 245, 70, 0.56);
+  --primary-container-hover: rgba(248, 245, 70, 0.78);
+  --primary-container-edge: rgba(39, 44, 46, 0.22);
+  --primary-ink: #272c2e;
+
+  --secondary-container: #ccd1cb;
+  --on-secondary-container: #171b1c;
+
+  --inverse-surface: #1f2325;
+  --on-inverse-surface: #eceeea;
+
+  --control: #272c2e;
+  --on-control: #f8f546;
+
+  --neutral-action: #f2f3f0;
+  --neutral-action-hover: #f8f9f7;
+  --on-neutral-action: #171b1c;
+
+  --nav-active-bg: #272c2e;
+  --nav-active-fg: #f2f3f0;
+  --nav-active-icon: #f8f546;
+
+  --topo-color: rgba(39, 44, 46, 0.14);
+  --topo-color-strong: rgba(39, 44, 46, 0.26);
+
+  --code-bg: #d9ddd7;
+  --code-header: #ced3cd;
+  color-scheme: light;
+}
+.hybrid body,
+.hybrid .app-shell {
+  background-color: #0e1011;
+}
+.hybrid .app-shell::before {
+  background-color: rgba(160, 170, 169, 0.1);
+}
+.hybrid .hybrid-workspace {
+  box-shadow: 0 0 0 1px rgba(160, 170, 169, 0.18);
+}
+
+.dark,
+.hybrid .hybrid-dark {
   --surface-dim: #0e1011;
   --surface: #15181a;
   --surface-container-low: #1a1d1f;
@@ -909,7 +972,8 @@ body,
   --star-rw: 0.65;
   --star-ew: 0.9;
 }
-.dark .signal-star-full {
+.dark .signal-star-full,
+.hybrid .hybrid-dark .signal-star-full {
   --star-hi: rgba(248, 245, 70, 0.30);
   --star-mid: rgba(248, 245, 70, 0.16);
   --star-lo: rgba(248, 245, 70, 0.06);
@@ -919,7 +983,8 @@ body,
   --star-rw: 0.7;
   --star-ew: 1.05;
 }
-.dark .signal-star-empty {
+.dark .signal-star-empty,
+.hybrid .hybrid-dark .signal-star-empty {
   --star-hi: rgba(160, 170, 169, 0.15);
   --star-mid: rgba(160, 170, 169, 0.08);
   --star-lo: rgba(160, 170, 169, 0.04);

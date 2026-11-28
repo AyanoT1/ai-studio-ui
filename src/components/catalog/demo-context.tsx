@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import type { ToastItem } from '@/components/ui/toast'
+import type { ThemeMode } from '@/data/theme'
 
 /**
  * Shared state for the built-in catalog demos. Demo-local state lives in each
@@ -11,7 +12,7 @@ import type { ToastItem } from '@/components/ui/toast'
  * shared value changes.
  */
 interface CatalogDemoState {
-  theme: 'dark' | 'light'
+  theme: ThemeMode
   tempVal: number[]
   selectVal: string
 }

@@ -8,7 +8,10 @@ import { UI_COMPONENT_COUNT } from '@/data/navigation'
 import { PROFILE } from '@/data/profile'
 import {
   ARCHIVED_ACCENTS,
+  THEME_ICONS,
+  THEME_LABELS,
   THEME_OPTIONS,
+  nextThemeMode,
   type Density,
   type ThemeAccent,
   type ThemeMode,
@@ -33,6 +36,8 @@ interface SidebarProps {
   onOpenApiKeys: () => void
   hasApiKey: boolean
   onOpenSettings: () => void
+  theme: ThemeMode
+  onSelectTheme: (mode: ThemeMode) => void
   /** Rendered inside the phone nav drawer: full height, close instead of collapse. */
   inDrawer?: boolean
 }
@@ -81,6 +86,8 @@ export const Sidebar = memo(function Sidebar({
   onOpenApiKeys,
   hasApiKey,
   onOpenSettings,
+  theme,
+  onSelectTheme,
   inDrawer = false,
 }: SidebarProps) {
   // Keep the last sub-menu mounted while it slides back out.
@@ -103,7 +110,7 @@ export const Sidebar = memo(function Sidebar({
   return (
     <aside
       className={cn(
-        'flex h-full shrink-0 flex-col bg-surface-dim px-2.5 py-2.5 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] select-none',
+        'hybrid-dark flex h-full shrink-0 flex-col bg-surface-dim px-2.5 py-2.5 text-on-surface transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] select-none',
         inDrawer ? 'w-full pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))]' : collapsed ? 'w-[64px]' : 'w-[232px]'
       )}
     >
@@ -305,10 +312,55 @@ export const Sidebar = memo(function Sidebar({
         </nav>
       </div>
 
-      {/* Bottom panel: decor, repo link and the account row live together */}
+      {/* Bottom panel: decor, theme switch, repo link and the account row live together */}
       <div className="mt-auto pt-2">
         <div className={cn('flex flex-col gap-0.5 rounded-2xl bg-surface-container/70 ring-1 ring-outline-variant/70', collapsed ? 'items-center p-1' : 'p-1.5')}>
           {!collapsed && <HudDecor variant="rail" className="mx-2 mb-1.5 mt-1 w-[calc(100%-1rem)] text-on-surface-muted/50" />}
+
+          {collapsed ? (
+            <Tooltip content={`Theme: ${THEME_LABELS[theme]} (click to switch)`} side="right">
+              <button
+                type="button"
+                onClick={() => onSelectTheme(nextThemeMode(theme))}
+                aria-label={`Switch theme, current ${THEME_LABELS[theme]}`}
+                className={cn(ROW, 'justify-center px-0', ROW_IDLE)}
+              >
+                <Icon name={THEME_ICONS[theme]} size={18} />
+              </button>
+            </Tooltip>
+          ) : (
+            <div
+              role="radiogroup"
+              aria-label="Theme mode"
+              className="mb-1 grid grid-cols-3 rounded-full bg-surface-dim/80 p-0.5 ring-1 ring-outline-variant/60"
+            >
+              {THEME_OPTIONS.map((opt) => {
+                const selected = opt.mode === theme
+                return (
+                  <button
+                    key={opt.mode}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    onClick={() => onSelectTheme(opt.mode)}
+                    className={cn(
+                      'inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded-full text-[11.5px] font-medium transition-colors duration-100',
+                      selected
+                        ? 'bg-surface-container-highest text-on-surface shadow-xs'
+                        : 'text-on-surface-muted hover:text-on-surface'
+                    )}
+                  >
+                    <Icon
+                      name={THEME_ICONS[opt.mode]}
+                      size={14}
+                      className={selected ? 'text-primary-ink' : undefined}
+                    />
+                    <span>{opt.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
 
           <Tooltip content="View source on GitHub" side="right">
             <a
@@ -368,7 +420,7 @@ export const Sidebar = memo(function Sidebar({
   )
 })
 
-/** 4-way theme switch: {light, dark} × {signal, cobalt}. Archived accents render disabled. */
+/** 3-state theme switch: Dark · Hybrid (dark chrome + stone canvas) · Light. */
 export function ThemeSwitch({
   mode,
   accent,
@@ -383,38 +435,44 @@ export function ThemeSwitch({
       <span className="type-label text-on-surface-muted">
         Theme
       </span>
-      <div role="radiogroup" aria-label="Theme" className="flex items-center gap-1">
+      <div role="radiogroup" aria-label="Theme" className="flex items-center rounded-full bg-surface-container p-0.5">
         {THEME_OPTIONS.map((opt) => {
           const archived = ARCHIVED_ACCENTS.includes(opt.accent)
           const selected = opt.mode === mode && opt.accent === accent
           return (
-            <Tooltip
+            <button
               key={`${opt.mode}-${opt.accent}`}
-              content={archived ? `${opt.label} — archived for later` : opt.label}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              aria-disabled={archived}
+              onClick={() => !archived && onSelect(opt.mode, opt.accent)}
+              className={cn(
+                'inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium transition-colors duration-100',
+                archived ? 'cursor-not-allowed opacity-35' : 'cursor-pointer',
+                selected
+                  ? 'bg-surface-container-highest text-on-surface'
+                  : 'text-on-surface-muted hover:text-on-surface'
+              )}
             >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                aria-label={opt.label}
-                aria-disabled={archived}
-                onClick={() => !archived && onSelect(opt.mode, opt.accent)}
-                className={cn(
-                  'relative h-6 w-6 overflow-hidden rounded-md ring-1 ring-outline transition-[box-shadow,opacity] duration-100',
-                  archived ? 'cursor-not-allowed opacity-35' : 'cursor-pointer hover:ring-2',
-                  selected && 'ring-2 ring-primary-ink ring-offset-2 ring-offset-surface-dim'
-                )}
+              <span
+                aria-hidden="true"
+                className="relative h-3.5 w-3.5 shrink-0 overflow-hidden rounded-[4px] ring-1 ring-outline/80"
                 style={{ background: opt.preview.surface }}
               >
+                {opt.preview.chrome && (
+                  <span
+                    className="absolute inset-y-0 left-0 w-[42%]"
+                    style={{ background: opt.preview.chrome }}
+                  />
+                )}
                 <span
-                  className="absolute bottom-0 right-0 h-3 w-3"
+                  className="absolute bottom-0 right-0 h-2 w-2"
                   style={{ background: opt.preview.accent, clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }}
                 />
-                {opt.mode === 'dark' && (
-                  <span className="absolute left-1 top-1 h-1 w-1 rounded-full bg-[#a0aaa9]" />
-                )}
-              </button>
-            </Tooltip>
+              </span>
+              <span>{opt.label}</span>
+            </button>
           )
         })}
       </div>

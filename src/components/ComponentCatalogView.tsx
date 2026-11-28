@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import type { ToastItem } from '@/components/ui/toast'
 import { CATALOG_SUBNAV, UI_COMPONENT_COUNT, type CatalogCategory } from '@/data/navigation'
+import { THEME_LABELS, type ThemeMode } from '@/data/theme'
 import { BUILTIN_ITEMS } from '@/components/catalog/builtin-items'
 import { TIER1_ITEMS, type CatalogItem, type CatalogItemContext } from '@/components/catalog/tier1-items'
 import { EVERYDAY_ITEMS } from '@/components/catalog/everyday-items'
@@ -109,7 +110,7 @@ const CatalogCard = memo(function CatalogCard({ item, ctx }: { item: CatalogItem
 })
 
 interface ComponentCatalogViewProps {
-  theme: 'dark' | 'light'
+  theme: ThemeMode
   onToggleTheme: () => void
   onOpenCommand: () => void
   onNotify: (toast: Omit<ToastItem, 'id'>) => void
@@ -217,7 +218,7 @@ export const ComponentCatalogView = memo(function ComponentCatalogView({
             <div className="rounded-3xl bg-surface-container p-4">
               <div className="mb-2.5 flex items-center justify-between text-xs">
                 <span className="font-medium text-on-surface">
-                  Active Signal Tokens ({theme === 'dark' ? 'Dark' : 'Light'})
+                  Active Signal Tokens ({THEME_LABELS[theme]})
                 </span>
                 <span className="text-on-surface-muted">Click any swatch to copy CSS variable</span>
               </div>

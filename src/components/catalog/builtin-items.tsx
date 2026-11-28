@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { THEME_ICONS, THEME_LABELS, nextThemeMode } from '@/data/theme'
 import { cn } from '@/lib/utils'
 import { Icon } from '@/components/ui/icon'
 import { Button } from '@/components/ui/button'
@@ -456,12 +457,12 @@ function DialogSheetDemo() {
                       <div>
                         <div className="text-[13.5px] font-medium">Color theme</div>
                         <div className="text-xs text-on-surface-variant">
-                          Active: {theme === 'dark' ? 'Material 3 Dark' : 'Material 3 Light'}
+                          Active: Signal {THEME_LABELS[theme]}
                         </div>
                       </div>
                       <Button variant="tonal" size="sm" onClick={onToggleTheme}>
-                        <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} size={15} />
-                        Switch
+                        <Icon name={THEME_ICONS[nextThemeMode(theme)]} size={15} />
+                        {THEME_LABELS[nextThemeMode(theme)]}
                       </Button>
                     </div>
                     <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high p-3.5">

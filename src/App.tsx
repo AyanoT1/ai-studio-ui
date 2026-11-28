@@ -13,7 +13,15 @@ import {
   type CatalogCategory,
   type LibraryCategory,
 } from '@/data/navigation'
-import { ARCHIVED_ACCENTS, type Density, type ThemeAccent, type ThemeMode } from '@/data/theme'
+import {
+  ARCHIVED_ACCENTS,
+  THEME_ICONS,
+  THEME_LABELS,
+  nextThemeMode,
+  type Density,
+  type ThemeAccent,
+  type ThemeMode,
+} from '@/data/theme'
 import { cn, estimateTokens } from '@/lib/utils'
 import { Tooltip, TooltipProvider } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
@@ -119,7 +127,7 @@ export default function App() {
   )
   const [theme, setTheme] = useState<ThemeMode>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_THEME)
-    return saved === 'light' ? 'light' : 'dark'
+    return saved === 'light' || saved === 'hybrid' || saved === 'dark' ? saved : 'dark'
   })
 
   // Responsive shell: phone = top bar + nav drawer; compact (tablets, 4:3,
@@ -186,7 +194,8 @@ export default function App() {
   )
   const [commandOpen, setCommandOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
-  const toggleTheme = useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), [])
+  const toggleTheme = useCallback(() => setTheme((t) => nextThemeMode(t)), [])
+  const selectThemeMode = useCallback((mode: ThemeMode) => setTheme(mode), [])
   const openCommand = useCallback(() => setCommandOpen(true), [])
   useEffect(preloadWhenIdle, [])
 
@@ -240,6 +249,7 @@ export default function App() {
   useEffect(() => {
     const root = document.documentElement
     root.classList.toggle('dark', theme === 'dark')
+    root.classList.toggle('hybrid', theme === 'hybrid')
     root.dataset.accent = accent
     root.dataset.density = density
     localStorage.setItem(STORAGE_KEY_THEME, theme)
@@ -889,12 +899,13 @@ export default function App() {
       {
         id: 'act-theme',
         group: 'Actions',
-        label: `Switch to ${theme === 'dark' ? 'Light' : 'Dark'} theme`,
-        icon: theme === 'dark' ? 'light_mode' : 'dark_mode',
+        label: `Switch to ${THEME_LABELS[nextThemeMode(theme)]} theme`,
+        icon: THEME_ICONS[nextThemeMode(theme)],
         shortcut: 'Theme',
         onSelect: () => {
-          setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
-          notify({ title: `Switched to ${theme === 'dark' ? 'Light' : 'Dark'} theme` })
+          const next = nextThemeMode(theme)
+          setTheme(next)
+          notify({ title: `Switched to ${THEME_LABELS[next]} theme` })
         },
       },
       {
@@ -917,11 +928,11 @@ export default function App() {
 
   return (
     <TooltipProvider>
-      <div className={cn('topo flex h-dvh w-screen overflow-hidden bg-surface-dim text-on-surface', isPhone && 'flex-col')}>
+      <div className={cn('app-shell topo flex h-dvh w-screen overflow-hidden bg-surface-dim text-on-surface', isPhone && 'flex-col')}>
         {/* Navigation: rail/sidebar on tablet+desktop, drawer on phones */}
         {isPhone ? (
           <Sheet open={navOpen} onOpenChange={setNavOpen}>
-            <SheetContent side="left" hideClose className="w-[min(86vw,300px)] overflow-hidden rounded-r-3xl bg-surface-dim">
+            <SheetContent side="left" hideClose className="hybrid-dark w-[min(86vw,300px)] overflow-hidden rounded-r-3xl bg-surface-dim text-on-surface">
               <SheetHiddenTitle>Navigation</SheetHiddenTitle>
               <Sidebar
                 collapsed={false}
@@ -936,6 +947,8 @@ export default function App() {
                 onOpenApiKeys={openApiKeys}
                 hasApiKey={Boolean(apiKey)}
                 onOpenSettings={openSettings}
+                theme={theme}
+                onSelectTheme={selectThemeMode}
               />
             </SheetContent>
           </Sheet>
@@ -952,17 +965,19 @@ export default function App() {
             onOpenApiKeys={openApiKeys}
             hasApiKey={Boolean(apiKey)}
             onOpenSettings={openSettings}
+            theme={theme}
+            onSelectTheme={selectThemeMode}
           />
         )}
 
         {/* Phone top app bar */}
         {isPhone && (
-          <header className="flex h-14 shrink-0 items-center gap-1 px-1.5 pt-[env(safe-area-inset-top)]">
+          <header className="hybrid-dark flex h-14 shrink-0 items-center gap-1 px-1.5 pt-[env(safe-area-inset-top)] text-on-surface">
             <Button variant="ghost" size="icon" aria-label="Open navigation" onClick={() => setNavOpen(true)} className="h-[44px] w-[44px]">
               <Icon name="menu" size={26} />
             </Button>
             <span className="flex min-w-0 flex-1 items-center gap-2">
-              <BrandMark className="h-5 w-5 shrink-0 text-primary" />
+              <BrandMark className="h-5 w-5 shrink-0 text-primary-ink" />
               <span className="type-display truncate text-[14px] uppercase text-on-surface">
                 Tonal<span className="text-on-surface-muted">/</span>Studio
               </span>
@@ -981,7 +996,7 @@ export default function App() {
         {/* Center Elevated Workspace Sheet */}
         <main
           className={cn(
-            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface ring-1 ring-outline-variant',
+            'hybrid-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface ring-1 ring-outline-variant',
             isPhone ? 'rounded-t-3xl pb-[env(safe-area-inset-bottom)]' : 'my-2 mr-2 rounded-3xl'
           )}
         >
@@ -1099,7 +1114,7 @@ export default function App() {
         )}
         {isCompact && (
           <Sheet open={activeSection === 'chat' && rightPanelOpen} onOpenChange={setRightPanelOpen}>
-            <SheetContent side="right" hideClose className="w-[min(92vw,360px)] bg-surface-dim">
+            <SheetContent side="right" hideClose className="hybrid-dark w-[min(92vw,360px)] bg-surface-dim text-on-surface">
               <SheetHiddenTitle>Run settings</SheetHiddenTitle>
               <RunSettingsPanel
                 variant="sheet"
