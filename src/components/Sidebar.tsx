@@ -486,10 +486,10 @@ export function ThemeSwitch({
 
 /**
  * Target-style marker for something new or updated.
- * Open target ring + small Signal-yellow center dot: the gap between ring and
- * dot stays light & translucent in Light mode (never a dark slate fill) and
- * transparent with a tight yellow glow on Dark/Hybrid chrome. The pulse ring
- * animates on its own compositor-only HTML layer.
+ * Static ring + center dot share one 14×14 SVG (cx=7, cy=7) so centering is
+ * mathematically exact. The expanding pulse ring sits in a separate sibling
+ * 14×14 SVG so transform/opacity animate strictly on the GPU compositor with
+ * identical center coordinates.
  */
 export function NotifyDot({ className }: { className?: string }) {
   return (
@@ -498,16 +498,21 @@ export function NotifyDot({ className }: { className?: string }) {
       aria-label="Updated"
       className={cn('relative inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center', className)}
     >
-      <span
+      <svg
+        viewBox="0 0 14 14"
         aria-hidden="true"
-        className="notify-pulse-ring pointer-events-none absolute inset-0.5 rounded-full border border-(--notify-ring)"
-      />
-      <span
-        aria-hidden="true"
-        className="relative flex h-3 w-3 items-center justify-center rounded-full border-[1.25px] border-(--notify-ring) bg-(--notify-bg) filter-(--notify-glow)"
+        className="notify-pulse-ring pointer-events-none absolute inset-0 h-3.5 w-3.5 overflow-visible"
       >
-        <span className="h-[5px] w-[5px] rounded-full bg-(--notify-core)" />
-      </span>
+        <circle cx="7" cy="7" r="5.25" fill="none" stroke="var(--notify-ring)" strokeWidth="1" />
+      </svg>
+      <svg
+        viewBox="0 0 14 14"
+        aria-hidden="true"
+        className="relative h-3.5 w-3.5 overflow-visible filter-(--notify-glow)"
+      >
+        <circle cx="7" cy="7" r="5.25" fill="var(--notify-bg)" stroke="var(--notify-ring)" strokeWidth="1.4" />
+        <circle cx="7" cy="7" r="2.25" fill="var(--notify-core)" />
+      </svg>
     </span>
   )
 }

@@ -53,11 +53,12 @@
   --control: #313739;
   --on-control: #f8f546;
 
-  /* Notify-dot styling: open warm-gold target ring + translucent yellow wash
-     on light surfaces (zero gray), glowing Signal yellow on dark/hybrid. */
-  --notify-bg: rgba(248, 245, 70, 0.2);
-  --notify-ring: #c89212;
-  --notify-core: #dfa50e;
+  /* Notify-dot styling: pure Signal-yellow hue (58°, never orange) with a
+     light translucent yellow center on light surfaces, and glowing #F8F546 on
+     dark/hybrid chrome. */
+  --notify-bg: rgba(248, 245, 70, 0.22);
+  --notify-ring: #ccc60e;
+  --notify-core: #e3dc12;
   --notify-glow: none;
 
   --neutral-action: #ffffff;
