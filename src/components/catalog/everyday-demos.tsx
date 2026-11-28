@@ -5,8 +5,15 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ColorPicker } from '@/components/ui/color-picker'
 import { CopyButton, CopyField } from '@/components/ui/copy-button'
-import { DateIntervalPicker, RecurrenceInterval, buildIntervalWindow, type RecurrenceRule } from '@/components/ui/date-interval'
+import {
+  DateIntervalPicker,
+  DateSpanCalendar,
+  RecurrenceInterval,
+  buildIntervalWindow,
+  type RecurrenceRule,
+} from '@/components/ui/date-interval'
 import type { DateRange } from '@/components/ui/date-picker'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Drawer } from '@/components/ui/drawer'
 import { Field } from '@/components/ui/field'
 import { Icon } from '@/components/ui/icon'
@@ -64,7 +71,7 @@ export function NumberOtpLocaleDemo({ notify }: CatalogItemContext) {
             { value: 'us', label: 'en-US' },
             { value: 'cl', label: 'es-CL' },
             { value: 'jp', label: 'ja-JP' },
-            { value: 'ar', label: 'ar-SA (RTL)' },
+            { value: 'ar', label: 'ar-SA' },
           ]}
         />
       </div>
@@ -385,6 +392,15 @@ export function BottomDrawerDemo({ notify }: CatalogItemContext) {
 /* -------------------------------------------------------------------------- */
 
 export function DateIntervalDemo() {
+  const [tripPreset, setTripPreset] = React.useState<'trip' | 'pto'>('trip')
+  const [tripSpan, setTripSpan] = React.useState<DateRange | undefined>(() => {
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    start.setDate(start.getDate() + 3)
+    const end = new Date(start)
+    end.setDate(end.getDate() + 5)
+    return { from: start, to: end }
+  })
   const [interval, setInterval] = React.useState<DateRange>(() => buildIntervalWindow('7d'))
   const [rule, setRule] = React.useState<RecurrenceRule>({
     every: 1,
@@ -393,19 +409,45 @@ export function DateIntervalDemo() {
   })
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-1.5">
-        <p className="type-label text-on-surface-muted">Steppable dashboard interval (‹ range › + presets)</p>
+    <Tabs defaultValue="span" className="space-y-3.5">
+      <TabsList className="flex-wrap rounded-2xl sm:rounded-full">
+        <TabsTrigger value="span">Trip / Off-days (2-day)</TabsTrigger>
+        <TabsTrigger value="dashboard">Dashboard interval</TabsTrigger>
+        <TabsTrigger value="recurrence">Recurring cadence</TabsTrigger>
+      </TabsList>
+
+      <TabsContent value="span" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs text-on-surface-variant">
+            Click Day 1 ({tripPreset === 'trip' ? 'Outbound' : 'First day off'}), hover to preview, click Day 2 ({tripPreset === 'trip' ? 'Inbound' : 'Last day off'}).
+          </span>
+          <SegmentedControl
+            value={tripPreset}
+            onChange={setTripPreset}
+            options={[
+              { value: 'trip', label: 'Trip' },
+              { value: 'pto', label: 'Off-days' },
+            ]}
+          />
+        </div>
+        <DateSpanCalendar
+          value={tripSpan}
+          onValueChange={setTripSpan}
+          startLabel={tripPreset === 'trip' ? 'Outbound' : 'First day off'}
+          endLabel={tripPreset === 'trip' ? 'Inbound' : 'Last day off'}
+          unit={tripPreset === 'trip' ? 'nights' : 'days'}
+          disablePast
+        />
+      </TabsContent>
+
+      <TabsContent value="dashboard">
         <DateIntervalPicker value={interval} onValueChange={setInterval} showCompare />
-      </div>
+      </TabsContent>
 
-      <Separator />
-
-      <div className="space-y-1.5">
-        <p className="type-label text-on-surface-muted">Recurring cadence interval</p>
+      <TabsContent value="recurrence">
         <RecurrenceInterval value={rule} onValueChange={setRule} />
-      </div>
-    </div>
+      </TabsContent>
+    </Tabs>
   )
 }
 

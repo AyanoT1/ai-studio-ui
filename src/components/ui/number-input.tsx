@@ -132,7 +132,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     return (
       <div
         className={cn(
-          'flex h-(--control-h) w-full items-center overflow-hidden rounded-xl bg-surface-container-high transition-[box-shadow,background-color] duration-100',
+          'flex h-(--control-h) w-full min-w-0 items-center overflow-hidden rounded-xl bg-surface-container-high transition-[box-shadow,background-color] duration-100',
           'hover:bg-surface-container-highest/75 focus-within:bg-surface-container-highest focus-within:ring-2 focus-within:ring-primary-ink',
           invalid && 'ring-[1.5px] ring-danger focus-within:ring-danger',
           disabled && 'pointer-events-none opacity-45 grayscale',
@@ -147,6 +147,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
         <input
           ref={ref}
           type="text"
+          size={1}
           inputMode="decimal"
           role="spinbutton"
           name={name}
@@ -184,7 +185,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
             }
           }}
           className={cn(
-            'h-full min-w-0 flex-1 bg-transparent font-mono text-[13.5px] tabular-nums text-on-surface placeholder:text-on-surface-muted outline-none',
+            'h-full w-0 min-w-0 flex-1 bg-transparent font-mono text-[13.5px] tabular-nums text-on-surface placeholder:text-on-surface-muted outline-none',
             prefix ? 'pl-0.5 pr-2' : 'px-3'
           )}
         />

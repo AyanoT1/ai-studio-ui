@@ -19,13 +19,14 @@ const AuthModalDemo = lazyNamed(demos, 'AuthModalDemo')
 export const EVERYDAY_ITEMS: CatalogItem[] = [
   {
     id: 'date-interval',
-    title: 'Date Intervals & Recurrence',
+    title: 'Date Intervals, Trips & Recurrence',
     category: 'Inputs & Forms',
-    keywords: 'date interval period step range compare recurrence schedule cron cadence repeat',
+    keywords: 'date interval trip outbound inbound off-days pto range calendar period step compare recurrence schedule',
     file: 'ui/date-interval.tsx',
     description:
-      'Steppable dashboard date intervals (‹ / › shift by full span, animated preset pills, custom calendar range, previous-period compare) plus a recurring cadence builder.',
-    code: `<DateIntervalPicker value={interval} onValueChange={setInterval} showCompare />
+      '2-day inline calendar span selector (Outbound → Inbound trips or Off-days/PTO with live hover preview), steppable dashboard intervals (‹ range ›), and recurring cadence builder.',
+    code: `<DateSpanCalendar value={trip} onValueChange={setTrip} startLabel="Outbound" endLabel="Inbound" disablePast />
+<DateIntervalPicker value={interval} onValueChange={setInterval} showCompare />
 <RecurrenceInterval value={rule} onValueChange={setRule} />`,
     wide: true,
     render: () => <DateIntervalDemo />,

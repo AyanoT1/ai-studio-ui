@@ -36,8 +36,10 @@ export function Calendar({ className, classNames, showOutsideDays = true, animat
         today: '[&>button]:font-bold [&>button]:underline [&>button]:decoration-primary-ink [&>button]:decoration-2 [&>button]:underline-offset-4',
         outside: 'text-on-surface-muted/60',
         disabled: 'pointer-events-none opacity-35',
-        range_start: 'before:absolute before:inset-y-0 before:left-1/2 before:right-0 before:bg-surface-container-highest',
-        range_end: 'before:absolute before:inset-y-0 before:left-0 before:right-1/2 before:bg-surface-container-highest',
+        range_start:
+          'rdp-rs before:absolute before:inset-y-0 before:left-1/2 before:right-0 before:bg-surface-container-highest [&.rdp-re]:before:hidden',
+        range_end:
+          'rdp-re before:absolute before:inset-y-0 before:left-0 before:right-1/2 before:bg-surface-container-highest [&.rdp-rs]:before:hidden',
         range_middle:
           'bg-surface-container-highest [&>button]:rounded-none [&>button]:bg-transparent! [&>button]:font-medium! [&>button]:text-on-surface! [&>button]:hover:bg-on-surface/10!',
         hidden: 'invisible',

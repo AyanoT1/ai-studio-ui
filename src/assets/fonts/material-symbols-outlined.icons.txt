@@ -35,6 +35,7 @@ content_copy
 css
 csv
 dark_mode
+dashboard
 data_object
 date_range
 delete
@@ -140,6 +141,7 @@ travel_explore
 trending_down
 trending_flat
 trending_up
+trip
 tune
 unfold_more
 upload

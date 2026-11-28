@@ -1,3 +1,4 @@
+import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { Icon } from './icon'
 
@@ -10,33 +11,80 @@ export interface ToastItem {
   onAction?: () => void
 }
 
-/**
- * Material 3 Snackbar / Toast viewport (slides up cleanly from bottom-right).
- */
-export function ToastViewport({
-  toasts,
+interface ToastEntry {
+  item: ToastItem
+  state: 'enter' | 'exit'
+  exitAt?: number
+}
+
+const EXIT_MS = 220
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+function ToastCard({
+  toast,
+  state,
   onDismiss,
 }: {
-  toasts: ToastItem[]
+  toast: ToastItem
+  state: 'enter' | 'exit'
   onDismiss: (id: string) => void
 }) {
-  if (toasts.length === 0) return null
+  const [dragX, setDragX] = React.useState(0)
+  const draggingRef = React.useRef(false)
+  const startXRef = React.useRef(0)
+
+  const onPointerDown: React.PointerEventHandler<HTMLDivElement> = (e) => {
+    if ((e.target as HTMLElement).closest('button')) return
+    draggingRef.current = true
+    startXRef.current = e.clientX
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  const onPointerMove: React.PointerEventHandler<HTMLDivElement> = (e) => {
+    if (!draggingRef.current) return
+    const dx = e.clientX - startXRef.current
+    // Allow slight resistance left, 1:1 swipe right to dismiss.
+    setDragX(dx < 0 ? Math.max(-16, dx * 0.2) : dx)
+  }
+
+  const endDrag = () => {
+    if (!draggingRef.current) return
+    draggingRef.current = false
+    if (dragX > 64) {
+      onDismiss(toast.id)
+    } else {
+      setDragX(0)
+    }
+  }
+
+  const swiping = dragX !== 0
 
   return (
-    <div
-      aria-live="polite"
-      className="pointer-events-none fixed bottom-5 right-5 z-[60] flex w-[min(92vw,380px)] flex-col gap-2"
-    >
-      {toasts.map((toast) => (
+    <div className="m3-toast-slot" data-state={state}>
+      <div className="m3-toast-inner">
         <div
-          key={toast.id}
+          data-state={state}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          style={
+            swiping
+              ? {
+                  transform: `translate3d(${dragX}px, 0, 0)`,
+                  opacity: Math.max(0.25, 1 - Math.max(0, dragX) / 220),
+                  transition: draggingRef.current ? 'none' : 'transform 180ms cubic-bezier(0.2, 0, 0, 1), opacity 180ms ease',
+                }
+              : undefined
+          }
           className={cn(
-            'm3-toast pointer-events-auto flex items-center gap-3 rounded-2xl px-4 py-3 text-[13px] shadow-2xl ring-1 ring-outline-variant',
-            toast.variant === 'success'
-              ? 'bg-surface-container-highest text-on-surface'
-              : toast.variant === 'danger'
-                ? 'bg-danger-container text-on-danger-container'
-                : 'bg-surface-container-highest text-on-surface'
+            'm3-toast pointer-events-auto flex touch-pan-y items-center gap-3 rounded-2xl px-4 py-3 text-[13px] shadow-2xl ring-1 ring-outline-variant select-none',
+            toast.variant === 'danger'
+              ? 'bg-danger-container text-on-danger-container'
+              : 'bg-surface-container-highest text-on-surface'
           )}
         >
           <Icon
@@ -49,6 +97,7 @@ export function ToastViewport({
             }
             size={18}
             className={cn(
+              'shrink-0',
               toast.variant === 'success'
                 ? 'text-tertiary'
                 : toast.variant === 'danger'
@@ -78,11 +127,98 @@ export function ToastViewport({
             type="button"
             onClick={() => onDismiss(toast.id)}
             aria-label="Dismiss notification"
-            className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
+            className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
           >
             <Icon name="close" size={16} />
           </button>
         </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Material 3 / Sonner-style toast viewport with smooth enter, exit,
+ * height-collapsing stack reflow, and swipe-right dismissal.
+ */
+export function ToastViewport({
+  toasts,
+  onDismiss,
+}: {
+  toasts: ToastItem[]
+  onDismiss: (id: string) => void
+}) {
+  const [entries, setEntries] = React.useState<ToastEntry[]>(() =>
+    toasts.map((item) => ({ item, state: 'enter' }))
+  )
+
+  React.useEffect(() => {
+    const now = Date.now()
+    const reduced = prefersReducedMotion()
+    setEntries((prev) => {
+      const nextIds = new Set(toasts.map((t) => t.id))
+      const prevById = new Map(prev.map((e) => [e.item.id, e]))
+
+      const merged: ToastEntry[] = toasts.map((item) => {
+        const before = prevById.get(item.id)
+        return before && before.state !== 'exit' ? { ...before, item } : { item, state: 'enter' }
+      })
+
+      if (!reduced) {
+        prev.forEach((e, i) => {
+          if (!nextIds.has(e.item.id)) {
+            merged.splice(Math.min(i, merged.length), 0, {
+              ...e,
+              state: 'exit',
+              exitAt: e.exitAt ?? now,
+            })
+          }
+        })
+      }
+
+      if (
+        merged.length === prev.length &&
+        merged.every(
+          (e, i) =>
+            e.item.id === prev[i].item.id &&
+            e.state === prev[i].state &&
+            e.exitAt === prev[i].exitAt &&
+            e.item === prev[i].item
+        )
+      ) {
+        return prev
+      }
+      return merged
+    })
+  }, [toasts])
+
+  React.useEffect(() => {
+    let earliest = Infinity
+    for (const e of entries) {
+      if (e.state === 'exit' && e.exitAt !== undefined) {
+        earliest = Math.min(earliest, e.exitAt + EXIT_MS)
+      }
+    }
+    if (earliest === Infinity) return
+    const wait = Math.max(0, earliest - Date.now())
+    const timer = window.setTimeout(() => {
+      const cutoff = Date.now() + 8
+      setEntries((prev) =>
+        prev.filter((e) => e.state !== 'exit' || (e.exitAt ?? 0) + EXIT_MS > cutoff)
+      )
+    }, wait)
+    return () => window.clearTimeout(timer)
+  }, [entries])
+
+  if (entries.length === 0) return null
+
+  return (
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 z-[60] flex w-[min(92vw,380px)] flex-col sm:right-5"
+    >
+      {entries.map(({ item, state }) => (
+        <ToastCard key={item.id} toast={item} state={state} onDismiss={onDismiss} />
       ))}
     </div>
   )

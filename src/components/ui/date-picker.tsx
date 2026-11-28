@@ -177,13 +177,50 @@ export function DateRangePicker({
   ...rest
 }: DateRangePickerProps) {
   const [open, setOpen] = React.useState(false)
+  const [picking, setPicking] = React.useState<'start' | 'end'>('start')
+  const [draftFrom, setDraftFrom] = React.useState<Date | undefined>(undefined)
+  const [hovered, setHovered] = React.useState<Date | undefined>(undefined)
   const { invalid, ...aria } = useFieldControl({ id: rest.id, 'aria-describedby': rest['aria-describedby'] })
   const activePreset = presets.find((p) => sameRange(value, p.range()))
   // Phones: one month, presets as a scrollable chip row above it.
   const narrow = useMediaQuery(MEDIA.phone)
 
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next)
+    setPicking('start')
+    setDraftFrom(undefined)
+    setHovered(undefined)
+  }
+
+  const handleDayClick = (day: Date) => {
+    const clicked = startOfDay(day)
+    if (picking === 'start' || !draftFrom) {
+      setDraftFrom(clicked)
+      setPicking('end')
+      onValueChange({ from: clicked, to: undefined })
+      return
+    }
+    if (clicked.getTime() < draftFrom.getTime()) {
+      setDraftFrom(clicked)
+      onValueChange({ from: clicked, to: undefined })
+      return
+    }
+    onValueChange({ from: draftFrom, to: clicked })
+    setDraftFrom(undefined)
+    setHovered(undefined)
+    setPicking('start')
+    setOpen(false)
+  }
+
+  const displayedRange: DateRange | undefined =
+    picking === 'end' && draftFrom
+      ? hovered && startOfDay(hovered).getTime() >= draftFrom.getTime()
+        ? { from: draftFrom, to: startOfDay(hovered) }
+        : { from: draftFrom, to: undefined }
+      : value
+
   return (
-    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+    <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange}>
       <PopoverPrimitive.Trigger asChild disabled={disabled}>
         <TriggerButton open={open} invalid={invalid} hasValue={Boolean(value?.from)} className={className} {...aria}>
           {value?.from ? formatRange(value) : placeholder}
@@ -191,7 +228,7 @@ export function DateRangePicker({
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
-          align="start"
+          align={narrow ? 'center' : 'start'}
           sideOffset={6}
           collisionPadding={8}
           className={cn(PANEL, 'flex p-2', narrow ? 'max-w-[calc(100vw-16px)] flex-col gap-2' : 'gap-3')}
@@ -199,7 +236,7 @@ export function DateRangePicker({
           <div
             className={cn(
               'flex shrink-0 gap-0.5',
-              narrow ? '-mx-2 overflow-x-auto border-b border-outline-variant px-2 pb-2' : 'w-36 flex-col border-r border-outline-variant pr-2'
+              narrow ? '-mx-2 overflow-x-auto border-b border-outline-variant px-2 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'w-36 flex-col border-r border-outline-variant pr-2'
             )}
           >
             {!narrow && <span className="type-label px-2.5 pb-1 pt-1.5 text-on-surface-muted">Presets</span>}
@@ -211,7 +248,7 @@ export function DateRangePicker({
                   type="button"
                   onClick={() => {
                     onValueChange(p.range())
-                    setOpen(false)
+                    handleOpenChange(false)
                   }}
                   className={cn(
                     'shrink-0 cursor-pointer rounded-xl px-2.5 py-1.5 text-left text-[12.5px] whitespace-nowrap transition-colors duration-100',
@@ -225,18 +262,26 @@ export function DateRangePicker({
               )
             })}
           </div>
-          <div className="p-1">
+          <div
+            onMouseLeave={() => setHovered(undefined)}
+            className={cn('p-1', narrow && 'flex flex-col items-center')}
+          >
             <Calendar
               mode="range"
               numberOfMonths={narrow ? 1 : 2}
-              selected={value}
-              defaultMonth={value?.from ? new Date(value.from.getFullYear(), value.from.getMonth() - (value.to && value.to.getMonth() !== value.from.getMonth() ? 0 : 1), 1) : undefined}
-              onSelect={(r) => {
-                onValueChange(r)
-                if (r?.from && r?.to && r.from.getTime() !== r.to.getTime()) setOpen(false)
+              selected={displayedRange}
+              defaultMonth={value?.from ? new Date(value.from.getFullYear(), value.from.getMonth() - (!narrow && (!value.to || value.to.getMonth() === value.from.getMonth()) ? 1 : 0), 1) : undefined}
+              onDayClick={handleDayClick}
+              onDayMouseEnter={(day) => {
+                if (picking === 'end' && draftFrom) setHovered(day)
               }}
               autoFocus
             />
+            {picking === 'end' && draftFrom && (
+              <p className="mt-2 text-center text-[11.5px] text-on-surface-muted">
+                Start: <span className="font-medium text-on-surface">{fmtShort.format(draftFrom)}</span> · select an end date
+              </p>
+            )}
           </div>
         </PopoverPrimitive.Content>
       </PopoverPrimitive.Portal>

@@ -63,7 +63,7 @@ export function Field({ label, description, error, required = false, hint, class
 
   return (
     <FieldContext.Provider value={{ id, describedBy, invalid, required }}>
-      <div className={cn('flex flex-col gap-1.5', className)}>
+      <div className={cn('flex min-w-0 flex-col gap-1.5', className)}>
         <div className="flex items-baseline justify-between gap-3">
           <label htmlFor={id} className="text-[12.5px] font-semibold text-on-surface">
             {label}

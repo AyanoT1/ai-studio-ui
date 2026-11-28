@@ -82,7 +82,7 @@ export function SegmentedControl<T extends string>({
       ref={groupRef}
       role="radiogroup"
       className={cn(
-        'relative inline-flex items-center overflow-hidden rounded-full border border-outline-variant bg-surface-container p-0.5',
+        'relative inline-flex max-w-full items-center overflow-x-auto rounded-full border border-outline-variant bg-surface-container p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden',
         className
       )}
     >

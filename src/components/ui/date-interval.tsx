@@ -123,9 +123,42 @@ export function DateIntervalPicker({
   className,
 }: DateIntervalPickerProps) {
   const [open, setOpen] = React.useState(false)
+  const [picking, setPicking] = React.useState<'start' | 'end'>('start')
+  const [draftFrom, setDraftFrom] = React.useState<Date | undefined>(undefined)
+  const [hovered, setHovered] = React.useState<Date | undefined>(undefined)
   const narrow = useMediaQuery(MEDIA.phone)
   const today = startOfDay(new Date())
   const activeWindow = detectWindow(value)
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next)
+    setPicking('start')
+    setDraftFrom(undefined)
+    setHovered(undefined)
+  }
+
+  const handlePopoverDayClick = (day: Date) => {
+    const clicked = startOfDay(day)
+    if (disableFuture && clicked.getTime() > today.getTime()) return
+    if (picking === 'start' || !draftFrom) {
+      setDraftFrom(clicked)
+      setPicking('end')
+      return
+    }
+    if (clicked.getTime() < draftFrom.getTime()) {
+      setDraftFrom(clicked)
+      return
+    }
+    onValueChange({ from: draftFrom, to: clicked })
+    handleOpenChange(false)
+  }
+
+  const popoverSelected: DateRange =
+    picking === 'end' && draftFrom
+      ? hovered && startOfDay(hovered).getTime() >= draftFrom.getTime()
+        ? { from: draftFrom, to: startOfDay(hovered) }
+        : { from: draftFrom, to: undefined }
+      : value
 
   const canStepForward = React.useMemo(() => {
     if (!disableFuture || !value.from) return true
@@ -163,7 +196,7 @@ export function DateIntervalPicker({
             </button>
           </Tooltip>
 
-          <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+          <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange}>
             <PopoverPrimitive.Trigger asChild>
               <button
                 type="button"
@@ -181,25 +214,29 @@ export function DateIntervalPicker({
             </PopoverPrimitive.Trigger>
             <PopoverPrimitive.Portal>
               <PopoverPrimitive.Content
-                align="start"
+                align={narrow ? 'center' : 'start'}
                 sideOffset={6}
                 collisionPadding={8}
-                className="m3-pop z-50 rounded-2xl bg-surface-container-high p-3 text-on-surface shadow-xl ring-1 ring-outline-variant outline-none"
+                onMouseLeave={() => setHovered(undefined)}
+                className="m3-pop z-50 flex flex-col items-center rounded-2xl bg-surface-container-high p-3 text-on-surface shadow-xl ring-1 ring-outline-variant outline-none"
               >
                 <Calendar
                   mode="range"
                   numberOfMonths={narrow ? 1 : 2}
-                  selected={value}
+                  selected={popoverSelected}
                   defaultMonth={value.from}
                   disabled={disableFuture ? { after: today } : undefined}
-                  onSelect={(next) => {
-                    if (next) onValueChange(next)
-                    if (next?.from && next?.to && next.from.getTime() !== next.to.getTime()) {
-                      setOpen(false)
-                    }
+                  onDayClick={handlePopoverDayClick}
+                  onDayMouseEnter={(day) => {
+                    if (picking === 'end' && draftFrom) setHovered(day)
                   }}
                   autoFocus
                 />
+                {picking === 'end' && draftFrom && (
+                  <p className="mt-2 text-center text-[11.5px] text-on-surface-muted">
+                    Start selected · pick an end date
+                  </p>
+                )}
               </PopoverPrimitive.Content>
             </PopoverPrimitive.Portal>
           </PopoverPrimitive.Root>
@@ -398,6 +435,189 @@ export function RecurrenceInterval({
             {formatDate(d, { weekday: 'short', month: 'short', day: 'numeric' })}
           </Badge>
         ))}
+      </div>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* DateSpanCalendar — 2-day calendar picker (Outbound/Inbound, Off-days/PTO)   */
+/* -------------------------------------------------------------------------- */
+
+export interface DateSpanCalendarProps {
+  value: DateRange | undefined
+  onValueChange: (next: DateRange | undefined) => void
+  /** Label for the start date slot (e.g. `"Outbound"` or `"First day off"`). */
+  startLabel?: string
+  /** Label for the end date slot (e.g. `"Inbound"` or `"Last day off"`). */
+  endLabel?: string
+  /** Count nights between dates (`nights`, e.g. trips/hotels) or inclusive days (`days`, e.g. PTO/off-days). */
+  unit?: 'nights' | 'days'
+  /** Earliest selectable date (defaults to today when omitted if `disablePast` is true). */
+  fromDate?: Date
+  disablePast?: boolean
+  className?: string
+}
+
+/**
+ * Interactive 2-day calendar interval picker built for trips (Outbound → Inbound)
+ * and off-days / PTO requests:
+ * - Click Day 1 to set start, hover to preview the span live, click Day 2 to finish.
+ * - Click either endpoint pill at the top to refine Outbound or Inbound directly.
+ * - Shows 2 months side-by-side on desktop, 1 month on phones.
+ */
+export function DateSpanCalendar({
+  value,
+  onValueChange,
+  startLabel = 'Outbound',
+  endLabel = 'Inbound',
+  unit = 'nights',
+  fromDate,
+  disablePast = false,
+  className,
+}: DateSpanCalendarProps) {
+  const { formatDate } = useLocale()
+  const narrow = useMediaQuery(MEDIA.phone)
+  const [picking, setPicking] = React.useState<'start' | 'end'>(() =>
+    value?.from && !value?.to ? 'end' : 'start'
+  )
+  const [hovered, setHovered] = React.useState<Date | undefined>(undefined)
+
+  const minDate = fromDate ?? (disablePast ? startOfDay(new Date()) : undefined)
+
+  const handleDayClick = (day: Date) => {
+    const clicked = startOfDay(day)
+    if (minDate && clicked.getTime() < startOfDay(minDate).getTime()) return
+
+    if (picking === 'start' || !value?.from) {
+      if (value?.to && clicked.getTime() <= startOfDay(value.to).getTime() && picking === 'start' && value.from) {
+        // User explicitly tapped Start pill to adjust start date before existing end date.
+        onValueChange({ from: clicked, to: value.to })
+        setPicking('end')
+        return
+      }
+      onValueChange({ from: clicked, to: undefined })
+      setPicking('end')
+      return
+    }
+
+    // Picking end date
+    const fromTime = startOfDay(value.from).getTime()
+    if (clicked.getTime() < fromTime) {
+      // Clicked earlier than start -> cleanly restart from this new start date.
+      onValueChange({ from: clicked, to: undefined })
+      setPicking('end')
+      return
+    }
+    onValueChange({ from: value.from, to: clicked })
+    setPicking('start')
+    setHovered(undefined)
+  }
+
+  // Live hover preview while selecting the second date.
+  const previewRange: DateRange | undefined = React.useMemo(() => {
+    if (picking !== 'end' || !value?.from || value?.to || !hovered) return undefined
+    const f = startOfDay(value.from)
+    const h = startOfDay(hovered)
+    if (h.getTime() < f.getTime()) return undefined
+    return { from: f, to: h }
+  }, [hovered, picking, value])
+
+  const spanCount = React.useMemo(() => {
+    if (!value?.from || !value?.to) return null
+    const inclusive = diffDaysInclusive(value.from, value.to)
+    return unit === 'nights' ? Math.max(0, inclusive - 1) : inclusive
+  }, [unit, value])
+
+  const spanLabel =
+    spanCount === null
+      ? picking === 'end' && value?.from
+        ? `Pick ${endLabel.toLowerCase()} date`
+        : `Pick ${startLabel.toLowerCase()} date`
+      : unit === 'nights'
+        ? `${spanCount} ${spanCount === 1 ? 'night' : 'nights'}`
+        : `${spanCount} ${spanCount === 1 ? 'day' : 'days'}`
+
+  const fmtEndpoint = (d: Date | undefined) =>
+    d ? formatDate(d, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Select date'
+
+  return (
+    <div className={cn('min-w-0 space-y-3', className)}>
+      {/* Outbound -> Inbound endpoint bar */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+          <button
+            type="button"
+            onClick={() => setPicking('start')}
+            className={cn(
+              'flex min-w-0 cursor-pointer flex-col rounded-xl bg-surface-container-high px-3 py-2 text-left transition-all outline-none',
+              'hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-primary-ink',
+              picking === 'start' ? 'ring-2 ring-primary-ink' : 'ring-1 ring-outline-variant/70'
+            )}
+          >
+            <span className="type-label text-on-surface-muted">{startLabel}</span>
+            <span className={cn('truncate text-[13px] font-semibold tabular-nums', value?.from ? 'text-on-surface' : 'text-on-surface-muted')}>
+              {fmtEndpoint(value?.from)}
+            </span>
+          </button>
+
+          <span aria-hidden="true" className="hidden justify-center text-on-surface-muted sm:inline-flex">
+            <Icon name="arrow_forward" size={16} />
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setPicking(value?.from ? 'end' : 'start')}
+            className={cn(
+              'flex min-w-0 cursor-pointer flex-col rounded-xl bg-surface-container-high px-3 py-2 text-left transition-all outline-none',
+              'hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-primary-ink',
+              picking === 'end' ? 'ring-2 ring-primary-ink' : 'ring-1 ring-outline-variant/70'
+            )}
+          >
+            <span className="type-label text-on-surface-muted">{endLabel}</span>
+            <span className={cn('truncate text-[13px] font-semibold tabular-nums', value?.to ? 'text-on-surface' : 'text-on-surface-muted')}>
+              {fmtEndpoint(value?.to)}
+            </span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <Badge variant={spanCount !== null ? 'tonal' : 'surface'} className="tabular-nums">
+            {spanLabel}
+          </Badge>
+          {(value?.from || value?.to) && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                onValueChange(undefined)
+                setPicking('start')
+                setHovered(undefined)
+              }}
+            >
+              Clear
+            </Button>
+          )}
+        </div>
+      </div>
+
+      {/* Inline 2-month (desktop) / 1-month (phone) calendar */}
+      <div
+        onMouseLeave={() => setHovered(undefined)}
+        className="flex justify-center overflow-x-auto rounded-2xl bg-surface-container/60 p-3 ring-1 ring-outline-variant/60"
+      >
+        <Calendar
+          mode="range"
+          numberOfMonths={narrow ? 1 : 2}
+          selected={previewRange ?? value}
+          defaultMonth={value?.from ?? minDate}
+          disabled={minDate ? { before: minDate } : undefined}
+          onDayClick={handleDayClick}
+          onDayMouseEnter={(day) => {
+            if (picking === 'end' && value?.from && !value?.to) setHovered(day)
+          }}
+        />
       </div>
     </div>
   )

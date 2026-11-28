@@ -501,11 +501,41 @@ body,
 @keyframes m3-toast-in {
   from {
     opacity: 0;
-    transform: translateY(14px) scale(0.96);
+    transform: translate3d(0, 14px, 0) scale(0.96);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes m3-toast-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0) scale(0.95);
+  }
+}
+@keyframes m3-toast-slot-in {
+  from {
+    grid-template-rows: 0fr;
+    margin-top: 0;
+  }
+  to {
+    grid-template-rows: 1fr;
+    margin-top: 0.5rem;
+  }
+}
+@keyframes m3-toast-slot-out {
+  from {
+    grid-template-rows: 1fr;
+    margin-top: 0.5rem;
+  }
+  to {
+    grid-template-rows: 0fr;
+    margin-top: 0;
   }
 }
 @keyframes m3-indeterminate {
@@ -556,8 +586,39 @@ body,
 .m3-accordion-content[data-state="closed"] {
   animation: m3-accordion-up 160ms cubic-bezier(0.4, 0, 1, 1);
 }
-.m3-toast {
-  animation: m3-toast-in 200ms cubic-bezier(0.2, 0, 0, 1) forwards;
+.m3-toast-slot {
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-top: 0.5rem;
+}
+.m3-toast-slot:first-child {
+  margin-top: 0;
+}
+.m3-toast-slot[data-state="enter"] {
+  animation: m3-toast-slot-in 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+.m3-toast-slot:first-child[data-state="enter"] {
+  margin-top: 0;
+  animation-name: none;
+}
+.m3-toast-slot[data-state="exit"] {
+  animation: m3-toast-slot-out 220ms cubic-bezier(0.2, 0, 0, 1) forwards;
+  pointer-events: none;
+}
+.m3-toast-slot:first-child[data-state="exit"] {
+  margin-top: 0;
+}
+.m3-toast-inner {
+  overflow: hidden;
+  padding: 2px;
+  margin: -2px;
+}
+.m3-toast[data-state="enter"] {
+  animation: m3-toast-in 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+.m3-toast[data-state="exit"] {
+  animation: m3-toast-out 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
 }
 .m3-progress-indeterminate {
   animation: m3-indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
