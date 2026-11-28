@@ -81,6 +81,17 @@
   --topo-color-strong: rgba(49, 55, 57, 0.24);
   --topo-color-inverse: rgba(244, 245, 242, 0.14);
 
+  /*
+   * Chart palette — validated with the dataviz validator against #f7f7f5:
+   * order cyan > orange > magenta > green > violet, worst adjacent CVD ΔE 17.2.
+   * Single-series charts use --control (graphite here, yellow on dark).
+   */
+  --chart-1: #0095a6;
+  --chart-2: #e0661b;
+  --chart-3: #c42bb4;
+  --chart-4: #2f8a2f;
+  --chart-5: #6250d6;
+
   --code-bg: #f1f2ef;
   --code-header: #e6e8e4;
   --scrollbar-thumb: rgba(49, 55, 57, 0.22);
@@ -149,11 +160,35 @@
   --topo-color-strong: rgba(160, 170, 169, 0.2);
   --topo-color-inverse: rgba(160, 170, 169, 0.16);
 
+  /* Same five hues stepped for dark (validated vs #15181a, worst adjacent CVD ΔE 17.3). */
+  --chart-1: #139aa6;
+  --chart-2: #d95926;
+  --chart-3: #d24ac4;
+  --chart-4: #3aa63a;
+  --chart-5: #9085e9;
+
   --code-bg: #0b0d0e;
   --code-header: #1a1d1f;
   --scrollbar-thumb: rgba(160, 170, 169, 0.18);
   --scrollbar-thumb-hover: rgba(160, 170, 169, 0.34);
   color-scheme: dark;
+}
+
+/*
+ * Density — comfortable by default; compact for ERP / data-heavy screens.
+ * Set on <html data-density="compact">. Controls and table rows size from these.
+ */
+:root {
+  --control-h: 2.5rem;
+  --row-h: 2.75rem;
+  --cell-px: 1rem;
+  --cell-text: 13px;
+}
+:root[data-density="compact"] {
+  --control-h: 2rem;
+  --row-h: 2rem;
+  --cell-px: 0.75rem;
+  --cell-text: 12.5px;
 }
 
 /* Slightly squarer geometry than stock Material 3; pills stay pills. */
@@ -227,6 +262,12 @@
   --color-danger: var(--danger);
   --color-danger-container: var(--danger-container);
   --color-on-danger-container: var(--on-danger-container);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
 
   --color-code-bg: var(--code-bg);
   --color-code-header: var(--code-header);

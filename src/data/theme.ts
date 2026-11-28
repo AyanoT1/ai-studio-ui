@@ -1,5 +1,6 @@
 export type ThemeMode = 'light' | 'dark'
 export type ThemeAccent = 'signal' | 'cobalt'
+export type Density = 'comfortable' | 'compact'
 
 /** Accents whose tokens live in src/styles/archive/ and aren't shipped yet. */
 export const ARCHIVED_ACCENTS: readonly ThemeAccent[] = ['cobalt']

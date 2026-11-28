@@ -1,0 +1,90 @@
+import * as React from 'react'
+import type { EChartsCoreOption, EChartsType } from 'echarts/core'
+import { cn } from '@/lib/utils'
+
+/** ECharts is ~600 kB; it loads on the first chart mount, not with the app. */
+const loadEngine = () => import('./chart-engine')
+
+export interface SignalChartTheme {
+  fontFamily: string
+  text: string
+  textVariant: string
+  textMuted: string
+  grid: string
+  surface: string
+  tooltipBg: string
+  control: string
+  series: string[]
+  good: string
+  danger: string
+}
+
+function readTheme(): SignalChartTheme {
+  const css = getComputedStyle(document.documentElement)
+  const v = (name: string) => css.getPropertyValue(name).trim()
+  return {
+    fontFamily: v('--font-sans') || 'sans-serif',
+    text: v('--on-surface'),
+    textVariant: v('--on-surface-variant'),
+    textMuted: v('--on-surface-muted'),
+    grid: v('--outline-variant'),
+    surface: v('--surface-container'),
+    tooltipBg: v('--surface-container-high'),
+    control: v('--control'),
+    series: [v('--chart-1'), v('--chart-2'), v('--chart-3'), v('--chart-4'), v('--chart-5')],
+    good: v('--tertiary'),
+    danger: v('--danger'),
+  }
+}
+
+/** Live Signal tokens; updates when the theme/accent/density on <html> changes. */
+export function useChartTheme(): SignalChartTheme {
+  const [theme, setTheme] = React.useState(readTheme)
+  React.useEffect(() => {
+    const observer = new MutationObserver(() => setTheme(readTheme()))
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-accent'] })
+    return () => observer.disconnect()
+  }, [])
+  return theme
+}
+
+export interface ChartProps {
+  option: EChartsCoreOption
+  height?: number | string
+  /** Describes the chart for screen readers (ECharts aria also adds a summary). */
+  ariaLabel: string
+  className?: string
+}
+
+/**
+ * Canvas ECharts host: resizes with its container, re-applies options
+ * without re-creating the instance, and disposes on unmount.
+ */
+export function Chart({ option, height = 280, ariaLabel, className }: ChartProps) {
+  const ref = React.useRef<HTMLDivElement>(null)
+  const [chart, setChart] = React.useState<EChartsType | null>(null)
+
+  React.useEffect(() => {
+    let disposed = false
+    let instance: EChartsType | undefined
+    let ro: ResizeObserver | undefined
+    loadEngine().then(({ echarts }) => {
+      if (disposed || !ref.current) return
+      instance = echarts.init(ref.current, undefined, { renderer: 'canvas' })
+      ro = new ResizeObserver(() => instance?.resize())
+      ro.observe(ref.current)
+      setChart(instance)
+    })
+    return () => {
+      disposed = true
+      ro?.disconnect()
+      instance?.dispose()
+    }
+  }, [])
+
+  React.useEffect(() => {
+    chart?.setOption({ aria: { enabled: true, label: { description: ariaLabel } }, ...option }, { notMerge: true })
+  }, [chart, option, ariaLabel])
+
+  return <div ref={ref} role="img" aria-label={ariaLabel} className={cn('w-full', className)} style={{ height }} />
+}

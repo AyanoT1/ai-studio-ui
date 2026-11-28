@@ -45,6 +45,24 @@ The app opens directly onto the interactive **UI Catalog** showcasing all **28 s
 - **Feedback & Status:** `alert.tsx`, `toast.tsx` (M3 snackbar with Undo action), `progress.tsx` (determinate & indeterminate), `skeleton.tsx`
 - **Data & Layout:** `tabs.tsx`, `accordion.tsx`, `card.tsx`, `table.tsx`, `avatar.tsx`, `breadcrumb.tsx`, `separator.tsx`
 
+### App-scale components (Tier 1)
+
+Built on the same proven packages shadcn/ui uses, styled with Signal tokens:
+
+| Component | Built on | What it covers |
+| --- | --- | --- |
+| `data-table.tsx` | TanStack Table v8 | Sort, global search, row selection + bulk-action bar, column resize, left/right pinning, column visibility, inline editing, density-aware rows, pagination, empty state |
+| `chart.tsx` · `charts.tsx` | Apache ECharts (canvas, lazy-loaded) | `LineChart` (line/area/stacked), `BarChart` (grouped/stacked/horizontal), `DonutChart`, `Sparkline`, `KpiTile`, `ChartCard` (chart ⇄ table). Series ≥ 5k points switch to LTTB sampling + zoom, so 100k–500k points stay smooth |
+| `combobox.tsx` | cmdk + Radix Popover | Searchable single/multi select with groups, descriptions, disabled options, chips |
+| `date-picker.tsx` · `calendar.tsx` | react-day-picker v9 | Single date and range with presets (Last 7 days, This quarter…) |
+| `field.tsx` | — | Label, required mark, helper text, error with icon; wires id/aria to any Signal control |
+| `confirm-dialog.tsx` | Radix AlertDialog | Default and destructive confirms, Cancel focused first, async busy state |
+| `empty-state.tsx` · `pagination.tsx` | — | HUD-framed empty screens; fixed-width page window with rows-per-page |
+
+**Chart color rules** (validated with a colorblind-safety checker, not eyeballed): one series uses the control color; 2–5 series use `--chart-1…5` in the order cyan › orange › magenta › green › violet (worst adjacent colorblind ΔE 17 in both modes); more than five fold into "Other". No dual axes; legends for ≥ 2 series; every chart offers a table view.
+
+**Density:** the sidebar switch sets `data-density` on `<html>`; controls and table rows size from `--control-h`, `--row-h`, `--cell-px`.
+
 ## Workbench Features
 
 - **3-pane AI Studio Workbench:** Collapsible navigation rail, elevated center prompt canvas, collapsible **Run settings** inspector.

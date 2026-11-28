@@ -13,7 +13,7 @@ import {
   type CatalogCategory,
   type LibraryCategory,
 } from '@/data/navigation'
-import { ARCHIVED_ACCENTS, type ThemeAccent, type ThemeMode } from '@/data/theme'
+import { ARCHIVED_ACCENTS, type Density, type ThemeAccent, type ThemeMode } from '@/data/theme'
 import { cn, estimateTokens } from '@/lib/utils'
 import { Tooltip, TooltipProvider } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
@@ -44,6 +44,7 @@ import type {
 const STORAGE_KEY_API = 'ai-studio-ui:gemini-api-key'
 const STORAGE_KEY_THEME = 'ai-studio-ui:theme'
 const STORAGE_KEY_ACCENT = 'ai-studio-ui:accent'
+const STORAGE_KEY_DENSITY = 'ai-studio-ui:density'
 
 function loadAccent(): ThemeAccent {
   const saved = localStorage.getItem(STORAGE_KEY_ACCENT)
@@ -88,6 +89,9 @@ function AnimatedView({ animate, children }: { animate: boolean; children: React
 
 export default function App() {
   const [accent, setAccent] = useState<ThemeAccent>(loadAccent)
+  const [density, setDensity] = useState<Density>(() =>
+    localStorage.getItem(STORAGE_KEY_DENSITY) === 'compact' ? 'compact' : 'comfortable'
+  )
   const [theme, setTheme] = useState<ThemeMode>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_THEME)
     return saved === 'light' ? 'light' : 'dark'
@@ -190,9 +194,11 @@ export default function App() {
     const root = document.documentElement
     root.classList.toggle('dark', theme === 'dark')
     root.dataset.accent = accent
+    root.dataset.density = density
     localStorage.setItem(STORAGE_KEY_THEME, theme)
     localStorage.setItem(STORAGE_KEY_ACCENT, accent)
-  }, [theme, accent])
+    localStorage.setItem(STORAGE_KEY_DENSITY, density)
+  }, [theme, accent, density])
 
   const handleSaveApiKey = (key: string) => {
     setApiKey(key)
@@ -614,6 +620,8 @@ export default function App() {
             setTheme(mode)
             setAccent(nextAccent)
           }}
+          density={density}
+          onDensityChange={setDensity}
         />
 
         {/* Center Elevated Workspace Sheet */}

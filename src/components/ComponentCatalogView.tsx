@@ -82,7 +82,8 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import type { ToastItem } from '@/components/ui/toast'
-import { CATALOG_SUBNAV, type CatalogCategory } from '@/data/navigation'
+import { CATALOG_SUBNAV, UI_COMPONENT_COUNT, type CatalogCategory } from '@/data/navigation'
+import { TIER1_ITEMS } from '@/components/catalog/tier1-items'
 
 type Category = CatalogCategory
 
@@ -1113,7 +1114,7 @@ export function ComponentCatalogView({
       },
       {
         id: 'table',
-        title: 'Data Table',
+        title: 'Table',
         category: 'Data & Layout' as Category,
         keywords: 'table grid data rows selection tabular',
         file: 'ui/table.tsx',
@@ -1224,7 +1225,8 @@ export function ComponentCatalogView({
     ]
   )
 
-  const filteredItems = items.filter((item) => {
+  const allItems = useMemo(() => [...items, ...TIER1_ITEMS], [items])
+  const filteredItems = allItems.filter((item) => {
     const matchesCat = category === 'All' || item.category === category
     const q = search.trim().toLowerCase()
     const matchesQ =
@@ -1243,7 +1245,7 @@ export function ComponentCatalogView({
           <span className="text-[15px] font-medium tracking-[-0.01em] text-on-surface">
             UI Catalog
           </span>
-          <Badge variant="surface">28 primitives</Badge>
+          <Badge variant="surface">{UI_COMPONENT_COUNT} primitives</Badge>
         </div>
 
         <div className="flex items-center gap-2">
@@ -1367,7 +1369,7 @@ export function ComponentCatalogView({
                   code={item.code}
                   wide={item.wide}
                 >
-                  {item.render()}
+                  {item.render({ notify: onNotify })}
                 </CatalogCard>
               ))}
             </div>

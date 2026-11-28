@@ -4,9 +4,11 @@ import { Icon } from '@/components/ui/icon'
 import { Tooltip } from '@/components/ui/tooltip'
 import { HudDecor } from '@/components/ui/hud-decor'
 import type { NavSection } from '@/types/studio'
+import { UI_COMPONENT_COUNT } from '@/data/navigation'
 import {
   ARCHIVED_ACCENTS,
   THEME_OPTIONS,
+  type Density,
   type ThemeAccent,
   type ThemeMode,
 } from '@/data/theme'
@@ -33,6 +35,8 @@ interface SidebarProps {
   accent: ThemeAccent
   onToggleTheme: () => void
   onSelectTheme: (mode: ThemeMode, accent: ThemeAccent) => void
+  density: Density
+  onDensityChange: (density: Density) => void
 }
 
 const NAV_ITEMS: Array<{
@@ -43,7 +47,7 @@ const NAV_ITEMS: Array<{
   /** Unread/updated marker — yellow notify dot. */
   notify?: boolean
 }> = [
-  { id: 'catalog', label: 'UI Catalog', icon: 'widgets', badge: '28' },
+  { id: 'catalog', label: 'UI Catalog', icon: 'widgets', badge: String(UI_COMPONENT_COUNT) },
   { id: 'chat', label: 'Chat', icon: 'chat_bubble_outline' },
   { id: 'stream', label: 'Stream', icon: 'graphic_eq', badge: 'Live' },
   { id: 'build', label: 'Build', icon: 'deployed_code' },
@@ -81,6 +85,8 @@ export function Sidebar({
   accent,
   onToggleTheme,
   onSelectTheme,
+  density,
+  onDensityChange,
 }: SidebarProps) {
   // Keep the last sub-menu mounted while it slides back out.
   const lastMenuRef = useRef<NavSection | null>(openMenu)
@@ -312,7 +318,10 @@ export function Sidebar({
             </button>
           </Tooltip>
         ) : (
-          <ThemeSwitch mode={theme} accent={accent} onSelect={onSelectTheme} />
+          <>
+            <ThemeSwitch mode={theme} accent={accent} onSelect={onSelectTheme} />
+            <DensitySwitch density={density} onChange={onDensityChange} />
+          </>
         )}
 
         <Tooltip content="View source on GitHub" side="right">
@@ -399,5 +408,38 @@ export function NotifyDot({ className }: { className?: string }) {
         className
       )}
     />
+  )
+}
+
+/** Comfortable ⇄ compact: resizes controls and table rows app-wide. */
+function DensitySwitch({ density, onChange }: { density: Density; onChange: (d: Density) => void }) {
+  return (
+    <div className="mb-1 flex items-center justify-between gap-2 px-3.5 py-1">
+      <span className="type-label text-on-surface-muted">Density</span>
+      <div role="radiogroup" aria-label="Density" className="flex rounded-full bg-surface-container p-0.5">
+        {(
+          [
+            ['comfortable', 'density_medium', 'Comfortable'],
+            ['compact', 'density_small', 'Compact'],
+          ] as const
+        ).map(([value, icon, label]) => (
+          <Tooltip key={value} content={label}>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={density === value}
+              aria-label={label}
+              onClick={() => onChange(value)}
+              className={cn(
+                'inline-flex h-6 w-8 cursor-pointer items-center justify-center rounded-full transition-colors duration-100',
+                density === value ? 'bg-surface-container-highest text-on-surface' : 'text-on-surface-muted hover:text-on-surface'
+              )}
+            >
+              <Icon name={icon} size={15} />
+            </button>
+          </Tooltip>
+        ))}
+      </div>
+    </div>
   )
 }

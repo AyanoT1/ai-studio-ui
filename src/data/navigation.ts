@@ -7,6 +7,7 @@ export type CatalogCategory =
   | 'Overlays & Modals'
   | 'Feedback & Status'
   | 'Data & Layout'
+  | 'Charts'
 
 export type LibraryCategory = 'All' | SavedPrompt['category']
 
@@ -23,7 +24,11 @@ export const CATALOG_SUBNAV: SubNavItem<CatalogCategory>[] = [
   { id: 'Overlays & Modals', label: 'Overlays & Modals', icon: 'layers' },
   { id: 'Feedback & Status', label: 'Feedback & Status', icon: 'notifications' },
   { id: 'Data & Layout', label: 'Data & Layout', icon: 'table_chart' },
+  { id: 'Charts', label: 'Charts', icon: 'monitoring' },
 ]
+
+/** Number of source-owned primitives in src/components/ui (counted at build time). */
+export const UI_COMPONENT_COUNT = Object.keys(import.meta.glob('../components/ui/*.tsx')).length
 
 export const LIBRARY_SUBNAV: SubNavItem<LibraryCategory>[] = [
   { id: 'All', label: 'All prompts', icon: 'folder_open' },

@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { Icon } from './icon'
+import { useFieldControl } from './field'
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   leadingIcon?: string
@@ -14,7 +15,9 @@ export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> 
  * Soft container fill with quiet focus ring instead of heavy bordered boxes.
  */
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
-  ({ className, leadingIcon, trailingIcon, error, pill = false, ...props }, ref) => {
+  ({ className, leadingIcon, trailingIcon, error, pill = false, ...rest }, ref) => {
+    const { invalid, ...props } = useFieldControl(rest)
+    error = error ?? invalid
     return (
       <div className="relative flex w-full items-center">
         {leadingIcon && (
@@ -27,7 +30,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           className={cn(
-            'block h-10 w-full bg-surface-container-high px-3.5 text-[13.5px] text-on-surface placeholder:text-on-surface-muted transition-[box-shadow,background-color] duration-100 outline-none',
+            'block h-(--control-h) w-full bg-surface-container-high px-3.5 text-[13.5px] text-on-surface placeholder:text-on-surface-muted transition-[box-shadow,background-color] duration-100 outline-none',
             pill ? 'rounded-full' : 'rounded-xl',
             leadingIcon && 'pl-9.5',
             trailingIcon && 'pr-9.5',

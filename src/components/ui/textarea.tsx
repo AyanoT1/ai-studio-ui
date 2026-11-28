@@ -1,12 +1,16 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { useFieldControl } from './field'
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
   error?: boolean
 }
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ className, error, ...props }, ref) => (
+  ({ className, error, ...rest }, ref) => {
+    const { invalid, ...props } = useFieldControl(rest)
+    error = error ?? invalid
+    return (
     <textarea
       ref={ref}
       className={cn(
@@ -19,6 +23,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       )}
       {...props}
     />
-  )
+    )
+  }
 )
 Textarea.displayName = 'Textarea'
