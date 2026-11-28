@@ -21,8 +21,8 @@ export const Progress = React.forwardRef<
   >
     <ProgressPrimitive.Indicator
       className={cn(
-        'h-full rounded-full transition-[transform] duration-200 ease-out',
-        indeterminate ? 'm3-progress-indeterminate signal-stripe w-1/2' : 'w-full bg-control'
+        'h-full rounded-full bg-control transition-[transform] duration-200 ease-out',
+        indeterminate ? 'm3-progress-indeterminate w-1/2' : 'w-full'
       )}
       style={indeterminate ? undefined : { transform: `translateX(-${100 - (value || 0)}%)` }}
     />

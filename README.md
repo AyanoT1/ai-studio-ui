@@ -30,7 +30,7 @@ Built from an Endfield-inspired palette: `#F8F546` signal yellow, `#313739` grap
 | Light green is the secondary/success accent. New or updated items get a yellow notify dot that pulses three times on appear, then rests | `tertiary`, `<NotifyDot />` |
 | Active navigation is a graphite plate with terrain lines and a yellow icon | `bg-nav-active`, `text-nav-active-icon` |
 | Terrain contours: procedural, seamlessly tiling SVG (`scripts/generate-topo.mjs` → `src/assets/topo.svg`), masked so it follows the theme | `.topo`, `.topo-fade`, `.topo-inverse`, `--topo-size`, `--topo-origin` |
-| Tri-color signal stripe (yellow / cyan / magenta) for header underlines, callout bars, indeterminate progress, category underlines | `.signal-stripe`, `.signal-stripe-v`, `.view-header`, `bg-signal-*` |
+| Tri-color signal stripe (yellow / cyan / magenta) for header underlines, callout bars and category underlines — never on progress, which uses the control color like any bar | `.signal-stripe`, `.signal-stripe-v`, `.view-header`, `bg-signal-*` |
 | Decorative HUD ornaments for blank space (dashed orbits, crosshairs, brackets, glyph rows, hazard stripes) | `<HudDecor variant="orbit" \| "rail" />` |
 
 The sidebar theme switch is 4-way ({light, dark} × {signal, cobalt}). The cobalt (white + blue) accent is archived in `src/styles/archive/cobalt.css` and shown disabled until it's revived.
