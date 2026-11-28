@@ -485,24 +485,30 @@ export function ThemeSwitch({
 }
 
 /**
- * Target-style marker for something new or updated, drawn as one SVG so the
- * core, ring and pulse share an exact center. Small yellow core, fixed ink
- * ring (graphite on light, yellow on dark), transparent gap (a translucent
- * yellow gap reads olive on dark), tight yellow glow. On appear a thin ring
- * expands outward from the fixed ring three times; the core never moves.
+ * Target-style marker for something new or updated.
+ * Light mode uses a crisp graphite plate with a bright Signal-yellow pinpoint
+ * (matching --control / --on-control, with no yellow drop-shadow smear on light
+ * surfaces). Dark and Hybrid chrome use an open yellow target ring with a tight
+ * yellow glow. The pulse ring sits on its own compositor-animated HTML layer.
  */
 export function NotifyDot({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 14 14"
+    <span
       role="img"
       aria-label="Updated"
-      className={cn('h-3.5 w-3.5 shrink-0 overflow-visible filter-(--notify-glow)', className)}
+      className={cn('relative inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center', className)}
     >
-      <circle className="notify-pulse-ring" cx="7" cy="7" r="5.25" fill="none" stroke="var(--primary-ink)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-      <circle cx="7" cy="7" r="5.25" fill="none" stroke="var(--primary-ink)" strokeWidth="1.5" />
-      <circle cx="7" cy="7" r="2" fill="var(--primary)" stroke="var(--primary-ink)" strokeWidth="0.75" />
-    </svg>
+      <span
+        aria-hidden="true"
+        className="notify-pulse-ring pointer-events-none absolute inset-0.5 rounded-full border border-(--notify-ring)"
+      />
+      <span
+        aria-hidden="true"
+        className="relative flex h-3 w-3 items-center justify-center rounded-full border-[1.5px] border-(--notify-ring) bg-(--notify-bg) filter-(--notify-glow)"
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+      </span>
+    </span>
   )
 }
 

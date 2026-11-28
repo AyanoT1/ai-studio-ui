@@ -53,8 +53,11 @@
   --control: #313739;
   --on-control: #f8f546;
 
-  /* Notify-dot halo: a tight glow; wide or faint yellow haze reads olive on dark. */
-  --notify-glow: drop-shadow(0 0 2.5px rgba(248, 245, 70, 0.95));
+  /* Notify-dot styling: graphite plate + yellow pinpoint on light (no yellow
+     glow smear against gray), open yellow target + tight glow on dark. */
+  --notify-bg: #313739;
+  --notify-ring: #313739;
+  --notify-glow: none;
 
   --neutral-action: #ffffff;
   --neutral-action-hover: #f1f2ef;
@@ -219,6 +222,8 @@
   --control: #f8f546;
   --on-control: #17190f;
 
+  --notify-bg: transparent;
+  --notify-ring: #f8f546;
   --notify-glow: drop-shadow(0 0 3px rgba(248, 245, 70, 0.7));
 
   --neutral-action: #d9dcd8;
@@ -283,6 +288,8 @@
   --control: #f8f546;
   --on-control: #17190f;
 
+  --notify-bg: transparent;
+  --notify-ring: #f8f546;
   --notify-glow: drop-shadow(0 0 3px rgba(248, 245, 70, 0.7));
 
   --neutral-action: #d9dcd8;
@@ -916,27 +923,31 @@ body,
 }
 
 /*
- * Notify dot pulse — a thin ring grows outward from the fixed ring and fades,
- * three times on appear, then rests. The core and fixed ring never move.
+ * Notify dot pulse — a thin ring grows outward from the badge and fades,
+ * three times on appear, then rests. Animates transform/opacity on its own
+ * HTML layer (compositor-only, never an SVG child).
  */
 @keyframes notify-ring {
   0% {
-    transform: scale(1);
-    opacity: 1;
+    transform: scale(0.95);
+    opacity: 0.75;
   }
   55% {
-    opacity: 0.6;
+    opacity: 0.4;
   }
   100% {
-    transform: scale(2.2);
+    transform: scale(2.1);
     opacity: 0;
   }
 }
 .notify-pulse-ring {
-  transform-box: fill-box;
-  transform-origin: center;
   opacity: 0;
-  animation: notify-ring 1.6s cubic-bezier(0.3, 0.5, 0.4, 1) 3;
+  animation: notify-ring 1.6s cubic-bezier(0.3, 0.5, 0.4, 1) 3 both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .notify-pulse-ring {
+    animation: none;
+  }
 }
 
 /*
