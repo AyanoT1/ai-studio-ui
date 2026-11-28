@@ -59,7 +59,7 @@ Built on the same proven packages shadcn/ui uses, styled with Signal tokens:
 | `confirm-dialog.tsx` | Radix AlertDialog | Default and destructive confirms, Cancel focused first, async busy state |
 | `empty-state.tsx` · `pagination.tsx` | — | HUD-framed empty screens; fixed-width page window with rows-per-page |
 
-**Chart color rules** (validated with a colorblind-safety checker, not eyeballed): one series uses the control color; 2–5 series use `--chart-1…5` in the order cyan › orange › magenta › green › violet (worst adjacent colorblind ΔE 17 in both modes); more than five fold into "Other". No dual axes; legends for ≥ 2 series; every chart offers a table view.
+**Chart color rules** (validated with a colorblind-safety checker, not eyeballed): one series uses the control color; 2–5 series use `--chart-1…5` in the order cyan › amber › violet › sage › steel — Signal-family hues at one calm saturation (OKLCH C 0.11) and matched lightness, so charts don't out-shout the UI (worst adjacent colorblind ΔE 14.7 in both modes); more than five fold into "Other". No dual axes; legends for ≥ 2 series; every chart offers a table view.
 
 **Density:** the sidebar switch sets `data-density` on `<html>`; controls and table rows size from `--control-h`, `--row-h`, `--cell-px`.
 

@@ -595,7 +595,7 @@ export const TIER1_ITEMS: CatalogItem[] = [
     category: 'Charts',
     keywords: 'line chart time series multi series echarts legend tooltip',
     file: 'ui/charts.tsx',
-    description: 'Validated categorical order (cyan › orange › magenta › green › violet), crosshair tooltip, chart ⇄ table.',
+    description: 'Calm validated order (cyan › amber › violet › sage › steel), crosshair tooltip, chart ⇄ table.',
     code: `<LineChart categories={months} series={[{ name: 'Valley IV', data }, …]} ariaLabel="…" />`,
     render: () => <LineDemo />,
   },

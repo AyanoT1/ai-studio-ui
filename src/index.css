@@ -85,15 +85,16 @@
   --topo-color-inverse: rgba(244, 245, 242, 0.14);
 
   /*
-   * Chart palette — validated with the dataviz validator against #f7f7f5:
-   * order cyan > orange > magenta > green > violet, worst adjacent CVD ΔE 17.2.
+   * Chart palette — Signal-family hues (cyan, amber, violet, sage, steel) at one
+   * calm chroma (OKLCH C 0.11) and matched lightness, so no series shouts over
+   * the graphite UI. Validated against #f7f7f5: worst adjacent CVD ΔE 14.7.
    * Single-series charts use --control (graphite here, yellow on dark).
    */
-  --chart-1: #0095a6;
-  --chart-2: #e0661b;
-  --chart-3: #c42bb4;
-  --chart-4: #2f8a2f;
-  --chart-5: #6250d6;
+  --chart-1: #008c99;
+  --chart-2: #a86a2c;
+  --chart-3: #7f6cb4;
+  --chart-4: #448c56;
+  --chart-5: #437eb9;
 
   --code-bg: #f1f2ef;
   --code-header: #e6e8e4;
@@ -165,12 +166,12 @@
   --topo-color-strong: rgba(160, 170, 169, 0.2);
   --topo-color-inverse: rgba(160, 170, 169, 0.16);
 
-  /* Same five hues stepped for dark (validated vs #15181a, worst adjacent CVD ΔE 17.3). */
-  --chart-1: #139aa6;
-  --chart-2: #d95926;
-  --chart-3: #d24ac4;
-  --chart-4: #3aa63a;
-  --chart-5: #9085e9;
+  /* Same five hues stepped for dark (OKLCH L 0.64; validated vs #15181a, worst adjacent CVD ΔE 14.7+). */
+  --chart-1: #009fac;
+  --chart-2: #bc7c40;
+  --chart-3: #917ec8;
+  --chart-4: #579f68;
+  --chart-5: #5590cc;
 
   --code-bg: #0b0d0e;
   --code-header: #1a1d1f;
