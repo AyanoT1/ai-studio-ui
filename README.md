@@ -27,7 +27,7 @@ Built from an Endfield-inspired palette: `#F8F546` signal yellow, `#313739` grap
 | Text, icons, focus rings and borders use ink: graphite on light, yellow on dark | `text-primary-ink`, `ring-primary-ink` |
 | Checked controls and meters (switch, checkbox, radio, slider, progress) use the control pair: graphite + yellow mark on light (yellow on white fails 3:1 contrast), yellow + graphite mark on dark | `bg-control`, `text-on-control` |
 | Yellow budget: functional screens stay ≲0.3% bright-yellow pixels, like Endfield's in-game menus (0–0.2%); marketing-style pages may go higher (their site ≈4%). Informational badges are neutral; yellow marks primary actions, selection and the active item | — |
-| Light green is the secondary/success accent. New or updated items get a yellow notify dot that pulses three times on appear, then rests | `tertiary`, `<NotifyDot />` |
+| Light green is the secondary/success accent. New or updated items get a target-style notify dot (yellow core, ink ring, transparent gap) that pulses three times on appear, then rests | `tertiary`, `<NotifyDot />` |
 | Active navigation is a graphite plate with terrain lines and a yellow icon | `bg-nav-active`, `text-nav-active-icon` |
 | Terrain contours: procedural, seamlessly tiling SVG (`scripts/generate-topo.mjs` → `src/assets/topo.svg`), masked so it follows the theme | `.topo`, `.topo-fade`, `.topo-inverse`, `--topo-size`, `--topo-origin` |
 | Tri-color signal stripe (yellow / cyan / magenta) for header underlines, callout bars and category underlines — never on progress, which uses the control color like any bar | `.signal-stripe`, `.signal-stripe-v`, `.view-header`, `bg-signal-*` |

@@ -53,6 +53,9 @@
   --control: #313739;
   --on-control: #f8f546;
 
+  /* Notify-dot halo: a tight glow; wide or faint yellow haze reads olive on dark. */
+  --notify-glow: drop-shadow(0 0 2.5px rgba(248, 245, 70, 0.95));
+
   --neutral-action: #ffffff;
   --neutral-action-hover: #f1f2ef;
   --on-neutral-action: #1b1f20;
@@ -131,6 +134,8 @@
 
   --control: #f8f546;
   --on-control: #17190f;
+
+  --notify-glow: drop-shadow(0 0 3px rgba(248, 245, 70, 0.7));
 
   --neutral-action: #d9dcd8;
   --neutral-action-hover: #eceeea;

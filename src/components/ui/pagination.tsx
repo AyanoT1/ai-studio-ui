@@ -64,7 +64,7 @@ export function Pagination({
       </div>
 
       <div className="flex items-center gap-0.5">
-        <Button variant="ghost" size="icon-sm" aria-label="Previous page" disabled={pageIndex === 0} onClick={() => onPageChange(pageIndex - 1)}>
+        <Button variant="ghost" size="icon-sm" className="rounded-lg" aria-label="Previous page" disabled={pageIndex === 0} onClick={() => onPageChange(pageIndex - 1)}>
           <Icon name="chevron_left" size={18} />
         </Button>
         {pageWindow(pageIndex, count).map((p, i) =>
@@ -80,7 +80,7 @@ export function Pagination({
               aria-label={`Page ${p + 1}`}
               aria-current={p === pageIndex ? 'page' : undefined}
               className={cn(
-                'h-7 min-w-7 cursor-pointer rounded-full px-1.5 text-[12.5px] font-medium tabular-nums transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink',
+                'h-7 min-w-7 cursor-pointer rounded-lg px-1.5 text-[12.5px] font-medium tabular-nums transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink',
                 p === pageIndex
                   ? 'bg-primary-container text-on-primary-container inset-ring inset-ring-primary-container-edge'
                   : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
@@ -90,7 +90,7 @@ export function Pagination({
             </button>
           )
         )}
-        <Button variant="ghost" size="icon-sm" aria-label="Next page" disabled={pageIndex >= count - 1} onClick={() => onPageChange(pageIndex + 1)}>
+        <Button variant="ghost" size="icon-sm" className="rounded-lg" aria-label="Next page" disabled={pageIndex >= count - 1} onClick={() => onPageChange(pageIndex + 1)}>
           <Icon name="chevron_right" size={18} />
         </Button>
       </div>

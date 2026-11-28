@@ -395,8 +395,10 @@ function ThemeSwitch({
 }
 
 /**
- * Yellow dot marking something new or updated. Pulses a few times on
- * appear, then rests. Graphite edge on light so yellow survives light gray.
+ * Target-style marker for something new or updated: a yellow core inside a
+ * ring with a transparent gap (a translucent yellow gap reads olive on dark).
+ * Ring and core edge use ink — graphite on light, yellow on dark — with a
+ * tight yellow glow. Pulses a few times on appear, then rests.
  */
 export function NotifyDot({ className }: { className?: string }) {
   return (
@@ -404,10 +406,12 @@ export function NotifyDot({ className }: { className?: string }) {
       aria-label="Updated"
       role="img"
       className={cn(
-        'notify-pulse relative inline-block h-2 w-2 rounded-full bg-primary inset-ring inset-ring-primary-ink',
+        'notify-pulse relative inline-flex h-3 w-3 items-center justify-center rounded-full border-[1.5px] border-primary-ink filter-(--notify-glow)',
         className
       )}
-    />
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-primary inset-ring inset-ring-primary-ink" />
+    </span>
   )
 }
 
