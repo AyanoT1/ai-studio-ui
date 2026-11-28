@@ -7,7 +7,8 @@ import { Icon } from './icon'
 /*
  * Signal charts — the chart rules live here so every app draws the same way:
  *   - one series → the control color (yellow on dark, graphite on light)
- *   - 2–5 series → validated categorical order (--chart-1…5); a 6th folds into "Other"
+ *   - 2–5 series → rarity order gold › blue › green › purple › coral (--chart-1…5);
+ *     a 6th folds into "Other" (neutral gray, Endfield's lowest rarity)
  *   - 2px lines, markers only on hover, recessive dashed grid, no dual axes
  *   - legend for ≥2 series; crosshair tooltip on line/area, per-mark on bar/donut
  *   - text wears text tokens, never the series color
@@ -206,13 +207,17 @@ export interface DonutChartProps {
   className?: string
 }
 
-/** Parts of one whole. Up to 5 slices; anything beyond folds into "Other". */
+/**
+ * Parts of one whole: at most 4 named slices + a gray "Other". A ring wraps
+ * its last slice next to its first, and slot 5 (coral) would then touch
+ * slot 1 (gold) — a pair red-green colorblind readers can't tell apart.
+ */
 export function DonutChart({ data, centerLabel = 'Total', height = 240, ariaLabel, className }: DonutChartProps) {
   const t = useChartTheme()
   const option = React.useMemo<EChartsCoreOption>(() => {
     const sorted = [...data].sort((a, b) => b.value - a.value)
     const slices =
-      sorted.length > 5
+      sorted.length > 4
         ? [...sorted.slice(0, 4), { name: 'Other', value: sorted.slice(4).reduce((s, d) => s + d.value, 0) }]
         : sorted
     const total = slices.reduce((s, d) => s + d.value, 0)

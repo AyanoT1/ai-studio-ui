@@ -85,16 +85,22 @@
   --topo-color-inverse: rgba(244, 245, 242, 0.14);
 
   /*
-   * Chart palette — Signal-family hues (cyan, amber, violet, sage, steel) at one
-   * calm chroma (OKLCH C 0.11) and matched lightness, so no series shouts over
-   * the graphite UI. Validated against #f7f7f5: worst adjacent CVD ΔE 14.7.
+   * Chart palette — Endfield rarity colors as the data palette:
+   *   gold › blue › green › purple › coral, with neutral gray = "Other".
+   * The tri-stripe (yellow/cyan/magenta) stays a brand mark, not data.
+   * Gold is a warm data gold, not Signal yellow (#F8F546 = selection/control),
+   * and it sits slightly lighter than the rest for presence.
+   * Gold, green and coral collapse for red-green colorblindness (ΔE 1.5–4),
+   * so blue/purple always separate them; donuts cap at 4 slices + Other so
+   * coral never wraps next to gold. Validated vs #f7f7f5: worst adjacent
+   * CVD ΔE 23.1, normal-vision ΔE 23.7, all ≥ 3:1.
    * Single-series charts use --control (graphite here, yellow on dark).
    */
-  --chart-1: #008c99;
-  --chart-2: #a86a2c;
-  --chart-3: #7f6cb4;
-  --chart-4: #448c56;
-  --chart-5: #437eb9;
+  --chart-1: #be7e00;
+  --chart-2: #2b7ad6;
+  --chart-3: #3d9028;
+  --chart-4: #8a5fc9;
+  --chart-5: #c64f2e;
 
   --code-bg: #f1f2ef;
   --code-header: #e6e8e4;
@@ -166,12 +172,12 @@
   --topo-color-strong: rgba(160, 170, 169, 0.2);
   --topo-color-inverse: rgba(160, 170, 169, 0.16);
 
-  /* Same five hues stepped for dark (OKLCH L 0.64; validated vs #15181a, worst adjacent CVD ΔE 14.7+). */
-  --chart-1: #009fac;
-  --chart-2: #bc7c40;
-  --chart-3: #917ec8;
-  --chart-4: #579f68;
-  --chart-5: #5590cc;
+  /* Same rarity hues stepped for dark (validated vs #15181a: CVD ΔE 23.1, all ≥ 3:1). */
+  --chart-1: #c48400;
+  --chart-2: #3280dd;
+  --chart-3: #449630;
+  --chart-4: #9065d0;
+  --chart-5: #cd5535;
 
   --code-bg: #0b0d0e;
   --code-header: #1a1d1f;
