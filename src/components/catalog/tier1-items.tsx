@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { BarChart, ChartCard, DonutChart, KpiTile, LineChart } from '@/components/ui/charts'
+import { ComposerCompositionDemo } from '@/components/catalog/composer-demo'
 
 export interface CatalogItemContext {
   notify: (toast: Omit<ToastItem, 'id'>) => void
@@ -590,6 +591,34 @@ function BigDataDemo() {
 /* -------------------------------------------------------------------------- */
 
 export const TIER1_ITEMS: CatalogItem[] = [
+  {
+    id: 'composer',
+    title: 'Composable Input Bar (Teams / Slack)',
+    category: 'Inputs & Forms',
+    keywords: 'composer composition compound provider lifted state slack teams chat input dropzone thread edit forward',
+    file: 'ui/composer.tsx',
+    description:
+      'Zero boolean mode props: build Channel, Thread, Edit, and Forward-modal composers from one compound primitive + decoupled { state, actions, meta } provider.',
+    code: `// Lift Composer.Provider above unrelated siblings so external actions read context
+<Composer.Provider state={state} actions={actions} meta={meta}>
+  <Composer.Frame>
+    <Composer.Input placeholder="Add an optional note…" />
+    <Composer.Footer>
+      <Composer.Actions>
+        <Composer.FormatAction format="bold" />
+        <Composer.FormatAction format="mention" />
+      </Composer.Actions>
+    </Composer.Footer>
+  </Composer.Frame>
+  <ForwardedMessagePreview />
+  <ModalFooter>
+    <Composer.CharCount />
+    <Composer.Submit allowEmpty>Forward</Composer.Submit>
+  </ModalFooter>
+</Composer.Provider>`,
+    wide: true,
+    render: (ctx) => <ComposerCompositionDemo {...ctx} />,
+  },
   {
     id: 'field',
     title: 'Form Field',

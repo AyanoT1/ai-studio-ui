@@ -4,6 +4,7 @@ import { BrandMark } from '@/components/Sidebar'
 import { cn } from '@/lib/utils'
 import { Icon } from '@/components/ui/icon'
 import { Button } from '@/components/ui/button'
+import { Composer, useLocalComposer } from '@/components/ui/composer'
 import { Tooltip } from '@/components/ui/tooltip'
 import { MarkdownRenderer } from '@/components/MarkdownRenderer'
 import type { ChatTurnData } from '@/types/studio'
@@ -16,6 +17,62 @@ interface ChatTurnProps {
   disabled?: boolean
 }
 
+/**
+ * Inline turn editor composed from ui/composer.tsx without DropZone or
+ * Attachments — no `isEditing` boolean prop anywhere.
+ */
+function TurnEditComposer({
+  initialValue,
+  onSave,
+  onCancel,
+}: {
+  initialValue: string
+  onSave: (next: string) => void
+  onCancel: () => void
+}) {
+  const ctx = useLocalComposer({
+    initialValue,
+    resetOnSubmit: false,
+    onSubmit: ({ value }) => {
+      const trimmed = value.trim()
+      if (trimmed) onSave(trimmed)
+    },
+  })
+
+  return (
+    <Composer.Provider {...ctx}>
+      <Composer.Frame className="rounded-2xl px-3 py-2 ring-2 ring-primary-ink focus-within:ring-primary-ink">
+        <Composer.Input
+          autoFocus
+          rows={Math.min(12, Math.max(3, initialValue.split('\n').length + 1))}
+          maxHeight={260}
+          className="text-[13.5px]"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault()
+              onCancel()
+            }
+          }}
+        />
+        <Composer.Footer>
+          <Composer.Actions>
+            <Composer.FormatAction format="bold" />
+            <Composer.FormatAction format="code" />
+          </Composer.Actions>
+          <div className="flex items-center gap-1.5">
+            <Button variant="neutral" size="sm" onClick={onCancel}>
+              Cancel
+            </Button>
+            <Composer.Submit size="sm" icon="check">
+              Save
+            </Composer.Submit>
+          </div>
+        </Composer.Footer>
+      </Composer.Frame>
+    </Composer.Provider>
+  )
+}
+
 export const ChatTurn = React.memo(function ChatTurn({
   turn,
   onEdit,
@@ -24,7 +81,6 @@ export const ChatTurn = React.memo(function ChatTurn({
   disabled,
 }: ChatTurnProps) {
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(turn.content)
   const [thoughtsOpen, setThoughtsOpen] = useState(false)
   const [copied, setCopied] = useState(false)
 
@@ -40,9 +96,8 @@ export const ChatTurn = React.memo(function ChatTurn({
     }
   }
 
-  const handleSaveEdit = () => {
-    const trimmed = draft.trim()
-    if (trimmed) onEdit(turn.id, trimmed)
+  const handleSaveEdit = (trimmed: string) => {
+    onEdit(turn.id, trimmed)
     setEditing(false)
   }
 
@@ -87,10 +142,7 @@ export const ChatTurn = React.memo(function ChatTurn({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                onClick={() => {
-                  setDraft(turn.content)
-                  setEditing(true)
-                }}
+                onClick={() => setEditing(true)}
                 aria-label="Edit turn"
               >
                 <Icon name="edit" size={15} />
@@ -194,23 +246,11 @@ export const ChatTurn = React.memo(function ChatTurn({
       {/* Body or Inline Editor */}
       <div className="pl-7">
         {editing ? (
-          <div className="space-y-2">
-            <textarea
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              rows={Math.min(12, Math.max(3, draft.split('\n').length + 1))}
-              autoFocus
-              className="w-full rounded-2xl bg-surface-container-high p-3 text-[13.5px] leading-relaxed text-on-surface outline-none ring-2 ring-primary-ink"
-            />
-            <div className="flex justify-end gap-1.5">
-              <Button variant="neutral" size="sm" onClick={() => setEditing(false)}>
-                Cancel
-              </Button>
-              <Button variant="filled" size="sm" onClick={handleSaveEdit}>
-                Save
-              </Button>
-            </div>
-          </div>
+          <TurnEditComposer
+            initialValue={turn.content}
+            onSave={handleSaveEdit}
+            onCancel={() => setEditing(false)}
+          />
         ) : isModel ? (
           <MarkdownRenderer
             content={turn.content}

@@ -21,7 +21,7 @@ import { Icon } from '@/components/ui/icon'
 import { Badge } from '@/components/ui/badge'
 import { BrandMark, ProfileAvatar, Sidebar, type SidebarSubMenu } from '@/components/Sidebar'
 import { SettingsDialog } from '@/components/SettingsDialog'
-import { ChipGroup } from '@/components/ui/chip'
+import { Composer, createInsertText, type ComposerContextValue } from '@/components/ui/composer'
 import { PROFILE } from '@/data/profile'
 import { Sheet, SheetContent, SheetHiddenTitle } from '@/components/ui/sheet'
 import { MEDIA, useMediaQuery } from '@/lib/use-media-query'
@@ -523,6 +523,55 @@ export default function App() {
     [isGenerating, streamModelResponse, turns]
   )
 
+  const inputRefValue = useRef(input)
+  inputRefValue.current = input
+
+  const handleDropFiles = useCallback(
+    (files: File[]) => {
+      files.forEach((file) => {
+        const type: Attachment['type'] = /\.(ts|tsx|js|jsx|py|rs|go|css|html)$/i.test(file.name)
+          ? 'code'
+          : /\.json$/i.test(file.name)
+            ? 'json'
+            : 'text'
+        const att: Attachment = {
+          id: `file-${file.name}-${file.size}`,
+          name: file.name,
+          type,
+          tokens: Math.max(24, Math.round(file.size / 4)),
+          preview: `Attached file (${file.size.toLocaleString()} bytes)`,
+        }
+        setAttachments((prev) => (prev.some((a) => a.id === att.id) ? prev : [...prev, att]))
+      })
+      notify({ title: `Attached ${files.length === 1 ? files[0].name : `${files.length} files`}`, variant: 'default' })
+    },
+    [notify]
+  )
+
+  const workbenchComposer = useMemo<ComposerContextValue>(
+    () => ({
+      state: {
+        value: input,
+        submitting: isGenerating,
+        attachments: attachments.map((att) => ({
+          id: att.id,
+          name: att.name,
+          variant: 'tonal',
+          icon: att.type === 'code' ? 'code' : att.type === 'json' ? 'data_object' : 'description',
+        })),
+      },
+      actions: {
+        setValue: setInput,
+        submit: () => handleRun(),
+        stop: stopGeneration,
+        removeAttachment: (id) => setAttachments((prev) => prev.filter((a) => a.id !== id)),
+        insertText: createInsertText(() => inputRefValue.current, setInput, textareaRef),
+      },
+      meta: { inputRef: textareaRef },
+    }),
+    [attachments, handleRun, input, isGenerating, stopGeneration]
+  )
+
   const handleNewPrompt = () => {
     stopGeneration()
     navigate('chat')
@@ -876,130 +925,86 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Floating Pill Prompt Composer */}
+                {/* Floating Pill Prompt Composer (composed from ui/composer.tsx) */}
                 <div className="shrink-0 px-4 pb-4 pt-2">
                   <div className="mx-auto max-w-[820px]">
-                    <div className="rounded-3xl bg-surface-container-high px-3.5 py-2.5 ring-1 ring-outline-variant transition-[box-shadow] duration-100 focus-within:ring-outline">
-                      {/* Attached context pills */}
-                      <ChipGroup
-                        label="Attachments"
-                        max={4}
-                        className="mb-2 px-1"
-                        items={attachments.map((att) => ({
-                          id: att.id,
-                          label: att.name,
-                          variant: 'tonal',
-                          icon: att.type === 'code' ? 'code' : att.type === 'json' ? 'data_object' : 'description',
-                        }))}
-                        onRemove={(id) => setAttachments((prev) => prev.filter((a) => a.id !== id))}
-                      />
+                    <Composer.Provider {...workbenchComposer}>
+                      <Composer.DropZone onFilesDrop={handleDropFiles}>
+                        <Composer.Frame>
+                          <Composer.Attachments label="Attachments" max={4} />
+                          <Composer.Input placeholder="Start typing a prompt..." />
 
-                      <textarea
-                        ref={textareaRef}
-                        value={input}
-                        onChange={(e) => {
-                          setInput(e.target.value)
-                          e.target.style.height = 'auto'
-                          e.target.style.height = `${Math.min(180, e.target.scrollHeight)}px`
-                        }}
-                        onKeyDown={(e) => {
-                          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-                            e.preventDefault()
-                            handleRun()
-                          }
-                        }}
-                        rows={1}
-                        placeholder="Start typing a prompt..."
-                        className="block max-h-[180px] w-full resize-none bg-transparent px-1.5 py-1 text-[14px] leading-relaxed text-on-surface placeholder:text-on-surface-muted outline-none"
-                      />
-
-                      {/* Bottom Composer Bar */}
-                      <div className="mt-1.5 flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1">
-                          <DropdownMenu.Root>
-                            <Tooltip content="Attach sample context">
-                              <DropdownMenu.Trigger asChild>
-                                <Button variant="ghost" size="icon" aria-label="Attach file">
-                                  <Icon name="add_circle" size={20} />
-                                </Button>
-                              </DropdownMenu.Trigger>
-                            </Tooltip>
-                            <DropdownMenu.Portal>
-                              <DropdownMenu.Content
-                                side="top"
-                                align="start"
-                                sideOffset={8}
-                                className="z-50 min-w-[220px] rounded-2xl bg-surface-container-high p-1.5 text-on-surface shadow-xl ring-1 ring-outline-variant"
-                              >
-                                <div className="px-2.5 py-1 text-[11px] font-medium text-on-surface-muted">
-                                  Attach sample file
-                                </div>
-                                {SAMPLE_ATTACHMENTS.map((sample) => (
-                                  <DropdownMenu.Item
-                                    key={sample.id}
-                                    onSelect={() => handleAddAttachment(sample)}
-                                    className="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-[13px] outline-none hover:bg-surface-container-highest focus:bg-surface-container-highest"
+                          <Composer.Footer>
+                            <Composer.Actions>
+                              <DropdownMenu.Root>
+                                <Tooltip content="Attach sample context">
+                                  <DropdownMenu.Trigger asChild>
+                                    <Button variant="ghost" size="icon" aria-label="Attach file">
+                                      <Icon name="add_circle" size={20} />
+                                    </Button>
+                                  </DropdownMenu.Trigger>
+                                </Tooltip>
+                                <DropdownMenu.Portal>
+                                  <DropdownMenu.Content
+                                    side="top"
+                                    align="start"
+                                    sideOffset={8}
+                                    className="z-50 min-w-[220px] rounded-2xl bg-surface-container-high p-1.5 text-on-surface shadow-xl ring-1 ring-outline-variant"
                                   >
-                                    <span className="flex items-center gap-2">
-                                      <Icon
-                                        name={
-                                          sample.type === 'code'
-                                            ? 'code'
-                                            : sample.type === 'json'
-                                              ? 'data_object'
-                                              : 'description'
-                                        }
-                                        size={16}
-                                        className="text-primary-ink"
-                                      />
-                                      {sample.name}
-                                    </span>
-                                    <span className="font-mono text-[11px] text-on-surface-muted">
-                                      {sample.tokens}t
-                                    </span>
-                                  </DropdownMenu.Item>
-                                ))}
-                              </DropdownMenu.Content>
-                            </DropdownMenu.Portal>
-                          </DropdownMenu.Root>
+                                    <div className="px-2.5 py-1 text-[11px] font-medium text-on-surface-muted">
+                                      Attach sample file
+                                    </div>
+                                    {SAMPLE_ATTACHMENTS.map((sample) => (
+                                      <DropdownMenu.Item
+                                        key={sample.id}
+                                        onSelect={() => handleAddAttachment(sample)}
+                                        className="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-[13px] outline-none hover:bg-surface-container-highest focus:bg-surface-container-highest"
+                                      >
+                                        <span className="flex items-center gap-2">
+                                          <Icon
+                                            name={
+                                              sample.type === 'code'
+                                                ? 'code'
+                                                : sample.type === 'json'
+                                                  ? 'data_object'
+                                                  : 'description'
+                                            }
+                                            size={16}
+                                            className="text-primary-ink"
+                                          />
+                                          {sample.name}
+                                        </span>
+                                        <span className="font-mono text-[11px] text-on-surface-muted">
+                                          {sample.tokens}t
+                                        </span>
+                                      </DropdownMenu.Item>
+                                    ))}
+                                  </DropdownMenu.Content>
+                                </DropdownMenu.Portal>
+                              </DropdownMenu.Root>
 
-                          {settings.structuredOutput && (
-                            <Badge variant="tonal">
-                              <Icon name="data_object" size={13} />
-                              JSON mode
-                            </Badge>
-                          )}
-                          {settings.googleSearch && (
-                            <Badge variant="surface">
-                              <Icon name="travel_explore" size={13} />
-                              Search
-                            </Badge>
-                          )}
-                        </div>
+                              {settings.structuredOutput && (
+                                <Badge variant="tonal">
+                                  <Icon name="data_object" size={13} />
+                                  JSON mode
+                                </Badge>
+                              )}
+                              {settings.googleSearch && (
+                                <Badge variant="surface">
+                                  <Icon name="travel_explore" size={13} />
+                                  Search
+                                </Badge>
+                              )}
+                            </Composer.Actions>
 
-                        <div className="flex items-center gap-2.5">
-                          <span className="hidden font-mono text-[11px] tabular-nums text-on-surface-muted sm:inline">
-                            Ctrl + Enter
-                          </span>
-                          {isGenerating ? (
-                            <Button variant="danger" size="md" onClick={stopGeneration}>
-                              <Icon name="stop" size={16} filled />
-                              <span>Stop</span>
-                            </Button>
-                          ) : (
-                            <Button
-                              variant="filled"
-                              size="md"
-                              disabled={!input.trim()}
-                              onClick={() => handleRun()}
-                            >
-                              <span>Run</span>
-                              <Icon name="keyboard_return" size={16} />
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
+                            <div className="flex items-center gap-2.5">
+                              <Composer.ShortcutHint />
+                              <Composer.Submit>Run</Composer.Submit>
+                            </div>
+                          </Composer.Footer>
+                        </Composer.Frame>
+                      </Composer.DropZone>
+                    </Composer.Provider>
                   </div>
                 </div>
               </div>
