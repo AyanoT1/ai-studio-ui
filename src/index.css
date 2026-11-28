@@ -88,19 +88,21 @@
    * Chart palette — Endfield rarity colors as the data palette:
    *   gold › blue › green › purple › coral, with neutral gray = "Other".
    * The tri-stripe (yellow/cyan/magenta) stays a brand mark, not data.
-   * Gold is a warm data gold, not Signal yellow (#F8F546 = selection/control),
-   * and it sits slightly lighter than the rest for presence.
-   * Gold, green and coral collapse for red-green colorblindness (ΔE 1.5–4),
-   * so blue/purple always separate them; donuts cap at 4 slices + Other so
-   * coral never wraps next to gold. Validated vs #f7f7f5: worst adjacent
-   * CVD ΔE 23.1, normal-vision ΔE 23.7, all ≥ 3:1.
+   * Each hue runs at (near) its maximum sRGB saturation so charts carry the
+   * same energy as the rest of Signal. Gold is a warm data gold, not Signal
+   * yellow (#F8F546 = selection/control), lifted above the others.
+   * Gold, green and coral collapse for red-green colorblindness, so blue and
+   * purple always separate them; donuts cap at 4 slices + Other so coral
+   * never wraps next to gold. Validated vs #f7f7f5: worst adjacent CVD ΔE
+   * 27.6, normal-vision 28.9. Gold is 2.5:1 on light — every chart carries a
+   * legend and a table view, the required relief for a sub-3:1 series.
    * Single-series charts use --control (graphite here, yellow on dark).
    */
-  --chart-1: #be7e00;
-  --chart-2: #2b7ad6;
-  --chart-3: #3d9028;
-  --chart-4: #8a5fc9;
-  --chart-5: #c64f2e;
+  --chart-1: #cb931c;
+  --chart-2: #1378e2;
+  --chart-3: #319213;
+  --chart-4: #8f54dc;
+  --chart-5: #d24011;
 
   --code-bg: #f1f2ef;
   --code-header: #e6e8e4;
@@ -172,12 +174,17 @@
   --topo-color-strong: rgba(160, 170, 169, 0.2);
   --topo-color-inverse: rgba(160, 170, 169, 0.16);
 
-  /* Same rarity hues stepped for dark (validated vs #15181a: CVD ΔE 23.1, all ≥ 3:1). */
-  --chart-1: #c48400;
-  --chart-2: #3280dd;
-  --chart-3: #449630;
-  --chart-4: #9065d0;
-  --chart-5: #cd5535;
+  /*
+   * Dark steps sit brighter than the dataviz lightness band (L 0.70, gold
+   * 0.80) on purpose: in-band steps read as dull ochre against graphite.
+   * Colorblind safety and contrast still pass: worst adjacent CVD ΔE 26.6,
+   * normal-vision 27.1, all ≥ 3:1 vs #15181a.
+   */
+  --chart-1: #f2b125;
+  --chart-2: #58a0fa;
+  --chart-3: #43bc1c;
+  --chart-4: #b180fb;
+  --chart-5: #fc6a43;
 
   --code-bg: #0b0d0e;
   --code-header: #1a1d1f;
