@@ -56,12 +56,23 @@ Built on the same proven packages shadcn/ui uses, styled with Signal tokens:
 | `combobox.tsx` | cmdk + Radix Popover | Searchable single/multi select with groups, descriptions, disabled options, chips |
 | `date-picker.tsx` · `calendar.tsx` | DayPicker v10 (`@daypicker/react`) | Single date and range with presets (Last 7 days, This quarter…); months slide on change |
 | `field.tsx` | — | Label, required mark, helper text, error with icon; wires id/aria to any Signal control |
+| `form.tsx` | react-hook-form 7 + zod 4 (`@hookform/resolvers`) | `FormField` = Controller + Field: label, description, required mark and schema errors wired automatically; invalid submit focuses the first invalid control (pickers forward refs) |
 | `confirm-dialog.tsx` | Radix AlertDialog | Default and destructive confirms, Cancel focused first, async busy state |
 | `empty-state.tsx` · `pagination.tsx` | — | HUD-framed empty screens; fixed-width page window with rows-per-page |
 
 **Chart color rules** (validated with a colorblind-safety checker, not eyeballed): one series uses the control color; 2–5 series use `--chart-1…5` in Endfield's rarity order gold › blue › green › purple › coral, with neutral gray for "Other" (each hue near full saturation so charts match the rest of Signal's energy; worst adjacent colorblind ΔE ≥ 26.6 in both modes; dark steps sit deliberately above the usual lightness band so gold reads as gold, not ochre). Gold is a warm data gold, not Signal yellow, so a series never looks "selected". Gold, green and coral are indistinguishable for red-green colorblind readers, so blue and purple always sit between them, and donuts show at most four slices plus "Other". The yellow/cyan/magenta stripe is a brand mark and is never used for data. No dual axes; legends for ≥ 2 series; every chart offers a table view.
 
-**Density:** the sidebar switch sets `data-density` on `<html>`; controls and table rows size from `--control-h`, `--row-h`, `--cell-px`.
+**Density:** the sidebar switch sets `data-density` on `<html>`; every control sizes from tokens (`--control-h`, `--btn-sm/md/lg`, `--tab-h`, `--nav-row-h`, `--menu-item-py`, `--row-h`, `--cell-px`). On touch screens (`pointer: coarse`) targets grow toward 44px and compact is ignored.
+
+### Responsive shell
+
+| Width | Devices | Layout |
+| --- | --- | --- |
+| < 640px | iPhone, Galaxy, Z Fold cover, Surface Duo | Top app bar + slide-in navigation drawer; edge-to-edge canvas; Run settings as a sheet; single-month range picker with preset chips |
+| 640–1199px | iPad portrait, 4:3 / 5:4 landscape tablets, Z Fold open | Collapsed icon rail (expandable); Run settings as an overlay sheet |
+| ≥ 1200px | 16:9 tablets, laptops, desktops | Full sidebar + docked Run settings |
+
+Uses `100dvh` and safe-area insets; hover-only affordances (cell edit, column resize) stay visible on touch. Verified with no horizontal overflow on every section at 344–1280px widths.
 
 ## Workbench Features
 

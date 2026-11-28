@@ -34,7 +34,7 @@ export const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex cursor-pointer select-none items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] outline-none transition-colors duration-75 data-[disabled]:pointer-events-none data-[disabled]:opacity-45',
+      'relative flex cursor-pointer select-none items-center gap-2.5 rounded-xl px-3 py-(--menu-item-py) text-[13px] outline-none transition-colors duration-75 data-[disabled]:pointer-events-none data-[disabled]:opacity-45',
       destructive
         ? 'text-danger focus:bg-danger-container focus:text-on-danger-container'
         : 'text-on-surface focus:bg-surface-container-highest',
@@ -53,7 +53,7 @@ export const DropdownMenuCheckboxItem = React.forwardRef<
     ref={ref}
     checked={checked}
     className={cn(
-      'relative flex cursor-pointer select-none items-center rounded-xl py-2 pl-8 pr-3 text-[13px] text-on-surface outline-none transition-colors duration-75 focus:bg-surface-container-highest',
+      'relative flex cursor-pointer select-none items-center rounded-xl py-(--menu-item-py) pl-8 pr-3 text-[13px] text-on-surface outline-none transition-colors duration-75 focus:bg-surface-container-highest',
       className
     )}
     {...props}

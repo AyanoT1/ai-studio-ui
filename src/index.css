@@ -195,19 +195,49 @@
 
 /*
  * Density — comfortable by default; compact for ERP / data-heavy screens.
- * Set on <html data-density="compact">. Controls and table rows size from these.
+ * Set on <html data-density="compact">. Every control sizes from these
+ * (inputs, buttons, menus, tabs, table rows, nav rows, pagination).
+ * Touch screens (pointer: coarse) get finger-sized targets and ignore
+ * compact, since 28px targets don't work for fingers. (1rem = 14px here.)
  */
 :root {
   --control-h: 2.5rem;
+  --btn-sm: 1.75rem;
+  --btn-md: 2rem;
+  --btn-lg: 2.25rem;
+  --tab-h: 1.75rem;
+  --nav-row-h: 2.25rem;
+  --menu-item-py: 0.5rem;
   --row-h: 2.75rem;
   --cell-px: 1rem;
   --cell-text: 13px;
 }
 :root[data-density="compact"] {
   --control-h: 2rem;
+  --btn-sm: 1.5rem;
+  --btn-md: 1.75rem;
+  --btn-lg: 2rem;
+  --tab-h: 1.5rem;
+  --nav-row-h: 2rem;
+  --menu-item-py: 0.3125rem;
   --row-h: 2rem;
   --cell-px: 0.75rem;
   --cell-text: 12.5px;
+}
+@media (pointer: coarse) {
+  :root,
+  :root[data-density="compact"] {
+    --control-h: 2.857rem;
+    --btn-sm: 2.286rem;
+    --btn-md: 2.571rem;
+    --btn-lg: 2.857rem;
+    --tab-h: 2.286rem;
+    --nav-row-h: 2.857rem;
+    --menu-item-py: 0.75rem;
+    --row-h: 3.143rem;
+    --cell-px: 0.875rem;
+    --cell-text: 13.5px;
+  }
 }
 
 /* Slightly squarer geometry than stock Material 3; pills stay pills. */

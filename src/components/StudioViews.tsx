@@ -47,9 +47,11 @@ export function StreamRealtimeView() {
     <div className="relative isolate flex h-full flex-col overflow-hidden">
       <HudDecor className="absolute -bottom-24 -right-20 -z-1 w-[520px] text-on-surface-muted/35" />
       <HudDecor className="absolute -left-28 top-16 -z-1 w-[360px] rotate-180 text-on-surface-muted/25" />
-      <header className="view-header flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
-        <div className="flex items-center gap-2.5">
-          <span className="text-[15px] font-medium text-on-surface">Stream Realtime</span>
+      <header className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-5">
+        <div className="flex shrink-0 items-center gap-2.5">
+          <span className="text-[15px] font-medium whitespace-nowrap text-on-surface">
+            Stream<span className="hidden sm:inline"> Realtime</span>
+          </span>
           <Badge variant={live ? 'success' : 'surface'}>
             <span
               className={cn(
@@ -61,14 +63,17 @@ export function StreamRealtimeView() {
           </Badge>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        {/* Voices scroll sideways on narrow screens instead of running off the edge. */}
+        <div role="radiogroup" aria-label="Voice" className="-mr-5 flex min-w-0 items-center gap-1.5 overflow-x-auto pr-5 [scrollbar-width:none]">
           {VOICES.map((v) => (
             <button
               key={v}
               type="button"
+              role="radio"
+              aria-checked={voice === v}
               onClick={() => setVoice(v)}
               className={cn(
-                'h-7 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors duration-100',
+                'h-(--btn-sm) shrink-0 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors duration-100',
                 voice === v
                   ? 'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container'
                   : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'

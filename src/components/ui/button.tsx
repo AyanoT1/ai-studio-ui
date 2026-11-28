@@ -30,11 +30,11 @@ const buttonVariants = cva(
           'bg-danger-container text-on-danger-container hover:opacity-90',
       },
       size: {
-        sm: 'h-7 px-3 text-xs',
-        md: 'h-8 px-3.5 text-[13px]',
-        lg: 'h-9 px-4 text-sm',
-        icon: 'h-8 w-8 p-0',
-        'icon-sm': 'h-7 w-7 p-0',
+        sm: 'h-(--btn-sm) px-3 text-xs',
+        md: 'h-(--btn-md) px-3.5 text-[13px]',
+        lg: 'h-(--btn-lg) px-4 text-sm',
+        icon: 'h-(--btn-md) w-(--btn-md) p-0',
+        'icon-sm': 'h-(--btn-sm) w-(--btn-sm) p-0',
       },
     },
     defaultVariants: {

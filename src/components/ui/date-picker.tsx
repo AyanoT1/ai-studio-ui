@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { Calendar } from './calendar'
 import { Icon } from './icon'
 import { useFieldControl } from './field'
+import { MEDIA, useMediaQuery } from '@/lib/use-media-query'
 
 export type { DateRange }
 
@@ -22,16 +23,13 @@ function addDays(d: Date, n: number) {
   return x
 }
 
-function TriggerButton({
-  open,
-  invalid,
-  className,
-  children,
-  hasValue,
-  ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & { open: boolean; invalid: boolean; hasValue: boolean }) {
+const TriggerButton = React.forwardRef<
+  HTMLButtonElement,
+  React.ButtonHTMLAttributes<HTMLButtonElement> & { open: boolean; invalid: boolean; hasValue: boolean }
+>(function TriggerButton({ open, invalid, className, children, hasValue, ...props }, ref) {
   return (
     <button
+      ref={ref}
       type="button"
       {...props}
       className={cn(
@@ -47,7 +45,7 @@ function TriggerButton({
       <span className={cn('flex-1 truncate', !hasValue && 'text-on-surface-muted')}>{children}</span>
     </button>
   )
-}
+})
 
 const PANEL =
   'm3-pop z-50 rounded-2xl bg-surface-container-high p-3 text-on-surface shadow-xl ring-1 ring-outline-variant outline-none'
@@ -64,13 +62,16 @@ export interface DatePickerProps {
   'aria-describedby'?: string
 }
 
-export function DatePicker({ value, onValueChange, placeholder = 'Pick a date', disabled, fromDate, toDate, className, ...rest }: DatePickerProps) {
+export const DatePicker = React.forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
+  { value, onValueChange, placeholder = 'Pick a date', disabled, fromDate, toDate, className, ...rest },
+  ref
+) {
   const [open, setOpen] = React.useState(false)
   const { invalid, ...aria } = useFieldControl({ id: rest.id, 'aria-describedby': rest['aria-describedby'] })
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
       <PopoverPrimitive.Trigger asChild disabled={disabled}>
-        <TriggerButton open={open} invalid={invalid} hasValue={Boolean(value)} className={className} {...aria}>
+        <TriggerButton ref={ref} open={open} invalid={invalid} hasValue={Boolean(value)} className={className} {...aria}>
           {value ? fmtDay.format(value) : placeholder}
         </TriggerButton>
       </PopoverPrimitive.Trigger>
@@ -91,7 +92,7 @@ export function DatePicker({ value, onValueChange, placeholder = 'Pick a date', 
       </PopoverPrimitive.Portal>
     </PopoverPrimitive.Root>
   )
-}
+})
 
 export interface RangePreset {
   label: string
@@ -178,6 +179,8 @@ export function DateRangePicker({
   const [open, setOpen] = React.useState(false)
   const { invalid, ...aria } = useFieldControl({ id: rest.id, 'aria-describedby': rest['aria-describedby'] })
   const activePreset = presets.find((p) => sameRange(value, p.range()))
+  // Phones: one month, presets as a scrollable chip row above it.
+  const narrow = useMediaQuery(MEDIA.phone)
 
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
@@ -187,9 +190,19 @@ export function DateRangePicker({
         </TriggerButton>
       </PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
-        <PopoverPrimitive.Content align="start" sideOffset={6} className={cn(PANEL, 'flex gap-3 p-2')}>
-          <div className="flex w-36 shrink-0 flex-col gap-0.5 border-r border-outline-variant pr-2">
-            <span className="type-label px-2.5 pb-1 pt-1.5 text-on-surface-muted">Presets</span>
+        <PopoverPrimitive.Content
+          align="start"
+          sideOffset={6}
+          collisionPadding={8}
+          className={cn(PANEL, 'flex p-2', narrow ? 'max-w-[calc(100vw-16px)] flex-col gap-2' : 'gap-3')}
+        >
+          <div
+            className={cn(
+              'flex shrink-0 gap-0.5',
+              narrow ? '-mx-2 overflow-x-auto border-b border-outline-variant px-2 pb-2' : 'w-36 flex-col border-r border-outline-variant pr-2'
+            )}
+          >
+            {!narrow && <span className="type-label px-2.5 pb-1 pt-1.5 text-on-surface-muted">Presets</span>}
             {presets.map((p) => {
               const on = activePreset?.label === p.label
               return (
@@ -201,7 +214,7 @@ export function DateRangePicker({
                     setOpen(false)
                   }}
                   className={cn(
-                    'cursor-pointer rounded-xl px-2.5 py-1.5 text-left text-[12.5px] transition-colors duration-100',
+                    'shrink-0 cursor-pointer rounded-xl px-2.5 py-1.5 text-left text-[12.5px] whitespace-nowrap transition-colors duration-100',
                     on
                       ? 'bg-primary-container font-semibold text-on-primary-container inset-ring inset-ring-primary-container-edge'
                       : 'text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface'
@@ -215,7 +228,7 @@ export function DateRangePicker({
           <div className="p-1">
             <Calendar
               mode="range"
-              numberOfMonths={2}
+              numberOfMonths={narrow ? 1 : 2}
               selected={value}
               defaultMonth={value?.from ? new Date(value.from.getFullYear(), value.from.getMonth() - (value.to && value.to.getMonth() !== value.from.getMonth() ? 0 : 1), 1) : undefined}
               onSelect={(r) => {

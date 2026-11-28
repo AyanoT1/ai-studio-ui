@@ -39,7 +39,7 @@ export function SegmentedControl<T extends string>({
             aria-checked={selected}
             onClick={() => onChange(opt.value)}
             className={cn(
-              'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-100',
+              'inline-flex h-(--btn-md) cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-100',
               selected
                 ? 'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container'
                 : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'

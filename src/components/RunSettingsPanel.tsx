@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import * as Collapsible from '@radix-ui/react-collapsible'
 import { MODELS } from '@/data/presets'
+import { cn } from '@/lib/utils'
 import { Icon } from '@/components/ui/icon'
 import { Switch } from '@/components/ui/switch'
 import { Slider } from '@/components/ui/slider'
@@ -27,6 +28,9 @@ interface RunSettingsPanelProps {
   onChange: (patch: Partial<RunSettings>) => void
   onReset: () => void
   totalTokens: number
+  /** Docked beside the canvas (desktop) or inside a sheet (tablet/phone). */
+  variant?: 'docked' | 'sheet'
+  onClose?: () => void
 }
 
 export function RunSettingsPanel({
@@ -34,6 +38,8 @@ export function RunSettingsPanel({
   onChange,
   onReset,
   totalTokens,
+  variant = 'docked',
+  onClose,
 }: RunSettingsPanelProps) {
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [schemaOpen, setSchemaOpen] = useState(false)
@@ -56,15 +62,27 @@ export function RunSettingsPanel({
   }
 
   return (
-    <aside className="m3-panel-right-in flex h-full w-[300px] shrink-0 flex-col border-l border-outline-variant bg-surface-dim select-none">
+    <aside
+      className={cn(
+        'flex h-full shrink-0 flex-col select-none',
+        variant === 'docked' ? 'm3-panel-right-in w-[300px] border-l border-outline-variant bg-surface-dim' : 'w-full'
+      )}
+    >
       {/* Header */}
       <div className="flex h-[52px] shrink-0 items-center justify-between px-4">
         <span className="text-[13.5px] font-medium text-on-surface">Run settings</span>
-        <Tooltip content="Reset defaults">
-          <Button variant="ghost" size="icon-sm" onClick={onReset} aria-label="Reset run settings">
-            <Icon name="restart_alt" size={17} />
-          </Button>
-        </Tooltip>
+        <div className="flex items-center gap-1">
+          <Tooltip content="Reset defaults">
+            <Button variant="ghost" size="icon-sm" onClick={onReset} aria-label="Reset run settings">
+              <Icon name="restart_alt" size={17} />
+            </Button>
+          </Tooltip>
+          {onClose && (
+            <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close run settings">
+              <Icon name="close" size={18} />
+            </Button>
+          )}
+        </div>
       </div>
 
       {/* Scrollable Inspector Content */}

@@ -14,7 +14,7 @@ export const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'flex w-full items-center justify-between gap-2 rounded-xl text-left bg-surface-container-high px-3 py-2 text-[13px] text-on-surface transition-colors duration-100 hover:bg-surface-container-highest focus:outline-none focus:ring-2 focus:ring-primary-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale cursor-pointer',
+      'flex w-full items-center justify-between gap-2 rounded-xl text-left bg-surface-container-high px-3 py-1.5 min-h-(--control-h) text-[13px] text-on-surface transition-colors duration-100 hover:bg-surface-container-highest focus:outline-none focus:ring-2 focus:ring-primary-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale cursor-pointer',
       className
     )}
     {...props}
@@ -56,7 +56,7 @@ export const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      'relative flex w-full cursor-pointer select-none items-center rounded-xl py-2 pl-3 pr-8 text-[13px] outline-none transition-colors duration-75 focus:bg-surface-container-highest data-[state=checked]:bg-primary-container data-[state=checked]:text-on-primary-container',
+      'relative flex w-full cursor-pointer select-none items-center rounded-xl py-(--menu-item-py) pl-3 pr-8 text-[13px] outline-none transition-colors duration-75 focus:bg-surface-container-highest data-[state=checked]:bg-primary-container data-[state=checked]:text-on-primary-container',
       className
     )}
     {...props}

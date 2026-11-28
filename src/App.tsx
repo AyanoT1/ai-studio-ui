@@ -20,6 +20,8 @@ import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Badge } from '@/components/ui/badge'
 import { BrandMark, Sidebar, type SidebarSubMenu } from '@/components/Sidebar'
+import { Sheet, SheetContent, SheetHiddenTitle } from '@/components/ui/sheet'
+import { MEDIA, useMediaQuery } from '@/lib/use-media-query'
 import { HudDecor } from '@/components/ui/hud-decor'
 import { RunSettingsPanel } from '@/components/RunSettingsPanel'
 import { ChatTurn } from '@/components/ChatTurn'
@@ -97,8 +99,20 @@ export default function App() {
     return saved === 'light' ? 'light' : 'dark'
   })
 
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
-  const [rightPanelOpen, setRightPanelOpen] = useState(true)
+  // Responsive shell: phone = top bar + nav drawer; compact (tablets, 4:3,
+  // foldables) = icon rail + Run settings as an overlay sheet.
+  const isPhone = useMediaQuery(MEDIA.phone)
+  const isCompact = useMediaQuery(MEDIA.compact)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.matchMedia(MEDIA.compact).matches)
+  const [rightPanelOpen, setRightPanelOpen] = useState(() => !window.matchMedia(MEDIA.compact).matches)
+  const [navOpen, setNavOpen] = useState(false)
+  useEffect(() => {
+    setSidebarCollapsed(isCompact)
+    setRightPanelOpen(!isCompact)
+  }, [isCompact])
+  useEffect(() => {
+    if (!isPhone) setNavOpen(false)
+  }, [isPhone])
   const [activeSection, setActiveSection] = useState<NavSection>('catalog')
   const visitedSections = useRef(new Set<NavSection>())
   const isFirstVisit = !visitedSections.current.has(activeSection)
@@ -124,6 +138,7 @@ export default function App() {
         onSelect: (id) => {
           setActiveSection('catalog')
           setCatalogCategory(id as CatalogCategory)
+          setNavOpen(false)
         },
       },
       library: {
@@ -139,6 +154,7 @@ export default function App() {
         onSelect: (id) => {
           setActiveSection('library')
           setLibraryCategory(id as LibraryCategory)
+          setNavOpen(false)
         },
       },
     }),
@@ -600,13 +616,21 @@ export default function App() {
 
   return (
     <TooltipProvider>
-      <div className="topo flex h-screen w-screen overflow-hidden bg-surface-dim text-on-surface">
-        {/* Left Navigation Rail */}
-        <Sidebar
-          collapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+      <div className={cn('topo flex h-dvh w-screen overflow-hidden bg-surface-dim text-on-surface', isPhone && 'flex-col')}>
+        {/* Navigation: rail/sidebar on tablet+desktop, drawer on phones */}
+        {isPhone ? (
+          <Sheet open={navOpen} onOpenChange={setNavOpen}>
+            <SheetContent side="left" hideClose className="w-[min(86vw,300px)] overflow-hidden rounded-r-3xl bg-surface-dim">
+              <SheetHiddenTitle>Navigation</SheetHiddenTitle>
+              <Sidebar
+                collapsed={false}
+                onToggleCollapse={() => setNavOpen(false)}
+                onSelectSection={(section) => {
+                  navigate(section)
+                  if (!SUBMENU_SECTIONS.includes(section)) setNavOpen(false)
+                }}
+                inDrawer
           activeSection={activeSection}
-          onSelectSection={navigate}
           subMenus={subMenus}
           openMenu={sidebarMenu}
           onCloseMenu={() => setSidebarMenu(null)}
@@ -622,10 +646,63 @@ export default function App() {
           }}
           density={density}
           onDensityChange={setDensity}
+              />
+            </SheetContent>
+          </Sheet>
+        ) : (
+          <Sidebar
+            collapsed={sidebarCollapsed}
+            onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+            onSelectSection={navigate}
+            activeSection={activeSection}
+            subMenus={subMenus}
+            openMenu={sidebarMenu}
+            onCloseMenu={() => setSidebarMenu(null)}
+            onNewPrompt={handleNewPrompt}
+            onOpenApiKeys={() => setApiKeyDialogOpen(true)}
+            hasApiKey={Boolean(apiKey)}
+            theme={theme}
+            accent={accent}
+            onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            onSelectTheme={(mode, nextAccent) => {
+              setTheme(mode)
+              setAccent(nextAccent)
+            }}
+            density={density}
+            onDensityChange={setDensity}
         />
+        )}
+
+        {/* Phone top app bar */}
+        {isPhone && (
+          <header className="flex h-14 shrink-0 items-center gap-1 px-2 pt-[env(safe-area-inset-top)]">
+            <Button variant="ghost" size="icon" aria-label="Open navigation" onClick={() => setNavOpen(true)}>
+              <Icon name="menu" size={22} />
+            </Button>
+            <span className="flex min-w-0 flex-1 items-center gap-2">
+              <BrandMark className="h-5 w-5 shrink-0 text-primary" />
+              <span className="type-display truncate text-[14px] uppercase text-on-surface">
+                Tonal<span className="text-on-surface-muted">/</span>Studio
+              </span>
+            </span>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            >
+              <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} size={20} />
+            </Button>
+          </header>
+        )}
 
         {/* Center Elevated Workspace Sheet */}
-        <main className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-3xl bg-surface ring-1 ring-outline-variant">
+        <main
+          className={cn(
+            'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface ring-1 ring-outline-variant',
+            isPhone ? 'rounded-t-3xl pb-[env(safe-area-inset-bottom)]' : 'my-2 mr-2 rounded-3xl'
+          )}
+        >
           <AnimatedView key={activeSection} animate={isFirstVisit}>
             {activeSection === 'catalog' && (
               <ComponentCatalogView
@@ -954,13 +1031,28 @@ export default function App() {
         </main>
 
         {/* Right Run Settings Inspector */}
-        {activeSection === 'chat' && rightPanelOpen && (
+        {activeSection === 'chat' && rightPanelOpen && !isCompact && (
           <RunSettingsPanel
             settings={settings}
             onChange={updateSettings}
             onReset={() => setSettings(DEFAULT_RUN_SETTINGS)}
             totalTokens={totalTokens}
           />
+        )}
+        {isCompact && (
+          <Sheet open={activeSection === 'chat' && rightPanelOpen} onOpenChange={setRightPanelOpen}>
+            <SheetContent side="right" hideClose className="w-[min(92vw,360px)] bg-surface-dim">
+              <SheetHiddenTitle>Run settings</SheetHiddenTitle>
+              <RunSettingsPanel
+                variant="sheet"
+                settings={settings}
+                onChange={updateSettings}
+                onReset={() => setSettings(DEFAULT_RUN_SETTINGS)}
+                totalTokens={totalTokens}
+                onClose={() => setRightPanelOpen(false)}
+              />
+            </SheetContent>
+          </Sheet>
         )}
 
         {/* Modals */}

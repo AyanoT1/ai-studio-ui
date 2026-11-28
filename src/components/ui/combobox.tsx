@@ -49,7 +49,7 @@ export type ComboboxProps = SingleProps | MultiProps
  * and toggles off when the current value is picked again; multi mode stays
  * open, shows chips, and Backspace in an empty search removes the last chip.
  */
-export function Combobox(props: ComboboxProps) {
+export const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(function Combobox(props, ref) {
   const { options, placeholder = 'Select…', searchPlaceholder = 'Search…', emptyText = 'No matches.', disabled, className } = props
   const [open, setOpen] = React.useState(false)
   const [search, setSearch] = React.useState('')
@@ -99,6 +99,7 @@ export function Combobox(props: ComboboxProps) {
     >
       <PopoverPrimitive.Trigger asChild disabled={disabled}>
         <button
+          ref={ref}
           type="button"
           role="combobox"
           aria-expanded={open}
@@ -200,7 +201,7 @@ export function Combobox(props: ComboboxProps) {
                         keywords={[o.label, ...(o.keywords ?? [])]}
                         disabled={o.disabled}
                         onSelect={() => pick(o.value)}
-                        className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-2 text-[13px] outline-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-45 data-[selected=true]:bg-surface-container-highest"
+                        className="flex cursor-pointer items-center gap-2.5 rounded-xl px-2.5 py-(--menu-item-py) text-[13px] outline-none data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-45 data-[selected=true]:bg-surface-container-highest"
                       >
                         {props.multiple ? (
                           <span
@@ -231,4 +232,4 @@ export function Combobox(props: ComboboxProps) {
       </PopoverPrimitive.Portal>
     </PopoverPrimitive.Root>
   )
-}
+})

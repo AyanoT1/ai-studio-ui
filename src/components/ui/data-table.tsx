@@ -211,7 +211,7 @@ function EditableCell({
       )}
     >
       <span className="truncate">{children}</span>
-      <Icon name="edit" size={13} className="shrink-0 text-on-surface-muted opacity-0 group-hover/edit:opacity-100" />
+      <Icon name="edit" size={13} className="shrink-0 text-on-surface-muted opacity-0 group-hover/edit:opacity-100 [@media(pointer:coarse)]:opacity-60" />
     </div>
   )
 }
@@ -455,7 +455,7 @@ export function DataTable<T extends RowData>({
                           onDoubleClick={() => col.resetSize()}
                           className={cn(
                             'absolute top-2 right-0 bottom-2 w-1 cursor-col-resize touch-none rounded-full transition-colors select-none',
-                            resizing ? 'bg-control' : 'bg-transparent group-hover/th:bg-outline'
+                            resizing ? 'bg-control' : 'bg-transparent group-hover/th:bg-outline [@media(pointer:coarse)]:bg-outline-variant'
                           )}
                         />
                           )}

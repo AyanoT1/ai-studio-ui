@@ -80,7 +80,7 @@ export function Pagination({
               aria-label={`Page ${p + 1}`}
               aria-current={p === pageIndex ? 'page' : undefined}
               className={cn(
-                'h-7 min-w-7 cursor-pointer rounded-lg px-1.5 text-[12.5px] font-medium tabular-nums transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink',
+                'h-(--btn-sm) min-w-(--btn-sm) cursor-pointer rounded-lg px-1.5 text-[12.5px] font-medium tabular-nums transition-colors duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink',
                 p === pageIndex
                   ? 'bg-primary-container text-on-primary-container inset-ring inset-ring-primary-container-edge'
                   : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'

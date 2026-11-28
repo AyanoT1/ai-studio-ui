@@ -37,6 +37,8 @@ interface SidebarProps {
   onSelectTheme: (mode: ThemeMode, accent: ThemeAccent) => void
   density: Density
   onDensityChange: (density: Density) => void
+  /** Rendered inside the phone nav drawer: full height, close instead of collapse. */
+  inDrawer?: boolean
 }
 
 const NAV_ITEMS: Array<{
@@ -55,7 +57,7 @@ const NAV_ITEMS: Array<{
 ]
 
 const ROW =
-  'flex h-9 w-full cursor-pointer items-center rounded-full text-[13.5px] font-medium transition-colors duration-100'
+  'flex h-(--nav-row-h) w-full cursor-pointer items-center rounded-full text-[13.5px] font-medium transition-colors duration-100'
 const ROW_IDLE = 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
 /** Active rows: graphite plate (light) / raised graphite (dark) with terrain lines. */
 const ROW_ACTIVE = 'topo topo-inverse bg-nav-active text-on-nav-active [--topo-size:420px]'
@@ -87,6 +89,7 @@ export function Sidebar({
   onSelectTheme,
   density,
   onDensityChange,
+  inDrawer = false,
 }: SidebarProps) {
   // Keep the last sub-menu mounted while it slides back out.
   const lastMenuRef = useRef<NavSection | null>(openMenu)
@@ -109,7 +112,7 @@ export function Sidebar({
     <aside
       className={cn(
         'flex h-full shrink-0 flex-col bg-surface-dim px-2.5 py-2.5 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] select-none',
-        collapsed ? 'w-[64px]' : 'w-[232px]'
+        inDrawer ? 'w-full pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))]' : collapsed ? 'w-[64px]' : 'w-[232px]'
       )}
     >
       {/* Top brand + collapse toggle */}
@@ -127,14 +130,14 @@ export function Sidebar({
           </button>
         )}
 
-        <Tooltip content={collapsed ? 'Expand navigation' : 'Collapse navigation'} side="right">
+        <Tooltip content={inDrawer ? 'Close navigation' : collapsed ? 'Expand navigation' : 'Collapse navigation'} side="right">
           <button
             type="button"
             onClick={onToggleCollapse}
-            aria-label="Toggle sidebar"
+            aria-label={inDrawer ? 'Close navigation' : 'Toggle sidebar'}
             className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors duration-100 hover:bg-surface-container-high hover:text-on-surface"
           >
-            <Icon name={collapsed ? 'dock_to_right' : 'dock_to_left'} size={18} />
+            <Icon name={inDrawer ? 'close' : collapsed ? 'dock_to_right' : 'dock_to_left'} size={18} />
           </button>
         </Tooltip>
       </div>
@@ -145,6 +148,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={onNewPrompt}
+            aria-label={collapsed ? 'Create prompt' : undefined}
             className={cn(
               'flex h-10 w-full cursor-pointer items-center rounded-full bg-primary-container inset-ring inset-ring-primary-container-edge text-[13.5px] font-medium text-on-primary-container transition-colors duration-100 hover:bg-primary-container-hover',
               collapsed ? 'justify-center px-0' : 'gap-2.5 px-4'
@@ -175,6 +179,7 @@ export function Sidebar({
               <button
                 type="button"
                 onClick={() => onSelectSection(item.id)}
+                aria-label={collapsed ? item.label : undefined}
                 aria-current={active ? 'page' : undefined}
                 className={cn(ROW, pad, active ? ROW_ACTIVE : ROW_IDLE)}
               >
@@ -212,7 +217,7 @@ export function Sidebar({
           <div className="my-2.5 h-px bg-outline-variant/70" />
 
           <Tooltip content={hasApiKey ? 'API key connected' : 'Get / set API key'} side="right">
-            <button type="button" onClick={onOpenApiKeys} className={cn(ROW, pad, ROW_IDLE)}>
+            <button type="button" onClick={onOpenApiKeys} aria-label={collapsed ? 'Get API key' : undefined} className={cn(ROW, pad, ROW_IDLE)}>
               <Icon name="key" size={19} className={hasApiKey ? 'text-tertiary' : undefined} />
               {!collapsed && (
                 <>
@@ -242,6 +247,7 @@ export function Sidebar({
                 <button
                   type="button"
                   onClick={onCloseMenu}
+                  aria-label={collapsed ? 'Back to main menu' : undefined}
                   className={cn(ROW, collapsed ? 'justify-center px-0' : 'gap-2 px-2.5', 'mb-1', ROW_IDLE)}
                 >
                   <Icon name="arrow_back" size={19} />
@@ -267,6 +273,7 @@ export function Sidebar({
                   <button
                     type="button"
                     onClick={() => shownMenu.onSelect(sub.id)}
+                    aria-label={collapsed ? sub.label : undefined}
                     aria-current={active ? 'true' : undefined}
                     style={{ transitionDelay: menuOpen ? `${60 + i * 25}ms` : '0ms' }}
                     className={cn(
@@ -313,7 +320,7 @@ export function Sidebar({
         )}
         {collapsed ? (
           <Tooltip content={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} side="right">
-            <button type="button" onClick={onToggleTheme} className={cn(ROW, pad, ROW_IDLE)}>
+            <button type="button" onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} className={cn(ROW, pad, ROW_IDLE)}>
               <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} size={18} />
             </button>
           </Tooltip>
@@ -329,6 +336,7 @@ export function Sidebar({
             href="https://github.com/AyanoT1/ai-studio-ui"
             target="_blank"
             rel="noreferrer"
+            aria-label={collapsed ? 'GitHub repo' : undefined}
             className={cn(ROW, pad, 'text-[13px]', ROW_IDLE)}
           >
             <Icon name="code" size={18} />
