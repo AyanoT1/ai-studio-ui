@@ -24,6 +24,7 @@ import { Rating } from '@/components/ui/rating'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { Separator } from '@/components/ui/separator'
 import { Stepper, Timeline } from '@/components/ui/stepper'
+import { RangeInput, TimeRangeInput, type TimeRangeValue } from '@/components/ui/time-range'
 import { TreeView, type TreeNode } from '@/components/ui/tree-view'
 
 /* -------------------------------------------------------------------------- */
@@ -448,6 +449,43 @@ export function DateIntervalDemo() {
         <RecurrenceInterval value={rule} onValueChange={setRule} />
       </TabsContent>
     </Tabs>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* 8. Single-Box Time & Value Range (HH:MM → HH:MM & Min → Max)                */
+/* -------------------------------------------------------------------------- */
+
+export function TimeRangeDemo() {
+  const [hours, setHours] = React.useState<TimeRangeValue>({ start: 9 * 60, end: 17 * 60 + 30 })
+  const [shift, setShift] = React.useState<TimeRangeValue>({ start: 22 * 60, end: 6 * 60 })
+  const [price, setPrice] = React.useState({ from: '25', to: '180' })
+  const [ports, setPorts] = React.useState({ from: '8000', to: '8080' })
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Business hours (HH:MM → HH:MM)" description="Type digits directly (e.g. 0930), ArrowUp/Down, or pick from the menu.">
+          <TimeRangeInput value={hours} onValueChange={setHours} allowOvernight={false} />
+        </Field>
+
+        <Field label="Night shift (overnight +1d)" description="End earlier than start rolls into next day cleanly.">
+          <TimeRangeInput value={shift} onValueChange={setShift} allowOvernight />
+        </Field>
+      </div>
+
+      <Separator />
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Price filter (generic RangeInput)" description="Same single-box min → max pattern for any range.">
+          <RangeInput from={price.from} to={price.to} onChange={setPrice} prefix="$" fromPlaceholder="Min" toPlaceholder="Max" />
+        </Field>
+
+        <Field label="Port range" description="Works for latency, ports, age, or numeric bounds.">
+          <RangeInput from={ports.from} to={ports.to} onChange={setPorts} suffix="TCP" fromPlaceholder="Start" toPlaceholder="End" />
+        </Field>
+      </div>
+    </div>
   )
 }
 

@@ -9,6 +9,7 @@ const StepperTimelineDemo = lazyNamed(demos, 'StepperTimelineDemo')
 const TreeViewDemo = lazyNamed(demos, 'TreeViewDemo')
 const BottomDrawerDemo = lazyNamed(demos, 'BottomDrawerDemo')
 const DateIntervalDemo = lazyNamed(demos, 'DateIntervalDemo')
+const TimeRangeDemo = lazyNamed(demos, 'TimeRangeDemo')
 const AuthModalDemo = lazyNamed(demos, 'AuthModalDemo')
 
 
@@ -30,6 +31,19 @@ export const EVERYDAY_ITEMS: CatalogItem[] = [
 <RecurrenceInterval value={rule} onValueChange={setRule} />`,
     wide: true,
     render: () => <DateIntervalDemo />,
+  },
+  {
+    id: 'time-range',
+    title: 'Time & Value Range Box',
+    category: 'Inputs & Forms',
+    keywords: 'time range hour hh mm selector shift schedule overnight min max price port box',
+    file: 'ui/time-range.tsx',
+    description:
+      'Single-box HH:MM → HH:MM hour range selector (keyboard segment entry, Arrow stepping, overnight +1d badge, duration readout, quick-pick popover) plus generic RangeInput for any min → max range.',
+    code: `<TimeRangeInput value={hours} onValueChange={setHours} />
+<RangeInput from={min} to={max} onChange={setRange} prefix="$" />`,
+    wide: true,
+    render: () => <TimeRangeDemo />,
   },
   {
     id: 'number-otp-locale',
