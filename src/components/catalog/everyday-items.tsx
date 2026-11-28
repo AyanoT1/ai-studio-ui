@@ -34,13 +34,14 @@ export const EVERYDAY_ITEMS: CatalogItem[] = [
   },
   {
     id: 'time-range',
-    title: 'Time & Value Range Box',
+    title: 'Single-Box Range Inputs (Time, Dates, Years, Days)',
     category: 'Inputs & Forms',
-    keywords: 'time range hour hh mm selector shift schedule overnight min max price port box',
+    keywords: 'time range hour hh mm selector shift schedule overnight weekday monday tuesday year 2024 2026 nov dec min max price box',
     file: 'ui/time-range.tsx',
     description:
-      'Single-box HH:MM → HH:MM hour range selector (keyboard segment entry, Arrow stepping, overnight +1d badge, duration readout, quick-pick popover) plus generic RangeInput for any min → max range.',
+      'One-box [start → end] selectors for any domain: HH:MM → HH:MM hours (overnight +1d), ordered discrete ranges (Nov 27 → Dec 04, 2024 → 2026, Mon → Tue with wrap), and freeform numeric bounds.',
     code: `<TimeRangeInput value={hours} onValueChange={setHours} />
+<SelectRangeInput options={years} value={span} onValueChange={setSpan} />
 <RangeInput from={min} to={max} onChange={setRange} prefix="$" />`,
     wide: true,
     render: () => <TimeRangeDemo />,

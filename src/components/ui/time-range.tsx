@@ -511,3 +511,250 @@ export function RangeInput({
     </div>
   )
 }
+
+/* -------------------------------------------------------------------------- */
+/* SelectRangeInput — ANY ordered discrete range in a single box               */
+/* (Mon → Fri, 2024 → 2026, Nov 27 → Dec 04, Q1 → Q4, etc.)                   */
+/* -------------------------------------------------------------------------- */
+
+export interface RangeOption<T extends string = string> {
+  value: T
+  label: string
+  /** Optional short label displayed inside the compact box (falls back to `label`). */
+  shortLabel?: string
+}
+
+export interface SelectRangeValue<T extends string = string> {
+  start: T
+  end: T
+}
+
+export interface SelectRangeInputProps<T extends string = string> {
+  options: RangeOption<T>[]
+  value: SelectRangeValue<T>
+  onValueChange: (next: SelectRangeValue<T>) => void
+  /** Allow end before start to wrap around (e.g. `Fri → Mon` or `Nov → Feb`). Default `false`. */
+  allowWrap?: boolean
+  /** Leading icon name (must exist in icon subset). */
+  icon?: string
+  /** Optional formatter for the trailing span pill (receives inclusive step count & whether wrapped). */
+  formatSpan?: (count: number, wrapped: boolean) => string
+  startLabel?: string
+  endLabel?: string
+  disabled?: boolean
+  id?: string
+  'aria-label'?: string
+  'aria-describedby'?: string
+  'aria-invalid'?: React.AriaAttributes['aria-invalid']
+  'aria-required'?: React.AriaAttributes['aria-required']
+  className?: string
+}
+
+/**
+ * Single-box discrete range selector for ANY ordered domain:
+ * weekdays (`Mon → Tue`), years (`2024 → 2026`), dates (`Nov 27 → Dec 04`),
+ * quarters, versions, etc.
+ *
+ * Supports ArrowUp/Down stepping on each endpoint, ArrowLeft/Right switching
+ * between Start and End, optional wrap-around, and a 2-column popover picker.
+ */
+export function SelectRangeInput<T extends string = string>({
+  options,
+  value,
+  onValueChange,
+  allowWrap = false,
+  icon = 'date_range',
+  formatSpan,
+  startLabel = 'From',
+  endLabel = 'To',
+  disabled = false,
+  className,
+  ...fieldProps
+}: SelectRangeInputProps<T>) {
+  const { invalid: fieldInvalid, id, ...aria } = useFieldControl(fieldProps)
+  const [open, setOpen] = React.useState(false)
+  const startRef = React.useRef<HTMLButtonElement | null>(null)
+  const endRef = React.useRef<HTMLButtonElement | null>(null)
+
+  const len = options.length
+  const startIdx = Math.max(0, options.findIndex((o) => o.value === value.start))
+  const endIdx = Math.max(0, options.findIndex((o) => o.value === value.end))
+  const startOpt = options[startIdx]
+  const endOpt = options[endIdx]
+
+  const wrapped = endIdx < startIdx
+  const valid = !wrapped || allowWrap
+  const spanCount = wrapped ? len - startIdx + endIdx + 1 : endIdx - startIdx + 1
+  const spanText = !valid
+    ? 'Invalid'
+    : formatSpan
+      ? formatSpan(spanCount, wrapped)
+      : undefined
+  const isInvalid = fieldInvalid || !valid
+
+  const stepEndpoint = (which: 'start' | 'end', delta: -1 | 1) => {
+    if (disabled || len === 0) return
+    if (which === 'start') {
+      const nextIdx = allowWrap
+        ? clampMod(startIdx + delta, len)
+        : Math.max(0, Math.min(len - 1, startIdx + delta))
+      const nextStart = options[nextIdx].value
+      // Keep end >= start automatically when non-wrapping.
+      const nextEnd = !allowWrap && endIdx < nextIdx ? nextStart : value.end
+      onValueChange({ start: nextStart, end: nextEnd })
+    } else {
+      const nextIdx = allowWrap
+        ? clampMod(endIdx + delta, len)
+        : Math.max(0, Math.min(len - 1, endIdx + delta))
+      const nextEnd = options[nextIdx].value
+      const nextStart = !allowWrap && nextIdx < startIdx ? nextEnd : value.start
+      onValueChange({ start: nextStart, end: nextEnd })
+    }
+  }
+
+  const pickOption = (which: 'start' | 'end', opt: RangeOption<T>, idx: number) => {
+    if (which === 'start') {
+      const nextEnd = !allowWrap && endIdx < idx ? opt.value : value.end
+      onValueChange({ start: opt.value, end: nextEnd })
+    } else {
+      const nextStart = !allowWrap && idx < startIdx ? opt.value : value.start
+      onValueChange({ start: nextStart, end: opt.value })
+      setOpen(false)
+    }
+  }
+
+  return (
+    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+      <div
+        id={id}
+        role="group"
+        aria-label={aria['aria-label'] ?? 'Ordered range'}
+        aria-describedby={aria['aria-describedby']}
+        aria-invalid={isInvalid || undefined}
+        className={cn(
+          'flex h-(--control-h) w-full min-w-0 items-center gap-1.5 rounded-xl bg-surface-container-high pl-3 pr-1.5 transition-[box-shadow,background-color] duration-100',
+          'hover:bg-surface-container-highest/75 focus-within:bg-surface-container-highest focus-within:ring-2 focus-within:ring-primary-ink',
+          open && 'ring-2 ring-primary-ink',
+          isInvalid && 'ring-[1.5px] ring-danger focus-within:ring-danger',
+          disabled && 'pointer-events-none opacity-45 grayscale',
+          className
+        )}
+      >
+        {icon && <Icon name={icon} size={17} className="shrink-0 text-on-surface-variant" />}
+
+        <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button
+            ref={startRef}
+            type="button"
+            role="spinbutton"
+            disabled={disabled}
+            aria-label={startLabel}
+            aria-valuetext={startOpt?.label}
+            onClick={() => setOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowUp') { e.preventDefault(); stepEndpoint('start', -1) }
+              else if (e.key === 'ArrowDown') { e.preventDefault(); stepEndpoint('start', 1) }
+              else if (e.key === 'ArrowRight') { e.preventDefault(); endRef.current?.focus() }
+            }}
+            className="inline-flex h-7 shrink-0 cursor-pointer items-center rounded-md px-1.5 font-mono text-[13px] font-medium whitespace-nowrap text-on-surface transition-colors outline-none hover:bg-surface-container-highest focus:bg-primary-container focus:text-on-primary-container focus:inset-ring focus:inset-ring-primary-container-edge"
+          >
+            {startOpt?.shortLabel ?? startOpt?.label ?? '—'}
+          </button>
+
+          <Icon name="arrow_forward" size={14} className="shrink-0 text-on-surface-muted" />
+
+          <button
+            ref={endRef}
+            type="button"
+            role="spinbutton"
+            disabled={disabled}
+            aria-label={endLabel}
+            aria-valuetext={endOpt?.label}
+            onClick={() => setOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowUp') { e.preventDefault(); stepEndpoint('end', -1) }
+              else if (e.key === 'ArrowDown') { e.preventDefault(); stepEndpoint('end', 1) }
+              else if (e.key === 'ArrowLeft') { e.preventDefault(); startRef.current?.focus() }
+            }}
+            className="inline-flex h-7 shrink-0 cursor-pointer items-center rounded-md px-1.5 font-mono text-[13px] font-medium whitespace-nowrap text-on-surface transition-colors outline-none hover:bg-surface-container-highest focus:bg-primary-container focus:text-on-primary-container focus:inset-ring focus:inset-ring-primary-container-edge"
+          >
+            {endOpt?.shortLabel ?? endOpt?.label ?? '—'}
+          </button>
+        </div>
+
+        {spanText && (
+          <span
+            className={cn(
+              'hidden shrink-0 rounded-full px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums sm:inline-flex',
+              valid
+                ? 'bg-surface-container text-on-surface-variant'
+                : 'bg-danger-container text-on-danger-container'
+            )}
+          >
+            {spanText}
+          </span>
+        )}
+
+        <PopoverPrimitive.Trigger asChild disabled={disabled}>
+          <button
+            type="button"
+            aria-label="Open range options"
+            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink"
+          >
+            <Icon name="expand_more" size={18} className={cn('transition-transform duration-150', open && 'rotate-180')} />
+          </button>
+        </PopoverPrimitive.Trigger>
+      </div>
+
+      <PopoverPrimitive.Portal>
+        <PopoverPrimitive.Content
+          align="end"
+          sideOffset={6}
+          collisionPadding={8}
+          className="m3-pop z-50 w-[min(92vw,310px)] rounded-2xl bg-surface-container-high p-3 text-on-surface shadow-xl ring-1 ring-outline-variant outline-none"
+        >
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                { key: 'start', title: startLabel, activeVal: value.start },
+                { key: 'end', title: endLabel, activeVal: value.end },
+              ] as const
+            ).map((col) => (
+              <div key={col.key} className="space-y-1">
+                <span className="type-label block px-1 text-on-surface-muted">{col.title}</span>
+                <div className="max-h-48 overflow-y-auto rounded-xl bg-surface-container p-1">
+                  {options.map((opt, idx) => {
+                    const selected = opt.value === col.activeVal
+                    const inSpan = valid
+                      ? wrapped
+                        ? idx >= startIdx || idx <= endIdx
+                        : idx >= startIdx && idx <= endIdx
+                      : false
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => pickOption(col.key, opt, idx)}
+                        className={cn(
+                          'flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-1 text-[12.5px] transition-colors',
+                          selected
+                            ? 'bg-primary-container font-semibold text-on-primary-container'
+                            : inSpan
+                              ? 'bg-surface-container-high/70 text-on-surface hover:bg-surface-container-highest'
+                              : 'text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface'
+                        )}
+                      >
+                        <span className="truncate">{opt.label}</span>
+                        {selected && <Icon name="check" size={13} className="shrink-0" />}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </PopoverPrimitive.Content>
+      </PopoverPrimitive.Portal>
+    </PopoverPrimitive.Root>
+  )
+}

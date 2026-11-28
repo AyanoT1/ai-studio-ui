@@ -78,6 +78,7 @@ inventory_2
 key
 keyboard
 keyboard_return
+label
 layers
 light
 light_mode
