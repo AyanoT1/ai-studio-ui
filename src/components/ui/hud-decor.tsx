@@ -55,68 +55,79 @@ function HazardBlock({ x, y, w, h, id }: { x: number; y: number; w: number; h: n
   )
 }
 
+/** Shared props for the stacked SVG layers of the orbit ornament. */
+const ORBIT_LAYER = {
+  viewBox: '0 0 480 480',
+  className: 'absolute inset-0 size-full',
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 1,
+} as const
+
+/*
+ * The two dashed orbits are separate <svg> layers spun with a CSS transform on
+ * the <svg> element itself. Rotating an SVG *child* forces a main-thread
+ * repaint every frame; rotating the outer element runs on the compositor.
+ * Layers stack in the original paint order (orbits under everything else).
+ */
 function Orbit({ className }: { className?: string }) {
   return (
-    <svg
-      viewBox="0 0 480 480"
-      aria-hidden="true"
-      className={cn('pointer-events-none select-none', className)}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1}
-    >
-      {/* Dashed orbits */}
-      <circle className="hud-spin" cx={240} cy={240} r={206} strokeDasharray="7 9" />
-      <circle
-        className="hud-spin-reverse"
-        cx={240}
-        cy={240}
-        r={160}
-        strokeDasharray="1 7"
-        strokeLinecap="round"
-        strokeWidth={1.5}
-        opacity={0.7}
-      />
+    <div aria-hidden="true" className={cn('pointer-events-none relative aspect-square select-none', className)}>
+      <svg {...ORBIT_LAYER} className={cn(ORBIT_LAYER.className, 'hud-spin')}>
+        <circle cx={240} cy={240} r={206} strokeDasharray="7 9" />
+      </svg>
+      <svg {...ORBIT_LAYER} className={cn(ORBIT_LAYER.className, 'hud-spin-reverse')}>
+        <circle
+          cx={240}
+          cy={240}
+          r={160}
+          strokeDasharray="1 7"
+          strokeLinecap="round"
+          strokeWidth={1.5}
+          opacity={0.7}
+        />
+      </svg>
+      <svg {...ORBIT_LAYER}>
+        {/* Bracket frame */}
+        <path d="M196 150h-34v180h34M284 150h34v180h-34" strokeWidth={1.75} />
+        <Plus x={268} y={196} />
+        <Plus x={212} y={282} />
 
-      {/* Bracket frame */}
-      <path d="M196 150h-34v180h34M284 150h34v180h-34" strokeWidth={1.75} />
-      <Plus x={268} y={196} />
-      <Plus x={212} y={282} />
+        {/* Scattered crosshairs */}
+        <Plus x={58} y={92} s={5} />
+        <Plus x={420} y={70} s={5} />
+        <Plus x={452} y={300} s={4} />
+        <Plus x={34} y={392} s={4} />
+        <Plus x={372} y={432} s={5} />
 
-      {/* Scattered crosshairs */}
-      <Plus x={58} y={92} s={5} />
-      <Plus x={420} y={70} s={5} />
-      <Plus x={452} y={300} s={4} />
-      <Plus x={34} y={392} s={4} />
-      <Plus x={372} y={432} s={5} />
+        {/* Dotted bow-tie box */}
+        <g transform="translate(300 28)">
+          <rect width={150} height={34} />
+          <path d="M0 0L60 17M0 34L60 17M150 0L90 17M150 34L90 17" strokeDasharray="2 3" />
+          <path d="M66 17h18" strokeWidth={2} />
+        </g>
 
-      {/* Dotted bow-tie box */}
-      <g transform="translate(300 28)">
-        <rect width={150} height={34} />
-        <path d="M0 0L60 17M0 34L60 17M150 0L90 17M150 34L90 17" strokeDasharray="2 3" />
-        <path d="M66 17h18" strokeWidth={2} />
-      </g>
+        {/* Hazard stripes */}
+        <HazardBlock x={22} y={250} w={64} h={22} id="hud-hazard-orbit" />
 
-      {/* Hazard stripes */}
-      <HazardBlock x={22} y={250} w={64} h={22} id="hud-hazard-orbit" />
+        {/* Glyph row under the frame */}
+        <g strokeWidth={1}>
+          {GLYPHS.map((kind, i) => (
+            <Glyph key={i} kind={kind} x={164 + i * 13} y={344} />
+          ))}
+        </g>
 
-      {/* Glyph row under the frame */}
-      <g strokeWidth={1}>
-        {GLYPHS.map((kind, i) => (
-          <Glyph key={i} kind={kind} x={164 + i * 13} y={344} />
-        ))}
-      </g>
+        {/* Ruler */}
+        <path d="M30 456h420" />
+        <path
+          d={Array.from({ length: 22 }, (_, i) => `M${30 + i * 20} 456v${i % 5 === 0 ? -8 : -4}`).join('')}
+        />
 
-      {/* Ruler */}
-      <path d="M30 456h420" />
-      <path
-        d={Array.from({ length: 22 }, (_, i) => `M${30 + i * 20} 456v${i % 5 === 0 ? -8 : -4}`).join('')}
-      />
-
-      {/* Signal accent */}
-      <rect x={406} y={92} width={10} height={10} fill="var(--signal-yellow)" stroke="none" />
-      <rect x={60} y={300} width={4} height={18} fill="var(--signal-yellow)" stroke="none" />
-    </svg>
+        {/* Signal accent */}
+        <rect x={406} y={92} width={10} height={10} fill="var(--signal-yellow)" stroke="none" />
+        <rect x={60} y={300} width={4} height={18} fill="var(--signal-yellow)" stroke="none" />
+      </svg>
+    </div>
   )
 }
 

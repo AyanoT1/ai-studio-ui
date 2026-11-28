@@ -26,8 +26,21 @@ When building or extending UI components (especially multi-variant surfaces like
   - Inline turn edit: `src/components/ChatTurn.tsx` (local state, no `DropZone`, no `Attachments`, custom `Cancel`/`Save`)
   - Interactive showcases: `src/components/catalog/composer-demo.tsx` (Channel, Thread reply, Edit message, Forward modal with lifted provider) and `src/components/catalog/file-upload-demo.tsx` (Dropzone + list, status-only indicator, compact bar + chips, avatar picker)
 
+## Performance Budget (potato-PC first)
+
+The app must stay fast on low-end desktops and phones. These rules keep it that way:
+
+1. **First paint loads only first paint.** Views, dialogs and catalog demo bodies are code-split with `lazyNamed()` (`src/lib/lazy.tsx`). Off-screen views and dialogs are preloaded in idle time (`IDLE_PRELOADS` in `src/App.tsx`); lazy dialogs mount on first open (`useOpenedOnce`). Heavy libraries (ECharts, TanStack Table, DayPicker, react-hook-form + zod, cmdk) must never be imported from a module on the first-paint path.
+2. **Catalog demos mount on approach.** Every catalog card body goes through `<DeferredMount>` (`src/components/catalog/deferred-mount.tsx`): visible cards mount synchronously, nearby cards mount one per idle slice as transitions. New demos live in a code-split `*-demos.tsx` module and are referenced from the item list with `lazyNamed`.
+3. **Keystrokes re-render only what changed.** The workbench owns the composer draft, so chrome around it (`Sidebar`, `RunSettingsPanel` body, chat header, composer actions) is memoized and receives stable `useCallback` handlers. Values that change on every keystroke reach their one consumer through context (e.g. the token meter), not through props on a large subtree. Catalog demos own their state; shared demo values live in `CatalogDemoProvider` (state and actions are separate contexts).
+4. **Animate on the compositor.** Continuous or ambient motion animates `transform`/`opacity` on whole elements, never SVG children (`HudDecor` spins separate `<svg>` layers).
+5. **Icons are a self-hosted subset.** `src/assets/fonts/material-symbols-outlined.woff2` holds only the glyphs `src/` uses. After adding an icon name, run `npm run icons:subset`; `npm run icons:check` fails if a used icon is missing. A missing glyph renders as its ligature text.
+6. **Measure, don't guess.** `npm run bench -- perf --dist base=<dist-a> --dist opt=<dist-b> --runs 5` runs the headless-Chromium/CDP suite (desktop 1440×900 and mobile 393×852, 1× and 4× CPU): RAM and DOM after load, after all views and after 5 view cycles (leaks); FPS, dropped frames, layout/style counts and React renders per interaction; load timings. `shots` + `compare` give a pixel diff across dark/light × desktop/mobile, and `bundle` reports payload, chunk sizes and first-load JS/CSS coverage.
+
 ## Commands & Checks
 
 - Typecheck & production build: `npm run build` (`tsc -b && vite build`)
 - Dev server: `npm run dev`
+- Icon subset: `npm run icons:check` (and `npm run icons:subset` after adding an icon)
+- Benchmarks: `npm run bench -- <perf|shots|compare|bundle|profile-typing> --dist label=dir …` (see `scripts/bench.mjs`)
 - Keep visual changes verified in both dark and light themes and across mobile (`393px`) and desktop (`1440px`) viewports with zero console/page errors and zero horizontal overflow.

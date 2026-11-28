@@ -4,12 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Tonal Studio — Prompt Workbench</title>
-    <!-- Text fonts are self-hosted via @fontsource (see src/main.tsx); only the icon font is remote. -->
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..24,300..500,0..1,0&display=swap"
-      rel="stylesheet"
-    />
+    <!--
+      All fonts are self-hosted (src/main.tsx). The icon font is a generated
+      subset (scripts/subset-icons.mjs). Preload the two first paint needs so
+      they download in parallel with the JS instead of after React renders.
+    -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/assets/fonts/material-symbols-outlined.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2" />
   </head>
   <body class="bg-surface-dim text-on-surface antialiased selection:bg-primary selection:text-on-primary">
     <div id="root"></div>

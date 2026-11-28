@@ -1,4 +1,4 @@
-import { Fragment, useRef, type ReactNode } from 'react'
+import { Fragment, memo, useRef, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Icon } from '@/components/ui/icon'
 import { Tooltip } from '@/components/ui/tooltip'
@@ -68,7 +68,8 @@ export function BrandMark({ className }: { className?: string }) {
   )
 }
 
-export function Sidebar({
+/** Memoized: the workbench re-renders on every keystroke; the rail has nothing to update. */
+export const Sidebar = memo(function Sidebar({
   collapsed,
   onToggleCollapse,
   activeSection,
@@ -365,7 +366,7 @@ export function Sidebar({
       </div>
     </aside>
   )
-}
+})
 
 /** 4-way theme switch: {light, dark} × {signal, cobalt}. Archived accents render disabled. */
 export function ThemeSwitch({

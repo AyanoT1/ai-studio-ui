@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import {
   DEFAULT_RUN_SETTINGS,
@@ -20,7 +20,6 @@ import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Badge } from '@/components/ui/badge'
 import { BrandMark, ProfileAvatar, Sidebar, type SidebarSubMenu } from '@/components/Sidebar'
-import { SettingsDialog } from '@/components/SettingsDialog'
 import { Composer, createInsertText, type ComposerContextValue } from '@/components/ui/composer'
 import { PROFILE } from '@/data/profile'
 import { Sheet, SheetContent, SheetHiddenTitle } from '@/components/ui/sheet'
@@ -28,16 +27,10 @@ import { MEDIA, useMediaQuery } from '@/lib/use-media-query'
 import { HudDecor } from '@/components/ui/hud-decor'
 import { RunSettingsPanel } from '@/components/RunSettingsPanel'
 import { ChatTurn } from '@/components/ChatTurn'
-import { GetCodeDialog } from '@/components/GetCodeDialog'
 import { ComponentCatalogView } from '@/components/ComponentCatalogView'
-import { CommandPalette, type CommandItemSpec } from '@/components/ui/command'
+import type { CommandItemSpec } from '@/components/ui/command'
 import { ToastViewport, type ToastItem } from '@/components/ui/toast'
-import {
-  ApiKeyDialog,
-  BuildView,
-  LibraryView,
-  StreamRealtimeView,
-} from '@/components/StudioViews'
+import { lazyNamed } from '@/lib/lazy'
 import type {
   Attachment,
   ChatTurnData,
@@ -56,6 +49,33 @@ function loadAccent(): ThemeAccent {
   return (saved === 'signal' || saved === 'cobalt') && !ARCHIVED_ACCENTS.includes(saved)
     ? saved
     : 'signal'
+}
+
+/*
+ * Off-first-paint surfaces load on demand and are preloaded when the browser
+ * is idle, so navigating or opening a dialog never waits on the network.
+ */
+const studioViews = () => import('@/components/StudioViews')
+const StreamRealtimeView = lazyNamed(studioViews, 'StreamRealtimeView')
+const BuildView = lazyNamed(studioViews, 'BuildView')
+const LibraryView = lazyNamed(studioViews, 'LibraryView')
+const ApiKeyDialog = lazyNamed(studioViews, 'ApiKeyDialog')
+const GetCodeDialog = lazyNamed(() => import('@/components/GetCodeDialog'), 'GetCodeDialog')
+const SettingsDialog = lazyNamed(() => import('@/components/SettingsDialog'), 'SettingsDialog')
+const CommandPalette = lazyNamed(() => import('@/components/ui/command'), 'CommandPalette')
+const IDLE_PRELOADS = [StreamRealtimeView, BuildView, LibraryView, ApiKeyDialog, GetCodeDialog, SettingsDialog, CommandPalette]
+
+function preloadWhenIdle() {
+  const run = () => IDLE_PRELOADS.forEach((c) => void c.preload())
+  if (typeof window.requestIdleCallback === 'function') window.requestIdleCallback(run, { timeout: 4000 })
+  else setTimeout(run, 2000)
+}
+
+/** True from the first time `open` is true; lets a lazy dialog mount on first use and keep its exit animation. */
+function useOpenedOnce(open: boolean) {
+  const [opened, setOpened] = useState(open)
+  if (open && !opened) setOpened(true)
+  return opened || open
 }
 
 const STARTER_CHIPS = [
@@ -166,6 +186,9 @@ export default function App() {
   )
   const [commandOpen, setCommandOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
+  const toggleTheme = useCallback(() => setTheme((t) => (t === 'dark' ? 'light' : 'dark')), [])
+  const openCommand = useCallback(() => setCommandOpen(true), [])
+  useEffect(preloadWhenIdle, [])
 
   const notify = useCallback((toast: Omit<ToastItem, 'id'>) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
@@ -205,6 +228,10 @@ export default function App() {
   const [codeDialogOpen, setCodeDialogOpen] = useState(false)
   const [apiKeyDialogOpen, setApiKeyDialogOpen] = useState(false)
   const [apiKey, setApiKey] = useState(() => localStorage.getItem(STORAGE_KEY_API) ?? '')
+  const codeDialogOpened = useOpenedOnce(codeDialogOpen)
+  const apiKeyDialogOpened = useOpenedOnce(apiKeyDialogOpen)
+  const settingsOpened = useOpenedOnce(settingsOpen)
+  const commandOpened = useOpenedOnce(commandOpen)
 
   const abortRef = useRef<AbortController | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
@@ -220,14 +247,14 @@ export default function App() {
     localStorage.setItem(STORAGE_KEY_DENSITY, density)
   }, [theme, accent, density])
 
-  const handleSaveApiKey = (key: string) => {
+  const handleSaveApiKey = useCallback((key: string) => {
     setApiKey(key)
     if (key) {
       localStorage.setItem(STORAGE_KEY_API, key)
     } else {
       localStorage.removeItem(STORAGE_KEY_API)
     }
-  }
+  }, [])
 
   // Live token calculation across system instruction + all turns + composer
   const totalTokens = useMemo(() => {
@@ -572,7 +599,7 @@ export default function App() {
     [attachments, handleRun, input, isGenerating, stopGeneration]
   )
 
-  const handleNewPrompt = () => {
+  const handleNewPrompt = useCallback(() => {
     stopGeneration()
     navigate('chat')
     setPromptTitle('Untitled prompt')
@@ -582,24 +609,245 @@ export default function App() {
     setAttachments([])
     setInput('')
     textareaRef.current?.focus()
-  }
+  }, [navigate, stopGeneration])
 
-  const handleLoadSavedPrompt = (preset: SavedPrompt) => {
-    stopGeneration()
-    navigate('chat')
-    setPromptTitle(preset.title)
-    setSystemInstruction(preset.systemInstruction)
-    setSystemExpanded(false)
-    setTurns(preset.turns)
-    setAttachments([])
-    if (preset.settingsPatch) {
-      setSettings((prev) => ({ ...prev, ...preset.settingsPatch }))
-    }
-  }
+  const handleLoadSavedPrompt = useCallback(
+    (preset: SavedPrompt) => {
+      stopGeneration()
+      navigate('chat')
+      setPromptTitle(preset.title)
+      setSystemInstruction(preset.systemInstruction)
+      setSystemExpanded(false)
+      setTurns(preset.turns)
+      setAttachments([])
+      if (preset.settingsPatch) {
+        setSettings((prev) => ({ ...prev, ...preset.settingsPatch }))
+      }
+    },
+    [navigate, stopGeneration]
+  )
 
-  const handleAddAttachment = (sample: Attachment) => {
+  const handleAddAttachment = useCallback((sample: Attachment) => {
     setAttachments((prev) => (prev.some((a) => a.id === sample.id) ? prev : [...prev, sample]))
-  }
+  }, [])
+
+  // Stable handlers so memoized chrome (sidebar, run settings) skips keystroke re-renders.
+  const toggleSidebar = useCallback(() => setSidebarCollapsed((c) => !c), [])
+  const closeNav = useCallback(() => setNavOpen(false), [])
+  const navigateFromDrawer = useCallback(
+    (section: NavSection) => {
+      navigate(section)
+      if (!SUBMENU_SECTIONS.includes(section)) setNavOpen(false)
+    },
+    [navigate]
+  )
+  const closeSidebarMenu = useCallback(() => setSidebarMenu(null), [])
+  const openApiKeys = useCallback(() => setApiKeyDialogOpen(true), [])
+  const openSettings = useCallback(() => {
+    setNavOpen(false)
+    setSettingsOpen(true)
+  }, [])
+  const resetSettings = useCallback(() => setSettings(DEFAULT_RUN_SETTINGS), [])
+  const selectTheme = useCallback((mode: ThemeMode, nextAccent: ThemeAccent) => {
+    setTheme(mode)
+    setAccent(nextAccent)
+  }, [])
+  const openApiKeysFromSettings = useCallback(() => {
+    setSettingsOpen(false)
+    setApiKeyDialogOpen(true)
+  }, [])
+  const closeRightPanel = useCallback(() => setRightPanelOpen(false), [])
+
+  /*
+   * Chat chrome that doesn't depend on the draft. The workbench re-renders on
+   * every keystroke (it owns the composer state), so these elements are
+   * memoized to keep typing from re-rendering tooltips, menus and badges.
+   */
+  const chatHeader = useMemo(
+    // Top Prompt Toolbar
+    () => (
+      <header className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          {editingTitle ? (
+            <input
+              value={promptTitle}
+              onChange={(e) => setPromptTitle(e.target.value)}
+              onBlur={() => setEditingTitle(false)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === 'Escape') setEditingTitle(false)
+              }}
+              autoFocus
+              className="h-8 w-64 rounded-xl bg-surface-container-high px-2.5 text-[14.5px] font-medium text-on-surface outline-none focus:ring-2 focus:ring-primary-ink"
+            />
+          ) : (
+            <button
+              type="button"
+              onClick={() => setEditingTitle(true)}
+              className="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[14.5px] font-medium text-on-surface transition-colors duration-100 hover:bg-surface-container-high"
+            >
+              <span className="truncate">{promptTitle || 'Untitled prompt'}</span>
+              <Icon name="edit" size={14} className="text-on-surface-muted" />
+            </button>
+          )}
+
+          <Tooltip content={apiKey ? 'Connected to live Gemini API' : 'Zero-latency local simulator'}>
+            <span className="hidden items-center gap-1 rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] text-on-surface-variant sm:inline-flex">
+              <Icon
+                name={apiKey ? 'bolt' : 'cloud_done'}
+                size={14}
+                className={apiKey ? 'text-tertiary' : 'text-on-surface-muted'}
+              />
+              <span>{apiKey ? 'Live API' : 'Local demo'}</span>
+            </span>
+          </Tooltip>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <Button variant="tonal" size="sm" onClick={() => setCodeDialogOpen(true)}>
+            <Icon name="code" size={16} />
+            <span>Get code</span>
+          </Button>
+
+          <Tooltip content="Clear conversation">
+            <Button
+              variant="ghost"
+              size="icon"
+              disabled={turns.length === 0 || isGenerating}
+              onClick={() => setTurns([])}
+              aria-label="Clear conversation"
+            >
+              <Icon name="delete_sweep" size={18} />
+            </Button>
+          </Tooltip>
+
+          <Tooltip content={rightPanelOpen ? 'Hide run settings' : 'Show run settings'}>
+            <Button
+              variant={rightPanelOpen ? 'surface' : 'ghost'}
+              size="icon"
+              onClick={() => setRightPanelOpen((o) => !o)}
+              aria-label="Toggle run settings"
+            >
+              <Icon name="tune" size={18} />
+            </Button>
+          </Tooltip>
+        </div>
+      </header>
+    ),
+    [apiKey, editingTitle, isGenerating, promptTitle, rightPanelOpen, turns.length]
+  )
+
+  const systemInstructionsBar = useMemo(
+    // Collapsible System Instructions Bar
+    () => (
+      <div className="shrink-0 border-b border-outline-variant bg-surface-container-low px-4 py-2">
+        <div className="mx-auto max-w-[820px]">
+          <button
+            type="button"
+            onClick={() => setSystemExpanded((e) => !e)}
+            className="flex w-full cursor-pointer items-center justify-between gap-3 text-left"
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              <Icon name="tune" size={15} className="text-on-surface-variant" />
+              <span className="shrink-0 text-xs font-medium text-on-surface-variant">
+                System Instructions
+              </span>
+              {!systemExpanded && systemInstruction && (
+                <span className="truncate text-xs text-on-surface-muted">
+                  — {systemInstruction}
+                </span>
+              )}
+            </div>
+            <Icon
+              name="expand_more"
+              size={17}
+              className={cn(
+                'text-on-surface-variant transition-transform duration-150',
+                systemExpanded && 'rotate-180'
+              )}
+            />
+          </button>
+
+          {systemExpanded && (
+            <textarea
+              value={systemInstruction}
+              onChange={(e) => setSystemInstruction(e.target.value)}
+              rows={3}
+              placeholder="Optional tone and style instructions for the model..."
+              className="mt-2 w-full resize-none rounded-2xl bg-surface-container-high px-3.5 py-2.5 text-[13px] leading-relaxed text-on-surface placeholder:text-on-surface-muted outline-none focus:ring-2 focus:ring-primary-ink"
+            />
+          )}
+        </div>
+      </div>
+    ),
+    [systemExpanded, systemInstruction]
+  )
+
+  const composerActions = useMemo(
+    () => (
+      <Composer.Actions>
+        <DropdownMenu.Root>
+          <Tooltip content="Attach sample context">
+            <DropdownMenu.Trigger asChild>
+              <Button variant="ghost" size="icon" aria-label="Attach file">
+                <Icon name="add_circle" size={20} />
+              </Button>
+            </DropdownMenu.Trigger>
+          </Tooltip>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              side="top"
+              align="start"
+              sideOffset={8}
+              className="z-50 min-w-[220px] rounded-2xl bg-surface-container-high p-1.5 text-on-surface shadow-xl ring-1 ring-outline-variant"
+            >
+              <div className="px-2.5 py-1 text-[11px] font-medium text-on-surface-muted">
+                Attach sample file
+              </div>
+              {SAMPLE_ATTACHMENTS.map((sample) => (
+                <DropdownMenu.Item
+                  key={sample.id}
+                  onSelect={() => handleAddAttachment(sample)}
+                  className="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-[13px] outline-none hover:bg-surface-container-highest focus:bg-surface-container-highest"
+                >
+                  <span className="flex items-center gap-2">
+                    <Icon
+                      name={
+                        sample.type === 'code'
+                          ? 'code'
+                          : sample.type === 'json'
+                            ? 'data_object'
+                            : 'description'
+                      }
+                      size={16}
+                      className="text-primary-ink"
+                    />
+                    {sample.name}
+                  </span>
+                  <span className="font-mono text-[11px] text-on-surface-muted">
+                    {sample.tokens}t
+                  </span>
+                </DropdownMenu.Item>
+              ))}
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+
+        {settings.structuredOutput && (
+          <Badge variant="tonal">
+            <Icon name="data_object" size={13} />
+            JSON mode
+          </Badge>
+        )}
+        {settings.googleSearch && (
+          <Badge variant="surface">
+            <Icon name="travel_explore" size={13} />
+            Search
+          </Badge>
+        )}
+      </Composer.Actions>
+    ),
+    [handleAddAttachment, settings.googleSearch, settings.structuredOutput]
+  )
 
   const commandItems = useMemo<CommandItemSpec[]>(
     () => [
@@ -677,43 +925,34 @@ export default function App() {
               <SheetHiddenTitle>Navigation</SheetHiddenTitle>
               <Sidebar
                 collapsed={false}
-                onToggleCollapse={() => setNavOpen(false)}
-                onSelectSection={(section) => {
-                  navigate(section)
-                  if (!SUBMENU_SECTIONS.includes(section)) setNavOpen(false)
-                }}
+                onToggleCollapse={closeNav}
+                onSelectSection={navigateFromDrawer}
                 inDrawer
-          activeSection={activeSection}
-          subMenus={subMenus}
-          openMenu={sidebarMenu}
-          onCloseMenu={() => setSidebarMenu(null)}
-          onNewPrompt={handleNewPrompt}
-          onOpenApiKeys={() => setApiKeyDialogOpen(true)}
-          hasApiKey={Boolean(apiKey)}
-          onOpenSettings={() => {
-            setNavOpen(false)
-            setSettingsOpen(true)
-          }}
+                activeSection={activeSection}
+                subMenus={subMenus}
+                openMenu={sidebarMenu}
+                onCloseMenu={closeSidebarMenu}
+                onNewPrompt={handleNewPrompt}
+                onOpenApiKeys={openApiKeys}
+                hasApiKey={Boolean(apiKey)}
+                onOpenSettings={openSettings}
               />
             </SheetContent>
           </Sheet>
         ) : (
           <Sidebar
             collapsed={sidebarCollapsed}
-            onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
+            onToggleCollapse={toggleSidebar}
             onSelectSection={navigate}
             activeSection={activeSection}
             subMenus={subMenus}
             openMenu={sidebarMenu}
-            onCloseMenu={() => setSidebarMenu(null)}
+            onCloseMenu={closeSidebarMenu}
             onNewPrompt={handleNewPrompt}
-            onOpenApiKeys={() => setApiKeyDialogOpen(true)}
+            onOpenApiKeys={openApiKeys}
             hasApiKey={Boolean(apiKey)}
-            onOpenSettings={() => {
-              setNavOpen(false)
-              setSettingsOpen(true)
-            }}
-        />
+            onOpenSettings={openSettings}
+          />
         )}
 
         {/* Phone top app bar */}
@@ -747,11 +986,12 @@ export default function App() {
           )}
         >
           <AnimatedView key={activeSection} animate={isFirstVisit}>
+            <Suspense fallback={null}>
             {activeSection === 'catalog' && (
               <ComponentCatalogView
                 theme={theme}
-                onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-                onOpenCommand={() => setCommandOpen(true)}
+                onToggleTheme={toggleTheme}
+                onOpenCommand={openCommand}
                 onNotify={notify}
                 category={catalogCategory}
                 onCategoryChange={setCatalogCategory}
@@ -770,114 +1010,9 @@ export default function App() {
 
             {activeSection === 'chat' && (
               <div className="flex h-full min-h-0 flex-col">
-                {/* Top Prompt Toolbar */}
-                <header className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-4">
-                  <div className="flex min-w-0 items-center gap-2">
-                    {editingTitle ? (
-                      <input
-                        value={promptTitle}
-                        onChange={(e) => setPromptTitle(e.target.value)}
-                        onBlur={() => setEditingTitle(false)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === 'Escape') setEditingTitle(false)
-                        }}
-                        autoFocus
-                        className="h-8 w-64 rounded-xl bg-surface-container-high px-2.5 text-[14.5px] font-medium text-on-surface outline-none focus:ring-2 focus:ring-primary-ink"
-                      />
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setEditingTitle(true)}
-                        className="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[14.5px] font-medium text-on-surface transition-colors duration-100 hover:bg-surface-container-high"
-                      >
-                        <span className="truncate">{promptTitle || 'Untitled prompt'}</span>
-                        <Icon name="edit" size={14} className="text-on-surface-muted" />
-                      </button>
-                    )}
+                {chatHeader}
 
-                    <Tooltip content={apiKey ? 'Connected to live Gemini API' : 'Zero-latency local simulator'}>
-                      <span className="hidden items-center gap-1 rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] text-on-surface-variant sm:inline-flex">
-                        <Icon
-                          name={apiKey ? 'bolt' : 'cloud_done'}
-                          size={14}
-                          className={apiKey ? 'text-tertiary' : 'text-on-surface-muted'}
-                        />
-                        <span>{apiKey ? 'Live API' : 'Local demo'}</span>
-                      </span>
-                    </Tooltip>
-                  </div>
-
-                  <div className="flex items-center gap-1">
-                    <Button variant="tonal" size="sm" onClick={() => setCodeDialogOpen(true)}>
-                      <Icon name="code" size={16} />
-                      <span>Get code</span>
-                    </Button>
-
-                    <Tooltip content="Clear conversation">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        disabled={turns.length === 0 || isGenerating}
-                        onClick={() => setTurns([])}
-                        aria-label="Clear conversation"
-                      >
-                        <Icon name="delete_sweep" size={18} />
-                      </Button>
-                    </Tooltip>
-
-                    <Tooltip content={rightPanelOpen ? 'Hide run settings' : 'Show run settings'}>
-                      <Button
-                        variant={rightPanelOpen ? 'surface' : 'ghost'}
-                        size="icon"
-                        onClick={() => setRightPanelOpen((o) => !o)}
-                        aria-label="Toggle run settings"
-                      >
-                        <Icon name="tune" size={18} />
-                      </Button>
-                    </Tooltip>
-                  </div>
-                </header>
-
-                {/* Collapsible System Instructions Bar */}
-                <div className="shrink-0 border-b border-outline-variant bg-surface-container-low px-4 py-2">
-                  <div className="mx-auto max-w-[820px]">
-                    <button
-                      type="button"
-                      onClick={() => setSystemExpanded((e) => !e)}
-                      className="flex w-full cursor-pointer items-center justify-between gap-3 text-left"
-                    >
-                      <div className="flex min-w-0 items-center gap-2">
-                        <Icon name="tune" size={15} className="text-on-surface-variant" />
-                        <span className="shrink-0 text-xs font-medium text-on-surface-variant">
-                          System Instructions
-                        </span>
-                        {!systemExpanded && systemInstruction && (
-                          <span className="truncate text-xs text-on-surface-muted">
-                            — {systemInstruction}
-                          </span>
-                        )}
-                      </div>
-                      <Icon
-                        name="expand_more"
-                        size={17}
-                        className={cn(
-                          'text-on-surface-variant transition-transform duration-150',
-                          systemExpanded && 'rotate-180'
-                        )}
-                      />
-                    </button>
-
-                    {systemExpanded && (
-                      <textarea
-                        value={systemInstruction}
-                        onChange={(e) => setSystemInstruction(e.target.value)}
-                        rows={3}
-                        placeholder="Optional tone and style instructions for the model..."
-                        className="mt-2 w-full resize-none rounded-2xl bg-surface-container-high px-3.5 py-2.5 text-[13px] leading-relaxed text-on-surface placeholder:text-on-surface-muted outline-none focus:ring-2 focus:ring-primary-ink"
-                      />
-                    )}
-                  </div>
-                </div>
+                {systemInstructionsBar}
 
                 {/* Scrollable Conversation Area */}
                 <div className="flex-1 overflow-y-auto px-4 py-5">
@@ -935,67 +1070,7 @@ export default function App() {
                           <Composer.Input placeholder="Start typing a prompt..." />
 
                           <Composer.Footer>
-                            <Composer.Actions>
-                              <DropdownMenu.Root>
-                                <Tooltip content="Attach sample context">
-                                  <DropdownMenu.Trigger asChild>
-                                    <Button variant="ghost" size="icon" aria-label="Attach file">
-                                      <Icon name="add_circle" size={20} />
-                                    </Button>
-                                  </DropdownMenu.Trigger>
-                                </Tooltip>
-                                <DropdownMenu.Portal>
-                                  <DropdownMenu.Content
-                                    side="top"
-                                    align="start"
-                                    sideOffset={8}
-                                    className="z-50 min-w-[220px] rounded-2xl bg-surface-container-high p-1.5 text-on-surface shadow-xl ring-1 ring-outline-variant"
-                                  >
-                                    <div className="px-2.5 py-1 text-[11px] font-medium text-on-surface-muted">
-                                      Attach sample file
-                                    </div>
-                                    {SAMPLE_ATTACHMENTS.map((sample) => (
-                                      <DropdownMenu.Item
-                                        key={sample.id}
-                                        onSelect={() => handleAddAttachment(sample)}
-                                        className="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-[13px] outline-none hover:bg-surface-container-highest focus:bg-surface-container-highest"
-                                      >
-                                        <span className="flex items-center gap-2">
-                                          <Icon
-                                            name={
-                                              sample.type === 'code'
-                                                ? 'code'
-                                                : sample.type === 'json'
-                                                  ? 'data_object'
-                                                  : 'description'
-                                            }
-                                            size={16}
-                                            className="text-primary-ink"
-                                          />
-                                          {sample.name}
-                                        </span>
-                                        <span className="font-mono text-[11px] text-on-surface-muted">
-                                          {sample.tokens}t
-                                        </span>
-                                      </DropdownMenu.Item>
-                                    ))}
-                                  </DropdownMenu.Content>
-                                </DropdownMenu.Portal>
-                              </DropdownMenu.Root>
-
-                              {settings.structuredOutput && (
-                                <Badge variant="tonal">
-                                  <Icon name="data_object" size={13} />
-                                  JSON mode
-                                </Badge>
-                              )}
-                              {settings.googleSearch && (
-                                <Badge variant="surface">
-                                  <Icon name="travel_explore" size={13} />
-                                  Search
-                                </Badge>
-                              )}
-                            </Composer.Actions>
+                            {composerActions}
 
                             <div className="flex items-center gap-2.5">
                               <Composer.ShortcutHint />
@@ -1009,6 +1084,7 @@ export default function App() {
                 </div>
               </div>
             )}
+            </Suspense>
           </AnimatedView>
         </main>
 
@@ -1017,7 +1093,7 @@ export default function App() {
           <RunSettingsPanel
             settings={settings}
             onChange={updateSettings}
-            onReset={() => setSettings(DEFAULT_RUN_SETTINGS)}
+            onReset={resetSettings}
             totalTokens={totalTokens}
           />
         )}
@@ -1029,52 +1105,58 @@ export default function App() {
                 variant="sheet"
                 settings={settings}
                 onChange={updateSettings}
-                onReset={() => setSettings(DEFAULT_RUN_SETTINGS)}
+                onReset={resetSettings}
                 totalTokens={totalTokens}
-                onClose={() => setRightPanelOpen(false)}
+                onClose={closeRightPanel}
               />
             </SheetContent>
           </Sheet>
         )}
 
-        {/* Modals */}
-        <GetCodeDialog
-          open={codeDialogOpen}
-          onOpenChange={setCodeDialogOpen}
-          settings={settings}
-          systemInstruction={systemInstruction}
-          turns={turns}
-        />
+        {/* Modals: each mounts on first open (code-split), then stays for its exit animation. */}
+        {codeDialogOpened && (
+          <Suspense fallback={null}>
+            <GetCodeDialog
+              open={codeDialogOpen}
+              onOpenChange={setCodeDialogOpen}
+              settings={settings}
+              systemInstruction={systemInstruction}
+              turns={turns}
+            />
+          </Suspense>
+        )}
 
-        <SettingsDialog
-          open={settingsOpen}
-          onOpenChange={setSettingsOpen}
-          theme={theme}
-          accent={accent}
-          onSelectTheme={(mode, nextAccent) => {
-            setTheme(mode)
-            setAccent(nextAccent)
-          }}
-          density={density}
-          onDensityChange={setDensity}
-          onOpenApiKeys={() => {
-            setSettingsOpen(false)
-            setApiKeyDialogOpen(true)
-          }}
-        />
+        {settingsOpened && (
+          <Suspense fallback={null}>
+            <SettingsDialog
+              open={settingsOpen}
+              onOpenChange={setSettingsOpen}
+              theme={theme}
+              accent={accent}
+              onSelectTheme={selectTheme}
+              density={density}
+              onDensityChange={setDensity}
+              onOpenApiKeys={openApiKeysFromSettings}
+            />
+          </Suspense>
+        )}
 
-        <ApiKeyDialog
-          open={apiKeyDialogOpen}
-          onOpenChange={setApiKeyDialogOpen}
-          apiKey={apiKey}
-          onSaveKey={handleSaveApiKey}
-        />
+        {apiKeyDialogOpened && (
+          <Suspense fallback={null}>
+            <ApiKeyDialog
+              open={apiKeyDialogOpen}
+              onOpenChange={setApiKeyDialogOpen}
+              apiKey={apiKey}
+              onSaveKey={handleSaveApiKey}
+            />
+          </Suspense>
+        )}
 
-        <CommandPalette
-          open={commandOpen}
-          onOpenChange={setCommandOpen}
-          items={commandItems}
-        />
+        {commandOpened && (
+          <Suspense fallback={null}>
+            <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} items={commandItems} />
+          </Suspense>
+        )}
 
         <ToastViewport toasts={toasts} onDismiss={dismissToast} />
       </div>

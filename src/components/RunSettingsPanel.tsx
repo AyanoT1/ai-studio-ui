@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { createContext, memo, useContext, useState } from 'react'
 import * as Collapsible from '@radix-ui/react-collapsible'
 import { MODELS } from '@/data/presets'
 import { cn } from '@/lib/utils'
@@ -33,21 +33,58 @@ interface RunSettingsPanelProps {
   onClose?: () => void
 }
 
-export function RunSettingsPanel({
+/*
+ * The live token count changes on every keystroke in the composer; nothing
+ * else in the panel does. It reaches only <TokenMeter> through context so the
+ * rest of the panel (selects, sliders, switches) stays memoized.
+ */
+const TokenCountContext = createContext(0)
+
+export function RunSettingsPanel({ totalTokens, ...props }: RunSettingsPanelProps) {
+  return (
+    <TokenCountContext.Provider value={totalTokens}>
+      <RunSettingsBody {...props} />
+    </TokenCountContext.Provider>
+  )
+}
+
+function TokenMeter({ contextWindow }: { contextWindow: number }) {
+  const totalTokens = useContext(TokenCountContext)
+  const tokenPercent = Math.min(100, (totalTokens / contextWindow) * 100)
+  return (
+    <div className="space-y-1.5 rounded-2xl bg-surface-container px-3.5 py-2.5">
+      <div className="flex items-center justify-between text-xs">
+        <span className="text-on-surface-variant">Token count</span>
+        <span className="font-mono text-[12px] tabular-nums text-on-surface">
+          {totalTokens.toLocaleString()}{' '}
+          <span className="text-on-surface-muted">
+            / {contextWindow.toLocaleString()}
+          </span>
+        </span>
+      </div>
+      <div className="h-1 w-full overflow-hidden rounded-full bg-surface-container-highest">
+        <div
+          className="h-full rounded-full bg-control transition-[width] duration-150"
+          style={{ width: `${Math.max(tokenPercent, totalTokens > 0 ? 1.5 : 0)}%` }}
+        />
+      </div>
+    </div>
+  )
+}
+
+const RunSettingsBody = memo(function RunSettingsBody({
   settings,
   onChange,
   onReset,
-  totalTokens,
   variant = 'docked',
   onClose,
-}: RunSettingsPanelProps) {
+}: Omit<RunSettingsPanelProps, 'totalTokens'>) {
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [schemaOpen, setSchemaOpen] = useState(false)
   const [schemaDraft, setSchemaDraft] = useState(settings.jsonSchema)
   const [stopDraft, setStopDraft] = useState('')
 
   const activeModel = MODELS.find((m) => m.id === settings.modelId) ?? MODELS[0]
-  const tokenPercent = Math.min(100, (totalTokens / activeModel.contextWindow) * 100)
 
   const handleSaveSchema = () => {
     onChange({ jsonSchema: schemaDraft, structuredOutput: true })
@@ -122,23 +159,7 @@ export function RunSettingsPanel({
         </div>
 
         {/* Token Count */}
-        <div className="space-y-1.5 rounded-2xl bg-surface-container px-3.5 py-2.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-on-surface-variant">Token count</span>
-            <span className="font-mono text-[12px] tabular-nums text-on-surface">
-              {totalTokens.toLocaleString()}{' '}
-              <span className="text-on-surface-muted">
-                / {activeModel.contextWindow.toLocaleString()}
-              </span>
-            </span>
-          </div>
-          <div className="h-1 w-full overflow-hidden rounded-full bg-surface-container-highest">
-            <div
-              className="h-full rounded-full bg-control transition-[width] duration-150"
-              style={{ width: `${Math.max(tokenPercent, totalTokens > 0 ? 1.5 : 0)}%` }}
-            />
-          </div>
-        </div>
+        <TokenMeter contextWindow={activeModel.contextWindow} />
 
         {/* Temperature */}
         <div className="space-y-2">
@@ -395,4 +416,4 @@ export function RunSettingsPanel({
       </Dialog>
     </aside>
   )
-}
+})
