@@ -53,12 +53,11 @@
   --control: #313739;
   --on-control: #f8f546;
 
-  /* Notify-dot styling: open target ring with a light translucent middle on
-     light surfaces (never a dark slate fill), and a transparent glowing yellow
-     target on dark/hybrid chrome. */
-  --notify-bg: rgba(255, 255, 255, 0.55);
-  --notify-ring: rgba(49, 55, 57, 0.75);
-  --notify-core-ring: rgba(49, 55, 57, 0.45);
+  /* Notify-dot styling: open warm-gold target ring + translucent yellow wash
+     on light surfaces (zero gray), glowing Signal yellow on dark/hybrid. */
+  --notify-bg: rgba(248, 245, 70, 0.2);
+  --notify-ring: #c89212;
+  --notify-core: #dfa50e;
   --notify-glow: none;
 
   --neutral-action: #ffffff;
@@ -226,7 +225,7 @@
 
   --notify-bg: transparent;
   --notify-ring: #f8f546;
-  --notify-core-ring: transparent;
+  --notify-core: #f8f546;
   --notify-glow: drop-shadow(0 0 3px rgba(248, 245, 70, 0.7));
 
   --neutral-action: #d9dcd8;
@@ -293,7 +292,7 @@
 
   --notify-bg: transparent;
   --notify-ring: #f8f546;
-  --notify-core-ring: transparent;
+  --notify-core: #f8f546;
   --notify-glow: drop-shadow(0 0 3px rgba(248, 245, 70, 0.7));
 
   --neutral-action: #d9dcd8;

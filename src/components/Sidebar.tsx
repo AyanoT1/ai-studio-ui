@@ -506,7 +506,7 @@ export function NotifyDot({ className }: { className?: string }) {
         aria-hidden="true"
         className="relative flex h-3 w-3 items-center justify-center rounded-full border-[1.25px] border-(--notify-ring) bg-(--notify-bg) filter-(--notify-glow)"
       >
-        <span className="h-[5px] w-[5px] rounded-full bg-primary ring-[0.75px] ring-(--notify-core-ring)" />
+        <span className="h-[5px] w-[5px] rounded-full bg-(--notify-core)" />
       </span>
     </span>
   )
