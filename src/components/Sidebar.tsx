@@ -486,10 +486,10 @@ export function ThemeSwitch({
 
 /**
  * Target-style marker for something new or updated.
- * Light mode uses a crisp graphite plate with a bright Signal-yellow pinpoint
- * (matching --control / --on-control, with no yellow drop-shadow smear on light
- * surfaces). Dark and Hybrid chrome use an open yellow target ring with a tight
- * yellow glow. The pulse ring sits on its own compositor-animated HTML layer.
+ * Open target ring + small Signal-yellow center dot: the gap between ring and
+ * dot stays light & translucent in Light mode (never a dark slate fill) and
+ * transparent with a tight yellow glow on Dark/Hybrid chrome. The pulse ring
+ * animates on its own compositor-only HTML layer.
  */
 export function NotifyDot({ className }: { className?: string }) {
   return (
@@ -504,9 +504,9 @@ export function NotifyDot({ className }: { className?: string }) {
       />
       <span
         aria-hidden="true"
-        className="relative flex h-3 w-3 items-center justify-center rounded-full border-[1.5px] border-(--notify-ring) bg-(--notify-bg) filter-(--notify-glow)"
+        className="relative flex h-3 w-3 items-center justify-center rounded-full border-[1.25px] border-(--notify-ring) bg-(--notify-bg) filter-(--notify-glow)"
       >
-        <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+        <span className="h-[5px] w-[5px] rounded-full bg-primary ring-[0.75px] ring-(--notify-core-ring)" />
       </span>
     </span>
   )
