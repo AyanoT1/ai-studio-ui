@@ -996,7 +996,8 @@ export default function App() {
         {/* Center Elevated Workspace Sheet */}
         <main
           className={cn(
-            'hybrid-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface ring-1 ring-outline-variant',
+            'hybrid-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface',
+            theme !== 'hybrid' && 'ring-1 ring-outline-variant',
             isPhone ? 'rounded-t-3xl pb-[env(safe-area-inset-bottom)]' : 'my-2 mr-2 rounded-3xl'
           )}
         >

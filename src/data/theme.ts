@@ -38,7 +38,7 @@ export const THEME_OPTIONS: ThemeOption[] = [
     mode: 'hybrid',
     accent: 'signal',
     label: 'Hybrid',
-    preview: { surface: '#e4e7e2', chrome: '#15181a', accent: '#f8f546' },
+    preview: { surface: '#cfd4ce', chrome: '#272c2e', accent: '#f8f546' },
   },
   { mode: 'light', accent: 'signal', label: 'Light', preview: { surface: '#f7f7f5', accent: '#f8f546' } },
 ]

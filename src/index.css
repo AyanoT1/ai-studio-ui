@@ -112,69 +112,165 @@
 }
 
 /*
- * Hybrid mode (Endfield dark-chrome + matte stone content):
- * Main surfaces sit deeper and calmer than pure Light (#f7f7f5) so the
- * workspace feels architectural rather than all-white, while structural chrome
- * (.hybrid-dark: sidebar, top bar, right inspector) inherits the full Dark
- * token palette below.
+ * Hybrid mode (Endfield Graphite + Concrete — calibrated two-tone system):
+ * Dedicated compressed lightness pair (~9.2:1 seam, OKLCH ΔL 0.57 instead of
+ * bolting near-black Dark onto bright Light):
+ *   - Main canvas: matte architectural concrete (#cfd4ce) with a subtle 40px
+ *     drafting grid and solid lemon tonal fills (#f0ee8e, zero green drift).
+ *   - Structural chrome (.hybrid-dark): lifted Endfield graphite (#272c2e)
+ *     with a fine 45° machined micro-hatch and neutral-filled yellow-rimmed
+ *     tonal actions (so yellow never mixes to olive over lifted graphite).
  */
 .hybrid {
-  --surface-dim: #d2d6d0;
-  --surface: #e4e7e2;
-  --surface-container-low: #eceee9;
-  --surface-container: #d8dcd6;
-  --surface-container-high: #ccd1cb;
-  --surface-container-highest: #bec4bd;
+  --surface-dim: #bec4bd;
+  --surface: #cfd4ce;
+  --surface-container-low: #d9ddd8;
+  --surface-container: #c2c8c1;
+  --surface-container-high: #b7bdb6;
+  --surface-container-highest: #aab1aa;
 
-  --on-surface: #171b1c;
-  --on-surface-variant: #343b3d;
-  --on-surface-muted: #58605e;
+  --on-surface: #14181a;
+  --on-surface-variant: #2c3335;
+  --on-surface-muted: #4a5250;
 
-  --outline-variant: #bec4be;
-  --outline: #858f8e;
+  --outline-variant: #adb5ad;
+  --outline: #798381;
 
-  --primary-container: rgba(248, 245, 70, 0.56);
-  --primary-container-hover: rgba(248, 245, 70, 0.78);
-  --primary-container-edge: rgba(39, 44, 46, 0.22);
+  /* Solid lemon tint (R > G) avoids green/khaki drift over cool concrete. */
+  --primary-container: #f0ee8e;
+  --primary-container-hover: #f6f372;
+  --primary-container-edge: rgba(39, 44, 46, 0.24);
+  --on-primary-container: #14181a;
   --primary-ink: #272c2e;
 
-  --secondary-container: #ccd1cb;
-  --on-secondary-container: #171b1c;
+  --secondary-container: #b7bdb6;
+  --on-secondary-container: #14181a;
 
-  --inverse-surface: #1f2325;
+  --inverse-surface: #272c2e;
   --on-inverse-surface: #eceeea;
 
   --control: #272c2e;
   --on-control: #f8f546;
 
-  --neutral-action: #f2f3f0;
-  --neutral-action-hover: #f8f9f7;
-  --on-neutral-action: #171b1c;
+  --neutral-action: #e3e6e1;
+  --neutral-action-hover: #eceee9;
+  --on-neutral-action: #14181a;
 
   --nav-active-bg: #272c2e;
-  --nav-active-fg: #f2f3f0;
+  --nav-active-fg: #eceeea;
   --nav-active-icon: #f8f546;
 
-  --topo-color: rgba(39, 44, 46, 0.14);
-  --topo-color-strong: rgba(39, 44, 46, 0.26);
+  --topo-color: rgba(20, 24, 26, 0.13);
+  --topo-color-strong: rgba(20, 24, 26, 0.24);
 
-  --code-bg: #d9ddd7;
-  --code-header: #ced3cd;
+  --code-bg: #c3c9c2;
+  --code-header: #b7bdb6;
   color-scheme: light;
 }
 .hybrid body,
 .hybrid .app-shell {
-  background-color: #0e1011;
+  background-color: #272c2e;
 }
 .hybrid .app-shell::before {
-  background-color: rgba(160, 170, 169, 0.1);
+  background-color: rgba(216, 222, 220, 0.09);
 }
+/* Tight inset slab: the lightness step is the boundary — no outer ring. */
 .hybrid .hybrid-workspace {
-  box-shadow: 0 0 0 1px rgba(160, 170, 169, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  background-image:
+    linear-gradient(to right, rgba(20, 24, 26, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 24, 26, 0.045) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+@media (min-width: 768px) {
+  .hybrid .hybrid-workspace {
+    margin: 4px 4px 4px 0;
+    border-radius: 10px;
+  }
+}
+.hybrid .hybrid-workspace .view-header {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(20, 24, 26, 0.032) 0 1px,
+    transparent 1px 7px
+  );
+}
+.hybrid .hybrid-workspace section {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 
-.dark,
+/* Lifted Endfield graphite chrome (sidebar, phone top bar, right inspector). */
 .hybrid .hybrid-dark {
+  --surface-dim: #272c2e;
+  --surface: #2d3335;
+  --surface-container-low: #2b3032;
+  --surface-container: #32383b;
+  --surface-container-high: #3b4244;
+  --surface-container-highest: #464e51;
+
+  --on-surface: #eceeea;
+  --on-surface-variant: #b4bcba;
+  --on-surface-muted: #99a09d;
+
+  --outline-variant: rgba(216, 222, 220, 0.14);
+  --outline: rgba(216, 222, 220, 0.34);
+
+  --primary: #f8f546;
+  --primary-hover: #fff96a;
+  --on-primary: #17190f;
+  /* Neutral fill + solid yellow rim: 12% alpha yellow reads olive over #272c2e. */
+  --primary-container: #32383b;
+  --primary-container-hover: #3b4244;
+  --primary-container-edge: #f8f546;
+  --on-primary-container: #f8f546;
+  --primary-ink: #f8f546;
+
+  --secondary-container: #3b4244;
+  --on-secondary-container: #eceeea;
+
+  --inverse-surface: #eceeea;
+  --on-inverse-surface: #1b1f20;
+
+  --control: #f8f546;
+  --on-control: #17190f;
+
+  --notify-glow: drop-shadow(0 0 3px rgba(248, 245, 70, 0.7));
+
+  --neutral-action: #d9dcd8;
+  --neutral-action-hover: #eceeea;
+  --on-neutral-action: #17190f;
+
+  --nav-active-bg: #3b4244;
+  --nav-active-fg: #eceeea;
+  --nav-active-icon: #f8f546;
+
+  --tertiary: #8fdc7f;
+  --tertiary-container: rgba(143, 220, 127, 0.16);
+  --on-tertiary-container: #d4f5cc;
+
+  --warning: #ff9445;
+  --warning-container: rgba(255, 148, 69, 0.16);
+  --on-warning-container: #ffd8bc;
+
+  --danger: #ff8a80;
+  --danger-container: rgba(255, 138, 128, 0.16);
+  --on-danger-container: #ffdad6;
+
+  --topo-color: rgba(216, 222, 220, 0.09);
+  --topo-color-strong: rgba(216, 222, 220, 0.2);
+  --topo-color-inverse: rgba(216, 222, 220, 0.18);
+
+  --scrollbar-thumb: rgba(216, 222, 220, 0.2);
+  --scrollbar-thumb-hover: rgba(216, 222, 220, 0.36);
+  color-scheme: dark;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.022) 0 1px,
+    transparent 1px 8px
+  );
+}
+
+.dark {
   --surface-dim: #0e1011;
   --surface: #15181a;
   --surface-container-low: #1a1d1f;

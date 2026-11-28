@@ -205,7 +205,11 @@ export const Sidebar = memo(function Sidebar({
                     )}
                     {item.notify && !active && <NotifyDot />}
                     {hasSub && (
-                      <Icon name="chevron_right" size={16} className="-mr-1.5 text-on-surface-muted" />
+                      <Icon
+                        name="chevron_right"
+                        size={16}
+                        className={cn('-mr-1.5', active ? 'text-on-nav-active/80' : 'text-on-surface-muted')}
+                      />
                     )}
                   </>
                 )}
