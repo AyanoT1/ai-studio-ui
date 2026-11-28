@@ -8,7 +8,7 @@ export interface RatingProps {
   max?: number
   readOnly?: boolean
   size?: 'sm' | 'md' | 'lg'
-  /** Allow clicking the active pip to clear back to 0. */
+  /** Allow clicking the active star to clear back to 0. */
   clearable?: boolean
   id?: string
   'aria-label'?: string
@@ -18,98 +18,131 @@ export interface RatingProps {
   className?: string
 }
 
-const SIZES = { sm: 18, md: 24, lg: 30 } as const
+/**
+ * 18°-tilted pinwheel-pentagon 5-point star (R=10.75, r=5.5, core pentagon r=2.0,
+ * center 11,12). Each star's right tip sits at 0° and nests directly into the next
+ * star's left valley at 180° (step = R + r + 2.5 units).
+ */
+const STAR_SILHOUETTE =
+  'M13.44 2.66Q14.32 1.78 14.52 3.01L15.35 8.13Q15.45 8.77 16.03 9.06L20.64 11.43Q21.75 12 20.64 12.57L16.03 14.94Q15.45 15.23 15.35 15.87L14.52 20.99Q14.32 22.22 13.44 21.34L9.76 17.69Q9.3 17.23 8.66 17.33L3.54 18.13Q2.3 18.32 2.87 17.2L5.21 12.58Q5.5 12 5.21 11.42L2.87 6.8Q2.3 5.68 3.54 5.87L8.66 6.67Q9.3 6.77 9.76 6.31Z'
+const FACETS_HI =
+  'M14.32 1.78L9.3 6.77L9.03 12.32ZM14.32 1.78L10.08 10.22L15.45 8.77ZM2.3 5.68L5.5 12L10.7 13.98ZM2.3 5.68L9.03 12.32L9.3 6.77Z'
+const FACETS_MID =
+  'M21.75 12L15.45 8.77L10.08 10.22ZM2.3 18.32L9.3 17.23L12.79 12.9ZM2.3 18.32L10.7 13.98L5.5 12Z'
+const FACETS_LO =
+  'M21.75 12L12.41 10.58L15.45 15.23ZM14.32 22.22L15.45 15.23L12.41 10.58ZM14.32 22.22L12.79 12.9L9.3 17.23Z'
+const CORE_PENTAGON = 'M10.08 10.22L12.41 10.58L12.79 12.9L10.7 13.98L9.03 12.32Z'
+const SWEPT_RIDGES =
+  'M14.32 1.78L9.03 12.32M21.75 12L10.08 10.22M14.32 22.22L12.41 10.58M2.3 18.32L12.79 12.9M2.3 5.68L10.7 13.98'
+const HALF_SPLIT_X = 12.03
 
-/** Sharp 4-point faceted star silhouette + inner diamond core. */
-const OUTER_STAR = 'M12 1.8 L15.2 8.8 L22.2 12 L15.2 15.2 L12 22.2 L8.8 15.2 L1.8 12 L8.8 8.8 Z'
-const INNER_CORE = 'M12 7.6 L13.9 12 L12 16.4 L10.1 12 Z'
+const SIZES = {
+  sm: { px: 20, step: 15.63, left: -9.17, padEnd: 2 },
+  md: { px: 26, step: 20.31, left: -11.92, padEnd: 2 },
+  lg: { px: 32, step: 25, left: -14.67, padEnd: 3 },
+} as const
+
+function StarLayer({
+  variant,
+  silClipId,
+  halfClipId,
+  preview = false,
+}: {
+  variant: 'full' | 'empty'
+  silClipId: string
+  halfClipId?: string
+  preview?: boolean
+}) {
+  return (
+    <g
+      className={variant === 'full' ? 'signal-star-full' : 'signal-star-empty'}
+      clipPath={halfClipId ? `url(#${halfClipId})` : undefined}
+      opacity={preview ? 0.72 : undefined}
+    >
+      <g clipPath={`url(#${silClipId})`}>
+        <path d={FACETS_HI} fill="var(--star-hi)" />
+        <path d={FACETS_MID} fill="var(--star-mid)" />
+        <path d={FACETS_LO} fill="var(--star-lo)" />
+        <path d={CORE_PENTAGON} fill="var(--star-core)" />
+        <path
+          d={SWEPT_RIDGES}
+          fill="none"
+          stroke="var(--star-ridge)"
+          strokeWidth="var(--star-rw)"
+          strokeLinecap="round"
+        />
+      </g>
+      <path
+        d={STAR_SILHOUETTE}
+        fill="none"
+        stroke="var(--star-edge)"
+        strokeWidth="var(--star-ew)"
+        strokeLinejoin="round"
+      />
+    </g>
+  )
+}
 
 function SignalStarGlyph({
   fill,
-  size,
+  px,
+  left,
   preview = false,
+  interactive = false,
 }: {
   fill: 'empty' | 'half' | 'full'
-  size: number
+  px: number
+  left: number
   preview?: boolean
+  interactive?: boolean
 }) {
-  const clipId = React.useId()
-  const active = fill !== 'empty'
+  const uid = React.useId()
+  const silId = `${uid}-s`
+  const halfId = `${uid}-h`
 
   return (
     <svg
-      width={size}
-      height={size}
+      width={px}
+      height={px}
       viewBox="0 0 24 24"
       fill="none"
       aria-hidden="true"
+      style={{ left: `calc(50% + ${left}px)` }}
       className={cn(
-        'block shrink-0 transition-transform duration-150 ease-[cubic-bezier(0.2,0,0,1)]',
-        active ? 'rotate-0' : '-rotate-12'
+        'pointer-events-none absolute top-1/2 block -translate-y-1/2 overflow-visible',
+        interactive &&
+          'transition-transform duration-150 ease-[cubic-bezier(0.2,0,0,1)] group-hover/star:scale-110 group-active/star:scale-95',
       )}
     >
-      {fill === 'half' && (
-        <defs>
-          <clipPath id={clipId}>
-            <rect x="0" y="0" width="12" height="24" />
-          </clipPath>
-        </defs>
-      )}
-
-      {/* Tilted futuristic faceted frame */}
-      <g transform="rotate(-8 12 12)">
-        {/* Base translucent glass body */}
-        <path
-          d={OUTER_STAR}
-          fill={fill === 'full' ? 'var(--primary-container)' : 'var(--surface-container-highest)'}
-          fillOpacity={fill === 'full' ? (preview ? 0.9 : 1) : 0.45}
-          stroke={fill === 'full' ? 'var(--primary-ink)' : 'var(--outline-variant)'}
-          strokeWidth={fill === 'full' ? 1.4 : 1.2}
-          strokeLinejoin="miter"
-          strokeMiterlimit={4}
-        />
-
-        {/* Half-filled clipped translucent body + crisp edge */}
+      <defs>
+        <clipPath id={silId}>
+          <path d={STAR_SILHOUETTE} />
+        </clipPath>
         {fill === 'half' && (
-          <g clipPath={`url(#${clipId})`}>
-            <path
-              d={OUTER_STAR}
-              fill="var(--primary-container)"
-              stroke="var(--primary-ink)"
-              strokeWidth={1.4}
-              strokeLinejoin="miter"
-              strokeMiterlimit={4}
-            />
-          </g>
+          <clipPath id={halfId}>
+            <rect x="0" y="0" width={HALF_SPLIT_X} height="24" />
+          </clipPath>
         )}
+      </defs>
 
-        {/* Faceted internal cross-ridge hairlines for beveled HUD depth */}
-        <path
-          d="M12 2.6 L12 21.4 M2.6 12 L21.4 12"
-          stroke={active ? 'var(--primary-ink)' : 'var(--outline-variant)'}
-          strokeWidth={0.65}
-          strokeOpacity={active ? 0.35 : 0.28}
+      {fill !== 'full' && <StarLayer variant="empty" silClipId={silId} />}
+      {fill !== 'empty' && (
+        <StarLayer
+          variant="full"
+          silClipId={silId}
+          halfClipId={fill === 'half' ? halfId : undefined}
+          preview={preview}
         />
-
-        {/* Luminous faceted diamond core when active */}
-        {active && (
-          <path
-            d={INNER_CORE}
-            clipPath={fill === 'half' ? `url(#${clipId})` : undefined}
-            fill="var(--primary-ink)"
-            fillOpacity={preview ? 0.65 : 0.92}
-          />
-        )}
-      </g>
+      )}
     </svg>
   )
 }
 
 /**
- * Keyboard-accessible Signal faceted star rating (`radiogroup` with
- * ArrowLeft/Right + hover preview). Uses tilted, sharp-edged translucent
- * geometric stars matching the Signal HUD language; supports fractional
- * values (e.g. `4.5`) in `readOnly` mode.
+ * Keyboard-accessible Signal star rating (`radiogroup` with ArrowLeft/Right +
+ * hover preview). Off-center pinwheel-pentagon 5-point stars tilted 18° so each
+ * tip nests into the next star's valley: smoked graphite + solid core on light,
+ * translucent Signal yellow + solid core on dark.
  */
 export function Rating({
   value,
@@ -124,7 +157,7 @@ export function Rating({
   const { id, ...aria } = useFieldControl(fieldProps)
   const [hovered, setHovered] = React.useState<number | null>(null)
   const shown = hovered ?? value
-  const px = SIZES[size]
+  const { px, step, left, padEnd } = SIZES[size]
 
   if (readOnly) {
     return (
@@ -132,12 +165,21 @@ export function Rating({
         id={id}
         role="img"
         aria-label={aria['aria-label'] ?? `Rated ${value} out of ${max}`}
-        className={cn('inline-flex items-center gap-1', className)}
+        style={{ paddingInlineEnd: padEnd }}
+        className={cn('inline-flex items-center', className)}
       >
         {Array.from({ length: max }, (_, i) => {
           const star = i + 1
           const fill = value >= star ? 'full' : value >= star - 0.5 ? 'half' : 'empty'
-          return <SignalStarGlyph key={star} fill={fill} size={px} />
+          return (
+            <span
+              key={star}
+              style={{ width: step, height: px }}
+              className="relative inline-block shrink-0"
+            >
+              <SignalStarGlyph fill={fill} px={px} left={left} />
+            </span>
+          )
         })}
       </div>
     )
@@ -157,7 +199,8 @@ export function Rating({
       aria-invalid={aria['aria-invalid']}
       aria-required={aria['aria-required']}
       onMouseLeave={() => setHovered(null)}
-      className={cn('inline-flex items-center gap-1', className)}
+      style={{ paddingInlineEnd: padEnd }}
+      className={cn('inline-flex items-center', className)}
     >
       {Array.from({ length: max }, (_, i) => {
         const star = i + 1
@@ -183,9 +226,16 @@ export function Rating({
                 onValueChange?.(Math.max(clearable ? 0 : 1, (value || 1) - 1))
               }
             }}
-            className="inline-flex cursor-pointer items-center justify-center rounded-lg p-0.5 transition-transform duration-150 ease-[cubic-bezier(0.2,0,0,1)] hover:scale-110 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink"
+            style={{ width: step, height: px + 6 }}
+            className="group/star relative inline-block shrink-0 cursor-pointer rounded-md focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink hover:z-10"
           >
-            <SignalStarGlyph fill={active ? 'full' : 'empty'} size={px} preview={isPreview} />
+            <SignalStarGlyph
+              fill={active ? 'full' : 'empty'}
+              px={px}
+              left={left}
+              preview={isPreview}
+              interactive
+            />
           </button>
         )
       })}
