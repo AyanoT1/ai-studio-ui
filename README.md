@@ -61,6 +61,11 @@ Built on the same proven packages shadcn/ui uses, styled with Signal tokens:
 | `field.tsx` | — | Label, required mark, helper text, error with icon; wires id/aria to any Signal control |
 | `form.tsx` | react-hook-form 7 + zod 4 (`@hookform/resolvers`) | `FormField` = Controller + Field: label, description, required mark and schema errors wired automatically; invalid submit focuses the first invalid control (pickers forward refs) |
 | `confirm-dialog.tsx` | Radix AlertDialog | Default and destructive confirms, Cancel focused first, async busy state |
+| `drawer.tsx` | Radix Dialog | Mobile-first bottom drawer with grab handle, pointer swipe-down dismissal, and safe-area-inset padding |
+| `stepper.tsx` | React Context | Compound `Stepper` (`Root`, `List`, `Step`, `Content`, `Actions`) + chronological `Timeline` (`Root`, `Item`) |
+| `tree-view.tsx` | WAI-ARIA Tree | Keyboard-navigable hierarchy (`ArrowUp/Down/Left/Right`, `Home/End`), custom icons & metadata |
+| `number-input.tsx` · `otp-input.tsx` · `locale.tsx` | `Intl` + Field | Locale-formatted numeric stepper (`Shift+Arrow ×10`), 6-digit OTP / masked PIN with full paste support, and shared `LocaleProvider` (currency, dates, RTL) |
+| `color-picker.tsx` · `rating.tsx` · `copy-button.tsx` | Radix Popover + Field | 2D HSV/Hex color picker with Signal swatches, keyboard star rating, and one-click clipboard copy controls |
 | `empty-state.tsx` · `pagination.tsx` | — | HUD-framed empty screens; fixed-width page window with rows-per-page |
 
 **Chart color rules** (validated with a colorblind-safety checker, not eyeballed): one series uses the control color; 2–5 series use `--chart-1…5` in Endfield's rarity order gold › blue › green › purple › coral, with neutral gray for "Other" (each hue near full saturation so charts match the rest of Signal's energy; worst adjacent colorblind ΔE ≥ 26.6 in both modes; dark steps sit deliberately above the usual lightness band so gold reads as gold, not ochre). Gold is a warm data gold, not Signal yellow, so a series never looks "selected". Gold, green and coral are indistinguishable for red-green colorblind readers, so blue and purple always sit between them, and donuts show at most four slices plus "Other". The yellow/cyan/magenta stripe is a brand mark and is never used for data. No dual axes; legends for ≥ 2 series; every chart offers a table view.

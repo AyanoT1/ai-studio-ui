@@ -84,6 +84,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control'
 import type { ToastItem } from '@/components/ui/toast'
 import { CATALOG_SUBNAV, UI_COMPONENT_COUNT, type CatalogCategory } from '@/data/navigation'
 import { TIER1_ITEMS } from '@/components/catalog/tier1-items'
+import { EVERYDAY_ITEMS } from '@/components/catalog/everyday-items'
 import { ChipGroup, type ChipItem } from '@/components/ui/chip'
 
 type Category = CatalogCategory
@@ -1330,7 +1331,7 @@ export function ComponentCatalogView({
     ]
   )
 
-  const allItems = useMemo(() => [...items, ...TIER1_ITEMS], [items])
+  const allItems = useMemo(() => [...items, ...TIER1_ITEMS, ...EVERYDAY_ITEMS], [items])
   const filteredItems = allItems.filter((item) => {
     const matchesCat = category === 'All' || item.category === category
     const q = search.trim().toLowerCase()
