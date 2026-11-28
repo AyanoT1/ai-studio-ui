@@ -53,8 +53,6 @@
   --control: #313739;
   --on-control: #f8f546;
 
-  --notify: #e8641b;
-
   --neutral-action: #ffffff;
   --neutral-action-hover: #f1f2ef;
   --on-neutral-action: #1b1f20;
@@ -122,8 +120,6 @@
 
   --control: #f8f546;
   --on-control: #17190f;
-
-  --notify: #ff8a3d;
 
   --neutral-action: #d9dcd8;
   --neutral-action-hover: #eceeea;
@@ -206,7 +202,6 @@
   --color-on-inverse-surface: var(--on-inverse-surface);
   --color-control: var(--control);
   --color-on-control: var(--on-control);
-  --color-notify: var(--notify);
   --color-neutral-action: var(--neutral-action);
   --color-neutral-action-hover: var(--neutral-action-hover);
   --color-on-neutral-action: var(--on-neutral-action);
@@ -614,6 +609,31 @@ body,
     var(--signal-cyan) 33.34% 66.67%,
     var(--signal-magenta) 66.67% 100%
   );
+}
+
+/*
+ * Notify dot — a few calm pulses when it appears, then it rests.
+ * The ring is a stroke (never a translucent yellow fill) so it stays yellow.
+ */
+@keyframes notify-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+.notify-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 1.5px solid var(--primary-ink);
+  animation: notify-pulse 1.8s cubic-bezier(0.2, 0, 0, 1) 3;
+  pointer-events: none;
 }
 
 /* HUD decor (components/ui/hud-decor.tsx) — slow, ambient orbit rotation. */

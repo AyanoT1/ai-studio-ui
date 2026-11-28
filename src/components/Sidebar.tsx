@@ -40,7 +40,7 @@ const NAV_ITEMS: Array<{
   label: string
   icon: string
   badge?: string
-  /** Unread/updated marker — orange notification diamond. */
+  /** Unread/updated marker — yellow notify dot. */
   notify?: boolean
 }> = [
   { id: 'catalog', label: 'UI Catalog', icon: 'widgets', badge: '28' },
@@ -193,7 +193,7 @@ export function Sidebar({
                         {item.badge}
                       </span>
                     )}
-                    {item.notify && !active && <NotifyDiamond />}
+                    {item.notify && !active && <NotifyDot />}
                     {hasSub && (
                       <Icon name="chevron_right" size={16} className="-mr-1.5 text-on-surface-muted" />
                     )}
@@ -385,13 +385,19 @@ function ThemeSwitch({
   )
 }
 
-/** Orange diamond marking something new or needing attention. */
-export function NotifyDiamond({ className }: { className?: string }) {
+/**
+ * Yellow dot marking something new or updated. Pulses a few times on
+ * appear, then rests. Graphite edge on light so yellow survives light gray.
+ */
+export function NotifyDot({ className }: { className?: string }) {
   return (
     <span
       aria-label="Updated"
       role="img"
-      className={cn('inline-block h-2 w-2 rotate-45 bg-notify ring-2 ring-notify/25', className)}
+      className={cn(
+        'notify-pulse relative inline-block h-2 w-2 rounded-full bg-primary inset-ring inset-ring-primary-ink',
+        className
+      )}
     />
   )
 }

@@ -99,7 +99,6 @@ const TOKEN_SWATCHES = [
   { token: '--signal-cyan', label: 'Stripe', bg: 'signal-stripe' },
   { token: '--tertiary', label: 'Success', bg: 'bg-tertiary' },
   { token: '--warning', label: 'Warning', bg: 'bg-warning' },
-  { token: '--notify', label: 'Notify', bg: 'bg-notify' },
   { token: '--danger', label: 'Danger', bg: 'bg-danger' },
 ]
 
@@ -1319,7 +1318,7 @@ export function ComponentCatalogView({
                 </span>
                 <span className="text-on-surface-muted">Click any swatch to copy CSS variable</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-12">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-11">
                 {TOKEN_SWATCHES.map((swatch) => (
                   <button
                     key={swatch.token}
