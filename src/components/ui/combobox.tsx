@@ -4,6 +4,7 @@ import { Command } from 'cmdk'
 import { cn } from '@/lib/utils'
 import { Icon } from './icon'
 import { useFieldControl } from './field'
+import { usePresence } from './chip'
 
 export interface ComboboxOption {
   value: string
@@ -88,6 +89,8 @@ export const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(funct
 
   const maxChips = props.multiple ? (props.maxChips ?? 2) : 0
   const single = !props.multiple && props.value ? byValue.get(props.value) : undefined
+  const shownChips = React.useMemo(() => selected.slice(0, maxChips), [selected.join('|'), maxChips]) // eslint-disable-line react-hooks/exhaustive-deps
+  const chipEntries = usePresence(shownChips, (v) => v)
 
   return (
     <PopoverPrimitive.Root
@@ -115,7 +118,7 @@ export const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(funct
             className
           )}
         >
-          <span className="flex min-w-0 flex-1 flex-nowrap items-center gap-1 overflow-hidden">
+          <span className="flex min-w-0 flex-1 flex-nowrap items-center overflow-hidden">
             {selected.length === 0 && <span className="truncate text-on-surface-muted">{placeholder}</span>}
             {single && (
               <span className="flex min-w-0 items-center gap-2">
@@ -124,12 +127,13 @@ export const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(funct
               </span>
             )}
             {props.multiple &&
-              selected.slice(0, maxChips).map((v, i, shown) => (
+              chipEntries.map(({ key: v, state }, i, shown) => (
                 <span
                   key={v}
+                  data-state={state}
                   // Only the last visible chip may truncate, so short labels stay readable.
                   className={cn(
-                    'inline-flex max-w-[11rem] items-center gap-1 rounded-full bg-surface-container-highest py-0.5 pl-2.5 pr-1 text-[12px] font-medium',
+                    'chip inline-flex max-w-[11rem] items-center gap-1 rounded-full bg-surface-container-highest py-0.5 pl-2.5 pr-1 text-[12px] font-medium',
                     i === shown.length - 1 ? 'min-w-0 shrink' : 'shrink-0'
                   )}
                 >

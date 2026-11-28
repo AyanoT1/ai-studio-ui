@@ -21,6 +21,7 @@ import { Icon } from '@/components/ui/icon'
 import { Badge } from '@/components/ui/badge'
 import { BrandMark, ProfileAvatar, Sidebar, type SidebarSubMenu } from '@/components/Sidebar'
 import { SettingsDialog } from '@/components/SettingsDialog'
+import { ChipGroup } from '@/components/ui/chip'
 import { PROFILE } from '@/data/profile'
 import { Sheet, SheetContent, SheetHiddenTitle } from '@/components/ui/sheet'
 import { MEDIA, useMediaQuery } from '@/lib/use-media-query'
@@ -880,35 +881,18 @@ export default function App() {
                   <div className="mx-auto max-w-[820px]">
                     <div className="rounded-3xl bg-surface-container-high px-3.5 py-2.5 ring-1 ring-outline-variant transition-[box-shadow] duration-100 focus-within:ring-outline">
                       {/* Attached context pills */}
-                      {attachments.length > 0 && (
-                        <div className="mb-2 flex flex-wrap gap-1.5 px-1">
-                          {attachments.map((att) => (
-                            <Badge key={att.id} variant="tonal" className="py-1 pl-2.5 pr-1.5">
-                              <Icon
-                                name={
-                                  att.type === 'code'
-                                    ? 'code'
-                                    : att.type === 'json'
-                                      ? 'data_object'
-                                      : 'description'
-                                }
-                                size={14}
-                              />
-                              <span>{att.name}</span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setAttachments((prev) => prev.filter((a) => a.id !== att.id))
-                                }
-                                className="ml-0.5 inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full hover:bg-on-primary-container/15"
-                                aria-label={`Remove ${att.name}`}
-                              >
-                                ×
-                              </button>
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
+                      <ChipGroup
+                        label="Attachments"
+                        max={4}
+                        className="mb-2 px-1"
+                        items={attachments.map((att) => ({
+                          id: att.id,
+                          label: att.name,
+                          variant: 'tonal',
+                          icon: att.type === 'code' ? 'code' : att.type === 'json' ? 'data_object' : 'description',
+                        }))}
+                        onRemove={(id) => setAttachments((prev) => prev.filter((a) => a.id !== id))}
+                      />
 
                       <textarea
                         ref={textareaRef}
