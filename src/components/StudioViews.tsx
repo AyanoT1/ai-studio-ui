@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
+import { HudDecor } from '@/components/ui/hud-decor'
 import { Icon } from '@/components/ui/icon'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -11,6 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { SavedPrompt } from '@/types/studio'
+import { LIBRARY_SUBNAV, type LibraryCategory } from '@/data/navigation'
 
 /* -------------------------------------------------------------------------- */
 /* Stream Realtime View                                                       */
@@ -42,8 +44,10 @@ export function StreamRealtimeView() {
   }, [live])
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
+    <div className="relative isolate flex h-full flex-col overflow-hidden">
+      <HudDecor className="absolute -bottom-24 -right-20 -z-1 w-[520px] text-on-surface-muted/35" />
+      <HudDecor className="absolute -left-28 top-16 -z-1 w-[360px] rotate-180 text-on-surface-muted/25" />
+      <header className="view-header flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
         <div className="flex items-center gap-2.5">
           <span className="text-[15px] font-medium text-on-surface">Stream Realtime</span>
           <Badge variant={live ? 'success' : 'surface'}>
@@ -66,7 +70,7 @@ export function StreamRealtimeView() {
               className={cn(
                 'h-7 cursor-pointer rounded-full px-3 text-xs font-medium transition-colors duration-100',
                 voice === v
-                  ? 'bg-primary-container text-on-primary-container'
+                  ? 'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container'
                   : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
               )}
             >
@@ -76,9 +80,9 @@ export function StreamRealtimeView() {
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-7 p-6">
+      <div className="stagger flex flex-1 flex-col items-center justify-center gap-7 p-6">
         {/* Waveform Surface */}
-        <div className="flex h-52 w-full max-w-xl flex-col items-center justify-center gap-4 rounded-[28px] bg-surface-container p-6">
+        <div className="topo flex h-52 w-full max-w-xl flex-col items-center justify-center gap-4 rounded-3xl bg-surface-container p-6 [--topo-size:640px]">
           <div className="flex h-24 items-center gap-1.5">
             {bars.map((height, i) => (
               <span
@@ -102,7 +106,7 @@ export function StreamRealtimeView() {
         <div className="flex flex-wrap items-center justify-center gap-2.5">
           {(
             [
-              { id: 'mic', icon: 'mic', label: 'Talk to Gemini' },
+              { id: 'mic', icon: 'mic', label: 'Talk to model' },
               { id: 'webcam', icon: 'videocam', label: 'Show webcam' },
               { id: 'screen', icon: 'present_to_all', label: 'Share screen' },
             ] as const
@@ -114,7 +118,7 @@ export function StreamRealtimeView() {
               className={cn(
                 'inline-flex h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-[13.5px] font-medium transition-colors duration-100',
                 mode === item.id
-                  ? 'bg-primary-container text-on-primary-container'
+                  ? 'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container'
                   : 'bg-surface-container-high text-on-surface hover:bg-surface-container-highest'
               )}
             >
@@ -149,37 +153,37 @@ const STARTER_PREVIEW_HTML = `<!doctype html>
   * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
   body {
     margin: 0; min-height: 100vh; display: grid; place-items: center;
-    background: #131314; color: #e3e3e3; padding: 24px;
+    background: #0e0e0d; color: #ecebe4; padding: 24px;
   }
   .card {
-    width: min(420px, 100%); background: #1e1f20; border-radius: 24px;
+    width: min(420px, 100%); background: #1d1d1a; border-radius: 16px;
     padding: 24px; display: flex; flex-direction: column; gap: 16px;
   }
   .pill {
     display: inline-flex; width: fit-content; align-items: center; gap: 6px;
-    background: rgba(168, 199, 250, 0.14); color: #d3e3fd;
+    background: rgba(246, 215, 12, 0.14); color: #fbeb9a;
     padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 500;
   }
   h2 { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -0.01em; }
-  p { margin: 0; font-size: 13.5px; color: #a8abb0; line-height: 1.55; }
+  p { margin: 0; font-size: 13.5px; color: #b0aea3; line-height: 1.55; }
   .row { display: flex; gap: 8px; }
   button {
     border: 0; border-radius: 999px; padding: 9px 18px; font-size: 13px;
     font-weight: 500; cursor: pointer; transition: opacity 100ms;
   }
-  .primary { background: #a8c7fa; color: #062e6f; }
-  .tonal { background: #282a2c; color: #e3e3e3; }
+  .primary { background: #f6d70c; color: #1c1800; }
+  .tonal { background: #272724; color: #ecebe4; }
   button:hover { opacity: 0.9; }
 </style>
 </head>
 <body>
   <div class="card">
-    <span class="pill">✦ Material 3 Tonal Card</span>
+    <span class="pill">◆ Tonal Card</span>
     <h2>Zero box borders. Pure tonal depth.</h2>
-    <p>Edit the HTML/CSS on the left to see instant client-side preview rendering—just like AI Studio's Build workbench.</p>
+    <p>Edit the HTML/CSS on the left to see instant client-side preview rendering in a sandboxed iframe.</p>
     <div class="row">
       <button class="primary" onclick="this.textContent='Clicked ✓'">Run action</button>
-      <button class="tonal" onclick="document.body.style.background='#0f1115'">Dim canvas</button>
+      <button class="tonal" onclick="document.body.style.background='#080807'">Dim canvas</button>
     </div>
   </div>
 </body>
@@ -190,7 +194,7 @@ export function BuildView() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
+      <header className="view-header flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
         <div className="flex items-center gap-2.5">
           <span className="text-[15px] font-medium text-on-surface">Build</span>
           <Badge variant="tonal">Live preview</Badge>
@@ -201,7 +205,7 @@ export function BuildView() {
         </Button>
       </header>
 
-      <div className="grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-2">
+      <div className="stagger grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-2">
         <div className="flex min-h-0 flex-col border-b border-outline-variant lg:border-b-0 lg:border-r">
           <div className="flex items-center justify-between bg-surface-container/60 px-4 py-2 text-xs text-on-surface-variant">
             <span className="font-mono">index.html</span>
@@ -236,17 +240,27 @@ export function BuildView() {
 /* My Library View                                                            */
 /* -------------------------------------------------------------------------- */
 
+const CATEGORY_UNDERLINE: Record<SavedPrompt['category'], string> = {
+  Chat: 'bg-signal-yellow',
+  Code: 'bg-signal-cyan',
+  Structured: 'bg-signal-magenta',
+  Reasoning: 'bg-tertiary',
+}
+
 export function LibraryView({
   prompts,
   onSelectPrompt,
+  category,
+  onCategoryChange: setCategory,
 }: {
   prompts: SavedPrompt[]
   onSelectPrompt: (prompt: SavedPrompt) => void
+  category: LibraryCategory
+  onCategoryChange: (category: LibraryCategory) => void
 }) {
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState<string>('All')
 
-  const categories = ['All', 'Chat', 'Code', 'Structured', 'Reasoning']
+  const categories = LIBRARY_SUBNAV.map((c) => c.id)
   const filtered = prompts.filter((p) => {
     const matchesCat = category === 'All' || p.category === category
     const matchesQ =
@@ -258,14 +272,15 @@ export function LibraryView({
 
   return (
     <div className="flex h-full flex-col">
-      <header className="flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
+      <header className="view-header flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
         <span className="text-[15px] font-medium text-on-surface">My Library</span>
         <span className="text-xs text-on-surface-variant">
           {filtered.length} saved prompt{filtered.length === 1 ? '' : 's'}
         </span>
       </header>
 
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="relative isolate flex-1 overflow-y-auto p-6">
+        <HudDecor className="absolute bottom-6 right-6 -z-1 hidden w-[380px] text-on-surface-muted/40 md:block" />
         <div className="mx-auto max-w-4xl space-y-5">
           {/* Search + Category Pills */}
           <div className="flex flex-wrap items-center gap-3">
@@ -289,7 +304,7 @@ export function LibraryView({
                   className={cn(
                     'h-8 cursor-pointer rounded-full px-3.5 text-xs font-medium transition-colors duration-100',
                     category === cat
-                      ? 'bg-primary-container text-on-primary-container'
+                      ? 'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container'
                       : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'
                   )}
                 >
@@ -300,16 +315,24 @@ export function LibraryView({
           </div>
 
           {/* Prompt Grid */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2">
             {filtered.map((prompt) => (
               <button
                 key={prompt.id}
                 type="button"
                 onClick={() => onSelectPrompt(prompt)}
-                className="group flex cursor-pointer flex-col gap-2.5 rounded-2xl bg-surface-container p-4 text-left transition-colors duration-100 hover:bg-surface-container-high"
+                className="group topo-fade relative flex cursor-pointer flex-col gap-2.5 overflow-hidden rounded-2xl bg-surface-container p-4 pb-5 text-left transition-colors duration-100 [--topo-size:520px] hover:bg-surface-container-high"
               >
+                {/* Category "rarity" underline, as on item-file cards */}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'absolute inset-x-0 bottom-0 h-[3px] transition-[height] duration-150 group-hover:h-[5px]',
+                    CATEGORY_UNDERLINE[prompt.category]
+                  )}
+                />
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-[14.5px] font-medium text-on-surface group-hover:text-primary">
+                  <span className="text-[14.5px] font-medium text-on-surface group-hover:text-primary-ink">
                     {prompt.title}
                   </span>
                   <Badge variant="tonal">{prompt.category}</Badge>
@@ -318,7 +341,9 @@ export function LibraryView({
                   {prompt.description}
                 </p>
                 <div className="mt-auto flex items-center justify-between pt-1 text-[11.5px] text-on-surface-muted">
-                  <span>{prompt.turns.length} turns</span>
+                  <span>
+                    {prompt.turns.length} turn{prompt.turns.length === 1 ? '' : 's'}
+                  </span>
                   <span>{prompt.updatedAt}</span>
                 </div>
               </button>
@@ -368,7 +393,7 @@ export function ApiKeyDialog({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="AIzaSy..."
-            className="h-11 w-full rounded-2xl bg-surface-container-high px-4 font-mono text-xs text-on-surface placeholder:text-on-surface-muted outline-none focus:ring-2 focus:ring-primary/50"
+            className="h-11 w-full rounded-2xl bg-surface-container-high px-4 font-mono text-xs text-on-surface placeholder:text-on-surface-muted outline-none focus:ring-2 focus:ring-primary-ink"
           />
           <p className="text-xs text-on-surface-muted">
             Stored strictly in your browser&apos;s <code className="font-mono">localStorage</code>{' '}
@@ -392,7 +417,7 @@ export function ApiKeyDialog({
             <span />
           )}
           <div className="flex gap-2">
-            <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            <Button variant="neutral" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button

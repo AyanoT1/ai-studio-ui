@@ -1,96 +1,183 @@
 @import "tailwindcss";
 
 /*
- * Google AI Studio — Material 3 Tonal Token System
- * No harsh black/white boxes; surfaces step gently by tonal elevation.
+ * Signal Token System — derived from the Endfield palette:
+ *   #F8F546 signal yellow · #313739 graphite · #657136 olive
+ *   #A0AAA9 cool gray     · #7E807C mid gray
+ *
+ * Yellow is the primary in BOTH modes: confirm/primary actions are solid
+ * yellow with graphite text; cancel/secondary actions are neutral.
+ * Solid #F8F546 for primary actions. Tonal fills stay translucent:
+ * 62% on light. On dark, ANY mid-alpha yellow over graphite is olive
+ * (darkened yellow = olive), so the fill stays faint (12%) and reads as
+ * neutral, while a 1px solid yellow edge + bright yellow text carry the
+ * color. Never put translucent yellow on the graphite nav plate — use solid.
+ * Disabled states go grayscale.
+ * For text, icons, focus rings and borders use `primary-ink`
+ * (graphite on light surfaces, yellow on dark).
+ *
+ * The cobalt (white + blue) accent is archived in styles/archive/cobalt.css.
  */
 :root {
-  --surface-dim: #f0f4f9;
-  --surface: #ffffff;
-  --surface-container-low: #f8fafd;
-  --surface-container: #f0f4f9;
-  --surface-container-high: #e9eef6;
-  --surface-container-highest: #dde3ea;
+  --surface-dim: #e2e4e1;
+  --surface: #f7f7f5;
+  --surface-container-low: #f1f2ef;
+  --surface-container: #eaebe8;
+  --surface-container-high: #e0e2de;
+  --surface-container-highest: #d3d6d2;
 
-  --on-surface: #1f1f1f;
-  --on-surface-variant: #444746;
-  --on-surface-muted: #747775;
+  --on-surface: #1b1f20;
+  --on-surface-variant: #3d4446;
+  --on-surface-muted: #6b6e69;
 
-  --outline-variant: #dde3ea;
-  --outline: #747775;
+  --outline-variant: #d4d7d3;
+  --outline: #a0aaa9;
 
-  --primary: #0b57d0;
-  --primary-hover: #0842a0;
-  --on-primary: #ffffff;
-  --primary-container: #d3e3fd;
-  --on-primary-container: #041e49;
+  --primary: #f8f546;
+  --primary-hover: #fff96a;
+  --on-primary: #17190f;
+  --primary-container: rgba(248, 245, 70, 0.62);
+  --primary-container-hover: rgba(248, 245, 70, 0.8);
+  --primary-container-edge: transparent;
+  --on-primary-container: #17190f;
+  --primary-ink: #313739;
 
-  --secondary-container: #e3e3e3;
-  --on-secondary-container: #1f1f1f;
+  --secondary-container: #e0e2de;
+  --on-secondary-container: #1b1f20;
 
-  --tertiary: #146c2e;
-  --tertiary-container: #c4eed0;
-  --on-tertiary-container: #072711;
+  --inverse-surface: #313739;
+  --on-inverse-surface: #f4f5f2;
 
-  --warning: #b06000;
-  --warning-container: #feefc3;
-  --on-warning-container: #412300;
+  /* "On" state of controls & meters: graphite + yellow mark on light
+     (yellow-on-white fails 3:1 non-text contrast), yellow + graphite on dark. */
+  --control: #313739;
+  --on-control: #f8f546;
 
-  --danger: #b3261e;
-  --danger-container: #f9dedc;
-  --on-danger-container: #410e0b;
+  --notify: #e8641b;
 
-  --code-bg: #f6f8fa;
-  --code-header: #ebeff4;
-  --scrollbar-thumb: rgba(0, 0, 0, 0.18);
-  --scrollbar-thumb-hover: rgba(0, 0, 0, 0.32);
+  --neutral-action: #ffffff;
+  --neutral-action-hover: #f1f2ef;
+  --on-neutral-action: #1b1f20;
+
+  --nav-active-bg: #313739;
+  --nav-active-fg: #f4f5f2;
+  --nav-active-icon: #f8f546;
+
+  --tertiary: #2f7a3a;
+  --tertiary-container: #d6f0d1;
+  --on-tertiary-container: #0d3313;
+
+  --warning: #c4540c;
+  --warning-container: #fde2cc;
+  --on-warning-container: #4a1d02;
+
+  --danger: #c3272b;
+  --danger-container: #fbdcdc;
+  --on-danger-container: #4b0b0d;
+
+  --signal-yellow: #f8f546;
+  --signal-cyan: #1fc6d0;
+  --signal-magenta: #d633c6;
+
+  --topo-color: rgba(49, 55, 57, 0.13);
+  --topo-color-strong: rgba(49, 55, 57, 0.24);
+  --topo-color-inverse: rgba(244, 245, 242, 0.14);
+
+  --code-bg: #f1f2ef;
+  --code-header: #e6e8e4;
+  --scrollbar-thumb: rgba(49, 55, 57, 0.22);
+  --scrollbar-thumb-hover: rgba(49, 55, 57, 0.38);
+  color-scheme: light;
 }
 
 .dark {
-  --surface-dim: #131314;
-  --surface: #18191b;
-  --surface-container-low: #1b1c1f;
-  --surface-container: #1e1f20;
-  --surface-container-high: #282a2c;
-  --surface-container-highest: #333538;
+  --surface-dim: #0e1011;
+  --surface: #15181a;
+  --surface-container-low: #1a1d1f;
+  --surface-container: #1f2325;
+  --surface-container-high: #292e30;
+  --surface-container-highest: #343a3c;
 
-  --on-surface: #e3e3e3;
-  --on-surface-variant: #a8abb0;
-  --on-surface-muted: #7b7f86;
+  --on-surface: #eceeea;
+  --on-surface-variant: #a0aaa9;
+  --on-surface-muted: #7e807c;
 
-  --outline-variant: rgba(255, 255, 255, 0.09);
-  --outline: rgba(255, 255, 255, 0.22);
+  --outline-variant: rgba(160, 170, 169, 0.12);
+  --outline: rgba(160, 170, 169, 0.32);
 
-  --primary: #a8c7fa;
-  --primary-hover: #c2d7fa;
-  --on-primary: #062e6f;
-  --primary-container: rgba(168, 199, 250, 0.14);
-  --on-primary-container: #d3e3fd;
+  --primary: #f8f546;
+  --primary-hover: #fff96a;
+  --on-primary: #17190f;
+  --primary-container: rgba(248, 245, 70, 0.12);
+  --primary-container-hover: rgba(248, 245, 70, 0.2);
+  --primary-container-edge: #f8f546;
+  --on-primary-container: #f8f546;
+  --primary-ink: #f8f546;
 
-  --secondary-container: #2b2d30;
-  --on-secondary-container: #e3e3e3;
+  --secondary-container: #292e30;
+  --on-secondary-container: #eceeea;
 
-  --tertiary: #6dd58c;
-  --tertiary-container: rgba(109, 213, 140, 0.14);
-  --on-tertiary-container: #c4eed0;
+  --inverse-surface: #eceeea;
+  --on-inverse-surface: #1b1f20;
 
-  --warning: #fdd663;
-  --warning-container: rgba(253, 214, 99, 0.14);
-  --on-warning-container: #feefc3;
+  --control: #f8f546;
+  --on-control: #17190f;
 
-  --danger: #f2b8b5;
-  --danger-container: rgba(242, 184, 181, 0.14);
-  --on-danger-container: #f9dedc;
+  --notify: #ff8a3d;
 
-  --code-bg: #121315;
-  --code-header: #1c1d20;
-  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
-  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
+  --neutral-action: #d9dcd8;
+  --neutral-action-hover: #eceeea;
+  --on-neutral-action: #17190f;
+
+  --nav-active-bg: #292e30;
+  --nav-active-fg: #eceeea;
+  --nav-active-icon: #f8f546;
+
+  --tertiary: #8fdc7f;
+  --tertiary-container: rgba(143, 220, 127, 0.14);
+  --on-tertiary-container: #d4f5cc;
+
+  --warning: #ff9445;
+  --warning-container: rgba(255, 148, 69, 0.14);
+  --on-warning-container: #ffd8bc;
+
+  --danger: #ff8a80;
+  --danger-container: rgba(255, 138, 128, 0.14);
+  --on-danger-container: #ffdad6;
+
+  --signal-yellow: #f8f546;
+  --signal-cyan: #38e1e1;
+  --signal-magenta: #f055e3;
+
+  --topo-color: rgba(160, 170, 169, 0.09);
+  --topo-color-strong: rgba(160, 170, 169, 0.2);
+  --topo-color-inverse: rgba(160, 170, 169, 0.16);
+
+  --code-bg: #0b0d0e;
+  --code-header: #1a1d1f;
+  --scrollbar-thumb: rgba(160, 170, 169, 0.18);
+  --scrollbar-thumb-hover: rgba(160, 170, 169, 0.34);
+  color-scheme: dark;
+}
+
+/* Slightly squarer geometry than stock Material 3; pills stay pills. */
+@theme {
+  --radius-lg: 0.375rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 1rem;
 }
 
 @theme inline {
-  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  /*
+   * Type by intent:
+   *   sans    → Manrope: all UI and body text. Open, calm, built for long sessions.
+   *   display → Archivo Expanded 800: titles, KPI numbers, the wordmark. Never body.
+   *   mono    → JetBrains Mono: code, IDs, and uppercase metadata labels.
+   */
+  --font-sans: "Manrope Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Archivo Variable", "Manrope Variable", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   --color-surface-dim: var(--surface-dim);
   --color-surface: var(--surface);
@@ -111,6 +198,25 @@
   --color-on-primary: var(--on-primary);
   --color-primary-container: var(--primary-container);
   --color-on-primary-container: var(--on-primary-container);
+  --color-primary-container-hover: var(--primary-container-hover);
+  --color-primary-container-edge: var(--primary-container-edge);
+  --color-primary-ink: var(--primary-ink);
+
+  --color-inverse-surface: var(--inverse-surface);
+  --color-on-inverse-surface: var(--on-inverse-surface);
+  --color-control: var(--control);
+  --color-on-control: var(--on-control);
+  --color-notify: var(--notify);
+  --color-neutral-action: var(--neutral-action);
+  --color-neutral-action-hover: var(--neutral-action-hover);
+  --color-on-neutral-action: var(--on-neutral-action);
+  --color-nav-active: var(--nav-active-bg);
+  --color-on-nav-active: var(--nav-active-fg);
+  --color-nav-active-icon: var(--nav-active-icon);
+
+  --color-signal-yellow: var(--signal-yellow);
+  --color-signal-cyan: var(--signal-cyan);
+  --color-signal-magenta: var(--signal-magenta);
 
   --color-secondary-container: var(--secondary-container);
   --color-on-secondary-container: var(--on-secondary-container);
@@ -144,6 +250,25 @@ body,
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Display type: wide, heavy, sparing — page titles, KPIs, wordmark. */
+@utility type-display {
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.012em;
+  line-height: 1.05;
+}
+
+/* Metadata label: tiny uppercase mono ("01 / INVENTORY", section headers). */
+@utility type-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
 }
 
 /* Material Symbols Outlined baseline */
@@ -200,12 +325,12 @@ body,
   margin-left: 3px;
   vertical-align: -2px;
   border-radius: 2px;
-  background: var(--primary);
+  background: var(--control);
   animation: pulse-cursor 0.85s ease-in-out infinite;
 }
 
 /*
- * Material 3 Motion System — emphasized decelerate cubic-bezier(0.2, 0, 0, 1)
+ * Motion System — emphasized decelerate cubic-bezier(0.2, 0, 0, 1)
  * Crisp, zero-bounce desktop workbench animations.
  */
 @keyframes m3-fade-in {
@@ -337,4 +462,177 @@ body,
 }
 .m3-progress-indeterminate {
   animation: m3-indeterminate 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/*
+ * View population. Motion has to earn its place; instant is the default.
+ *   - First visit to a view in a session: the view fades up and its
+ *     `.stagger` children cascade in (only while `.is-entering`).
+ *   - Revisits, filter/category changes, search results and items added
+ *     later (e.g. a new chat turn) render instantly.
+ */
+@keyframes m3-view-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes m3-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes m3-panel-right-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.view-enter {
+  animation: m3-view-in 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+.is-entering .stagger > * {
+  animation: m3-rise-in 320ms cubic-bezier(0.2, 0, 0, 1) both;
+  animation-delay: calc(60ms + var(--stagger-i, 0) * 45ms);
+}
+.stagger > :nth-child(2) { --stagger-i: 1; }
+.stagger > :nth-child(3) { --stagger-i: 2; }
+.stagger > :nth-child(4) { --stagger-i: 3; }
+.stagger > :nth-child(5) { --stagger-i: 4; }
+.stagger > :nth-child(6) { --stagger-i: 5; }
+.stagger > :nth-child(7) { --stagger-i: 6; }
+.stagger > :nth-child(8) { --stagger-i: 7; }
+.stagger > :nth-child(9) { --stagger-i: 8; }
+.stagger > :nth-child(n + 10) { --stagger-i: 9; }
+
+.m3-panel-right-in {
+  animation: m3-panel-right-in 260ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+  }
+}
+
+/*
+ * Terrain contours — procedural, seamlessly tiling topo lines
+ * (src/assets/topo.svg, generated by scripts/generate-topo.mjs).
+ * Drawn as a mask so the line color follows the theme via --topo-color.
+ *   .topo       → full-bleed texture behind the element's content
+ *   .topo-fade  → texture fading out from one corner (heroes, cards)
+ *   .topo-inverse → lighter lines for dark/inverse fills
+ */
+.topo,
+.topo-fade {
+  position: relative;
+  isolation: isolate;
+}
+.topo::before,
+.topo-fade::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background-color: var(--topo-line, var(--topo-color));
+  -webkit-mask-image: url("./assets/topo.svg");
+  mask-image: url("./assets/topo.svg");
+  -webkit-mask-size: var(--topo-size, 960px);
+  mask-size: var(--topo-size, 960px);
+  -webkit-mask-position: var(--topo-pos, 0 0);
+  mask-position: var(--topo-pos, 0 0);
+}
+.topo-fade::before {
+  -webkit-mask-image: url("./assets/topo.svg"),
+    radial-gradient(circle at var(--topo-origin, 100% 0%), #000 0%, transparent 70%);
+  mask-image: url("./assets/topo.svg"),
+    radial-gradient(circle at var(--topo-origin, 100% 0%), #000 0%, transparent 70%);
+  -webkit-mask-size: var(--topo-size, 960px), 100% 100%;
+  mask-size: var(--topo-size, 960px), 100% 100%;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+  --topo-line: var(--topo-color-strong, var(--topo-color));
+}
+.topo-inverse {
+  --topo-line: var(--topo-color-inverse);
+}
+
+/*
+ * Signal stripe — the yellow / cyan / magenta tri-band used as an accent
+ * on headers, vertical callout bars and indeterminate progress.
+ */
+.signal-stripe {
+  background: linear-gradient(
+    90deg,
+    var(--signal-yellow) 0 33.34%,
+    var(--signal-cyan) 33.34% 66.67%,
+    var(--signal-magenta) 66.67% 100%
+  );
+}
+.signal-stripe-v {
+  background: linear-gradient(
+    180deg,
+    var(--signal-yellow) 0 33.34%,
+    var(--signal-cyan) 33.34% 66.67%,
+    var(--signal-magenta) 66.67% 100%
+  );
+}
+.view-header {
+  position: relative;
+}
+.view-header::after {
+  content: "";
+  position: absolute;
+  left: 20px;
+  bottom: -1px;
+  width: 72px;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    var(--signal-yellow) 0 33.34%,
+    var(--signal-cyan) 33.34% 66.67%,
+    var(--signal-magenta) 66.67% 100%
+  );
+}
+
+/* HUD decor (components/ui/hud-decor.tsx) — slow, ambient orbit rotation. */
+@keyframes hud-spin {
+  to { transform: rotate(360deg); }
+}
+.hud-spin,
+.hud-spin-reverse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hud-spin 120s linear infinite;
+}
+.hud-spin-reverse {
+  animation-duration: 80s;
+  animation-direction: reverse;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-spin,
+  .hud-spin-reverse {
+    animation: none !important;
+  }
 }

@@ -6,13 +6,34 @@ A blazing-fast **Google AI Studio** workbench replica built with **React + Vite 
 
 ## Why it doesn't look like a generic `shadcn/ui` app
 
-Default `shadcn/ui` inherits a Vercel/Linear aesthetic (`rounded-md`, `1px` borders around every widget, stark monochrome buttons, Lucide icons). This project keeps the same Radix UI accessibility primitives and source-owned `src/components/ui/` pattern, but tunes 5 layers to match Google AI Studio's Material 3 workbench:
+Default `shadcn/ui` inherits a Vercel/Linear aesthetic (`rounded-md`, `1px` borders around every widget, stark monochrome buttons, Lucide icons). This project keeps the same Radix UI accessibility primitives and source-owned `src/components/ui/` pattern, but tunes 6 layers to match Google AI Studio's Material 3 workbench:
 
-1. **Tonal surface stepping (`src/index.css`):** Hierarchy comes from subtle background elevation (`#131314` → `#18191b` → `#1e1f20` → `#282a2c` in dark mode; `#f0f4f9` → `#ffffff` → `#e9eef6` in light mode) instead of heavy drop shadows or bordered boxes everywhere.
-2. **Material 3 pill & soft-container geometry (`src/components/ui/button.tsx`, `dialog.tsx`):** Full `rounded-full` pills for actions, active nav items, and chips; generous `20px–28px` corners for the workbench sheet, prompt composer, and dialogs.
+1. **Tonal surface stepping with inverted palettes (`src/index.css`):** Hierarchy comes from subtle background elevation instead of heavy drop shadows or bordered boxes. Dark mode is warm graphite (`#0e0e0d` → `#151514` → `#1d1d1a` → `#272724`) with an industrial signal-yellow accent (`#f6d70c`); light mode inverts it to crisp white (`#eef1f6` → `#ffffff` → `#e3e9f3`) with a cobalt-blue accent (`#1f47e6`).
+2. **Material 3 pill & soft-container geometry (`src/components/ui/button.tsx`, `dialog.tsx`):** Full `rounded-full` pills for actions, active nav items, and chips; slightly squarer `12px–16px` corners (via Tailwind radius tokens) for the workbench sheet, prompt composer, and dialogs.
 3. **Authentic M3 controls (`src/components/ui/switch.tsx`, `slider.tsx`):** 42px pill switch with animated checkmark thumb, 4px slider track with hover focus halo, and fast `100ms` transitions.
-4. **Google-style typography & icons (`index.html`, `src/components/ui/icon.tsx`):** `DM Sans` + `JetBrains Mono` (`tabular-nums` for token meters & sliders) paired with **Material Symbols Outlined**.
-5. **Zero-latency local state:** Every inspector slider, tool toggle, theme switch, and inline turn edit runs immediately client-side with zero network waterfalls.
+4. **Type by intent (`src/index.css`, self-hosted via `@fontsource`):** `Manrope` for all UI/body text (calm over long sessions), `Archivo` Expanded 800 only for titles, KPI numbers and the wordmark (`type-display`), and `JetBrains Mono` for code, IDs and uppercase metadata labels (`type-label`). Icons are still Material Symbols.
+5. **Motion-first navigation (`src/components/Sidebar.tsx`, `src/App.tsx`):** Sections with sub-pages (UI Catalog, My Library) slide the sidebar into a drill-down sub-menu with a back arrow; motion is opt-in and instant is the default — a view fades up and cascades its `.stagger` children only on its first visit per session; revisits, filter/category changes, search results and new chat turns render instantly. Respects `prefers-reduced-motion`.
+6. **Zero-latency local state:** Every inspector slider, tool toggle, theme switch, and inline turn edit runs immediately client-side with zero network waterfalls.
+
+## Signal design system
+
+Built from an Endfield-inspired palette: `#F8F546` signal yellow, `#313739` graphite, `#657136` olive, `#A0AAA9` / `#7E807C` grays.
+
+| Rule | Tokens / classes |
+| --- | --- |
+| Yellow is the primary in **both** modes: confirm = solid yellow + graphite text | `bg-primary`, `Button variant="filled"` |
+| Cancel/dismiss is a neutral white plate | `Button variant="neutral"`, `--neutral-action` |
+| Primary actions are solid `#F8F546`. Tonal fills (chips, badges, CTA, selected segments) stay translucent but strong: 62% on light; on dark a faint 12% fill + 1px solid yellow edge + bright yellow text, because any mid-alpha yellow over graphite reads as olive. On the graphite nav plate, badges are solid yellow. Never opacity-fade yellow; disabled states go grayscale | `bg-primary`, `bg-primary-container inset-ring inset-ring-primary-container-edge`, `disabled:grayscale` |
+| Text, icons, focus rings and borders use ink: graphite on light, yellow on dark | `text-primary-ink`, `ring-primary-ink` |
+| Checked controls and meters (switch, checkbox, radio, slider, progress) use the control pair: graphite + yellow mark on light (yellow on white fails 3:1 contrast), yellow + graphite mark on dark | `bg-control`, `text-on-control` |
+| Yellow budget: functional screens stay ≲0.3% bright-yellow pixels, like Endfield's in-game menus (0–0.2%); marketing-style pages may go higher (their site ≈4%). Informational badges are neutral; yellow marks primary actions, selection and the active item | — |
+| Light green is the secondary/success accent; orange diamonds mark new or updated items | `tertiary`, `<NotifyDiamond />`, `bg-notify` |
+| Active navigation is a graphite plate with terrain lines and a yellow icon | `bg-nav-active`, `text-nav-active-icon` |
+| Terrain contours: procedural, seamlessly tiling SVG (`scripts/generate-topo.mjs` → `src/assets/topo.svg`), masked so it follows the theme | `.topo`, `.topo-fade`, `.topo-inverse`, `--topo-size`, `--topo-origin` |
+| Tri-color signal stripe (yellow / cyan / magenta) for header underlines, callout bars, indeterminate progress, category underlines | `.signal-stripe`, `.signal-stripe-v`, `.view-header`, `bg-signal-*` |
+| Decorative HUD ornaments for blank space (dashed orbits, crosshairs, brackets, glyph rows, hazard stripes) | `<HudDecor variant="orbit" \| "rail" />` |
+
+The sidebar theme switch is 4-way ({light, dark} × {signal, cobalt}). The cobalt (white + blue) accent is archived in `src/styles/archive/cobalt.css` and shown disabled until it's revived.
 
 ## Component Catalog (`src/components/ui/`)
 
@@ -31,7 +52,7 @@ The app opens directly onto the interactive **UI Catalog** showcasing all **28 s
 - **Zero-setup streaming + optional Live Gemini API:** Works immediately with a realistic local token streamer, or paste your own Gemini API key in **Get API key** (stored only in browser `localStorage`) to stream live from `generativelanguage.googleapis.com`.
 - **Dynamic Get Code dialog:** Auto-generates TypeScript (`@google/genai`), Python (`google-genai`), and `cURL` snippets synced with your live prompt and settings.
 - **Additional views:** **Stream Realtime** (animated duplex audio simulator), **Build** (live split-pane HTML/CSS sandbox preview), and **My Library** (searchable prompt presets).
-- **Dark & Light Material 3 themes.**
+- **Inverted Dark (graphite + yellow) & Light (white + blue) themes.**
 
 ## Local Development
 

@@ -17,7 +17,7 @@ export const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          'm3-dialog pointer-events-auto relative grid max-h-[90vh] w-[min(92vw,720px)] gap-4 overflow-y-auto rounded-[28px] bg-surface-container p-6 text-on-surface shadow-2xl ring-1 ring-outline-variant focus:outline-none',
+          'm3-dialog pointer-events-auto relative grid max-h-[90vh] w-[min(92vw,720px)] gap-4 overflow-y-auto rounded-3xl bg-surface-container p-6 text-on-surface shadow-2xl ring-1 ring-outline-variant focus:outline-none',
           className
         )}
         {...props}

@@ -148,7 +148,7 @@ function renderTextBlocks(block: string, keyPrefix: string) {
       elements.push(
         <blockquote
           key={`${keyPrefix}-bq-${idx}`}
-          className="my-2.5 rounded-r-xl border-l-2 border-primary bg-primary-container/50 px-3.5 py-2 text-[13.5px] text-on-surface"
+          className="my-2.5 rounded-r-xl border-l-2 border-primary bg-surface-container px-3.5 py-2 text-[13.5px] text-on-surface"
         >
           {renderInline(line.slice(2))}
         </blockquote>

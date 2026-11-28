@@ -56,7 +56,7 @@ export function RunSettingsPanel({
   }
 
   return (
-    <aside className="flex h-full w-[300px] shrink-0 flex-col border-l border-outline-variant bg-surface-dim select-none">
+    <aside className="m3-panel-right-in flex h-full w-[300px] shrink-0 flex-col border-l border-outline-variant bg-surface-dim select-none">
       {/* Header */}
       <div className="flex h-[52px] shrink-0 items-center justify-between px-4">
         <span className="text-[13.5px] font-medium text-on-surface">Run settings</span>
@@ -116,7 +116,7 @@ export function RunSettingsPanel({
           </div>
           <div className="h-1 w-full overflow-hidden rounded-full bg-surface-container-highest">
             <div
-              className="h-full rounded-full bg-primary transition-[width] duration-150"
+              className="h-full rounded-full bg-control transition-[width] duration-150"
               style={{ width: `${Math.max(tokenPercent, totalTokens > 0 ? 1.5 : 0)}%` }}
             />
           </div>
@@ -136,7 +136,7 @@ export function RunSettingsPanel({
                 const v = Number(e.target.value)
                 if (!Number.isNaN(v)) onChange({ temperature: Math.max(0, Math.min(2, v)) })
               }}
-              className="h-7 w-14 rounded-lg bg-surface-container-high px-2 text-right font-mono text-xs tabular-nums text-on-surface outline-none focus:ring-2 focus:ring-primary/45"
+              className="h-7 w-14 rounded-lg bg-surface-container-high px-2 text-right font-mono text-xs tabular-nums text-on-surface outline-none focus:ring-2 focus:ring-primary-ink"
             />
           </div>
           <Slider
@@ -186,7 +186,7 @@ export function RunSettingsPanel({
 
         {/* Tools Section */}
         <div className="space-y-3">
-          <span className="text-xs font-medium uppercase tracking-wider text-on-surface-muted">
+          <span className="type-label text-on-surface-muted">
             Tools
           </span>
 
@@ -200,7 +200,7 @@ export function RunSettingsPanel({
                     setSchemaDraft(settings.jsonSchema)
                     setSchemaOpen(true)
                   }}
-                  className="w-fit cursor-pointer text-left text-[11.5px] font-medium text-primary hover:underline"
+                  className="w-fit cursor-pointer text-left text-[11.5px] font-medium text-primary-ink hover:underline"
                 >
                   Edit schema
                 </button>
@@ -279,7 +279,7 @@ export function RunSettingsPanel({
                   const v = Number(e.target.value)
                   if (!Number.isNaN(v)) onChange({ maxOutputTokens: Math.max(64, Math.min(65536, v)) })
                 }}
-                className="h-7 w-20 rounded-lg bg-surface-container-high px-2 text-right font-mono text-xs tabular-nums text-on-surface outline-none focus:ring-2 focus:ring-primary/45"
+                className="h-7 w-20 rounded-lg bg-surface-container-high px-2 text-right font-mono text-xs tabular-nums text-on-surface outline-none focus:ring-2 focus:ring-primary-ink"
               />
             </div>
 
@@ -315,7 +315,7 @@ export function RunSettingsPanel({
                       handleAddStop()
                     }
                   }}
-                  className="h-8 flex-1 rounded-xl bg-surface-container-high px-2.5 text-xs text-on-surface placeholder:text-on-surface-muted outline-none focus:ring-2 focus:ring-primary/45"
+                  className="h-8 flex-1 rounded-xl bg-surface-container-high px-2.5 text-xs text-on-surface placeholder:text-on-surface-muted outline-none focus:ring-2 focus:ring-primary-ink"
                 />
                 <Button variant="surface" size="sm" onClick={handleAddStop}>
                   Add
@@ -363,10 +363,10 @@ export function RunSettingsPanel({
             onChange={(e) => setSchemaDraft(e.target.value)}
             rows={12}
             spellCheck={false}
-            className="w-full rounded-2xl bg-code-bg p-4 font-mono text-[12.5px] leading-relaxed text-on-surface ring-1 ring-outline-variant outline-none focus:ring-2 focus:ring-primary/50"
+            className="w-full rounded-2xl bg-code-bg p-4 font-mono text-[12.5px] leading-relaxed text-on-surface ring-1 ring-outline-variant outline-none focus:ring-2 focus:ring-primary-ink"
           />
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setSchemaOpen(false)}>
+            <Button variant="neutral" onClick={() => setSchemaOpen(false)}>
               Cancel
             </Button>
             <Button variant="filled" onClick={handleSaveSchema}>

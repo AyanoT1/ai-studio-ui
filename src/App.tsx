@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import {
   DEFAULT_RUN_SETTINGS,
@@ -7,12 +7,20 @@ import {
   SAVED_PROMPTS,
   buildSimulatedResponse,
 } from '@/data/presets'
+import {
+  CATALOG_SUBNAV,
+  LIBRARY_SUBNAV,
+  type CatalogCategory,
+  type LibraryCategory,
+} from '@/data/navigation'
+import { ARCHIVED_ACCENTS, type ThemeAccent, type ThemeMode } from '@/data/theme'
 import { cn, estimateTokens } from '@/lib/utils'
 import { Tooltip, TooltipProvider } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Badge } from '@/components/ui/badge'
-import { Sidebar } from '@/components/Sidebar'
+import { BrandMark, Sidebar, type SidebarSubMenu } from '@/components/Sidebar'
+import { HudDecor } from '@/components/ui/hud-decor'
 import { RunSettingsPanel } from '@/components/RunSettingsPanel'
 import { ChatTurn } from '@/components/ChatTurn'
 import { GetCodeDialog } from '@/components/GetCodeDialog'
@@ -35,15 +43,52 @@ import type {
 
 const STORAGE_KEY_API = 'ai-studio-ui:gemini-api-key'
 const STORAGE_KEY_THEME = 'ai-studio-ui:theme'
+const STORAGE_KEY_ACCENT = 'ai-studio-ui:accent'
+
+function loadAccent(): ThemeAccent {
+  const saved = localStorage.getItem(STORAGE_KEY_ACCENT)
+  return (saved === 'signal' || saved === 'cobalt') && !ARCHIVED_ACCENTS.includes(saved)
+    ? saved
+    : 'signal'
+}
 
 const STARTER_CHIPS = [
-  'Compare Material 3 tonal surfaces vs default shadcn borders',
+  'Compare tonal surfaces vs default shadcn borders',
   'Write a fast React streaming component with zero layout thrashing',
   'Why do streaming LLM UIs lag and how do I fix it?',
 ]
 
+const SUBMENU_SECTIONS: NavSection[] = ['catalog', 'library']
+
+/**
+ * Re-mounted per section (via key). Animates only on the first visit to a
+ * section this session; revisits render instantly. `animate` is captured at
+ * mount so later re-renders can't cut an entrance short.
+ */
+function AnimatedView({ animate, children }: { animate: boolean; children: ReactNode }) {
+  const [animateOnMount] = useState(animate)
+  const [entering, setEntering] = useState(animate)
+  useEffect(() => {
+    if (!animateOnMount) return
+    const id = window.setTimeout(() => setEntering(false), 900)
+    return () => window.clearTimeout(id)
+  }, [animateOnMount])
+  return (
+    <div
+      className={cn(
+        'flex h-full min-h-0 flex-col',
+        animateOnMount && 'view-enter',
+        entering && 'is-entering'
+      )}
+    >
+      {children}
+    </div>
+  )
+}
+
 export default function App() {
-  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+  const [accent, setAccent] = useState<ThemeAccent>(loadAccent)
+  const [theme, setTheme] = useState<ThemeMode>(() => {
     const saved = localStorage.getItem(STORAGE_KEY_THEME)
     return saved === 'light' ? 'light' : 'dark'
   })
@@ -51,6 +96,50 @@ export default function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [rightPanelOpen, setRightPanelOpen] = useState(true)
   const [activeSection, setActiveSection] = useState<NavSection>('catalog')
+  const visitedSections = useRef(new Set<NavSection>())
+  const isFirstVisit = !visitedSections.current.has(activeSection)
+  useEffect(() => {
+    visitedSections.current.add(activeSection)
+  }, [activeSection])
+  const [sidebarMenu, setSidebarMenu] = useState<NavSection | null>(null)
+  const [catalogCategory, setCatalogCategory] = useState<CatalogCategory>('All')
+  const [libraryCategory, setLibraryCategory] = useState<LibraryCategory>('All')
+
+  /** Navigate to a section; sections with a sub-menu slide the sidebar into it. */
+  const navigate = useCallback((section: NavSection) => {
+    setActiveSection(section)
+    setSidebarMenu(SUBMENU_SECTIONS.includes(section) ? section : null)
+  }, [])
+
+  const subMenus = useMemo<Partial<Record<NavSection, SidebarSubMenu>>>(
+    () => ({
+      catalog: {
+        title: 'UI Catalog',
+        items: CATALOG_SUBNAV,
+        activeId: catalogCategory,
+        onSelect: (id) => {
+          setActiveSection('catalog')
+          setCatalogCategory(id as CatalogCategory)
+        },
+      },
+      library: {
+        title: 'My Library',
+        items: LIBRARY_SUBNAV.map((item) => ({
+          ...item,
+          count:
+            item.id === 'All'
+              ? SAVED_PROMPTS.length
+              : SAVED_PROMPTS.filter((p) => p.category === item.id).length,
+        })),
+        activeId: libraryCategory,
+        onSelect: (id) => {
+          setActiveSection('library')
+          setLibraryCategory(id as LibraryCategory)
+        },
+      },
+    }),
+    [catalogCategory, libraryCategory]
+  )
   const [commandOpen, setCommandOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
 
@@ -100,8 +189,10 @@ export default function App() {
   useEffect(() => {
     const root = document.documentElement
     root.classList.toggle('dark', theme === 'dark')
+    root.dataset.accent = accent
     localStorage.setItem(STORAGE_KEY_THEME, theme)
-  }, [theme])
+    localStorage.setItem(STORAGE_KEY_ACCENT, accent)
+  }, [theme, accent])
 
   const handleSaveApiKey = (key: string) => {
     setApiKey(key)
@@ -408,7 +499,7 @@ export default function App() {
 
   const handleNewPrompt = () => {
     stopGeneration()
-    setActiveSection('chat')
+    navigate('chat')
     setPromptTitle('Untitled prompt')
     setSystemInstruction('')
     setSystemExpanded(false)
@@ -420,7 +511,7 @@ export default function App() {
 
   const handleLoadSavedPrompt = (preset: SavedPrompt) => {
     stopGeneration()
-    setActiveSection('chat')
+    navigate('chat')
     setPromptTitle(preset.title)
     setSystemInstruction(preset.systemInstruction)
     setSystemExpanded(false)
@@ -442,35 +533,35 @@ export default function App() {
         group: 'Navigation',
         label: 'Open UI Component Catalog',
         icon: 'widgets',
-        onSelect: () => setActiveSection('catalog'),
+        onSelect: () => navigate('catalog'),
       },
       {
         id: 'nav-chat',
         group: 'Navigation',
         label: 'Open Chat Playground',
         icon: 'chat_bubble_outline',
-        onSelect: () => setActiveSection('chat'),
+        onSelect: () => navigate('chat'),
       },
       {
         id: 'nav-stream',
         group: 'Navigation',
         label: 'Open Stream Realtime',
         icon: 'graphic_eq',
-        onSelect: () => setActiveSection('stream'),
+        onSelect: () => navigate('stream'),
       },
       {
         id: 'nav-build',
         group: 'Navigation',
         label: 'Open Build Live Preview',
         icon: 'deployed_code',
-        onSelect: () => setActiveSection('build'),
+        onSelect: () => navigate('build'),
       },
       {
         id: 'nav-library',
         group: 'Navigation',
         label: 'Open My Library',
         icon: 'folder_open',
-        onSelect: () => setActiveSection('library'),
+        onSelect: () => navigate('library'),
       },
       {
         id: 'act-theme',
@@ -498,344 +589,360 @@ export default function App() {
         onSelect: () => setApiKeyDialogOpen(true),
       },
     ],
-    [notify, theme]
+    [navigate, notify, theme]
   )
 
   return (
     <TooltipProvider>
-      <div className="flex h-screen w-screen overflow-hidden bg-surface-dim text-on-surface">
+      <div className="topo flex h-screen w-screen overflow-hidden bg-surface-dim text-on-surface">
         {/* Left Navigation Rail */}
         <Sidebar
           collapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed((c) => !c)}
           activeSection={activeSection}
-          onSelectSection={setActiveSection}
+          onSelectSection={navigate}
+          subMenus={subMenus}
+          openMenu={sidebarMenu}
+          onCloseMenu={() => setSidebarMenu(null)}
           onNewPrompt={handleNewPrompt}
           onOpenApiKeys={() => setApiKeyDialogOpen(true)}
           hasApiKey={Boolean(apiKey)}
           theme={theme}
+          accent={accent}
           onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+          onSelectTheme={(mode, nextAccent) => {
+            setTheme(mode)
+            setAccent(nextAccent)
+          }}
         />
 
         {/* Center Elevated Workspace Sheet */}
-        <main className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[20px] bg-surface ring-1 ring-outline-variant">
-          {activeSection === 'catalog' && (
-            <ComponentCatalogView
-              theme={theme}
-              onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-              onOpenCommand={() => setCommandOpen(true)}
-              onNotify={notify}
-            />
-          )}
-          {activeSection === 'stream' && <StreamRealtimeView />}
-          {activeSection === 'build' && <BuildView />}
-          {activeSection === 'library' && (
-            <LibraryView prompts={SAVED_PROMPTS} onSelectPrompt={handleLoadSavedPrompt} />
-          )}
+        <main className="my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-3xl bg-surface ring-1 ring-outline-variant">
+          <AnimatedView key={activeSection} animate={isFirstVisit}>
+            {activeSection === 'catalog' && (
+              <ComponentCatalogView
+                theme={theme}
+                onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+                onOpenCommand={() => setCommandOpen(true)}
+                onNotify={notify}
+                category={catalogCategory}
+                onCategoryChange={setCatalogCategory}
+              />
+            )}
+            {activeSection === 'stream' && <StreamRealtimeView />}
+            {activeSection === 'build' && <BuildView />}
+            {activeSection === 'library' && (
+              <LibraryView
+                prompts={SAVED_PROMPTS}
+                onSelectPrompt={handleLoadSavedPrompt}
+                category={libraryCategory}
+                onCategoryChange={setLibraryCategory}
+              />
+            )}
 
-          {activeSection === 'chat' && (
-            <div className="flex h-full min-h-0 flex-col">
-              {/* Top Prompt Toolbar */}
-              <header className="flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-4">
-                <div className="flex min-w-0 items-center gap-2">
-                  {editingTitle ? (
-                    <input
-                      value={promptTitle}
-                      onChange={(e) => setPromptTitle(e.target.value)}
-                      onBlur={() => setEditingTitle(false)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === 'Escape') setEditingTitle(false)
-                      }}
-                      autoFocus
-                      className="h-8 w-64 rounded-xl bg-surface-container-high px-2.5 text-[14.5px] font-medium text-on-surface outline-none focus:ring-2 focus:ring-primary/50"
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setEditingTitle(true)}
-                      className="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[14.5px] font-medium text-on-surface transition-colors duration-100 hover:bg-surface-container-high"
-                    >
-                      <span className="truncate">{promptTitle || 'Untitled prompt'}</span>
-                      <Icon name="edit" size={14} className="text-on-surface-muted" />
-                    </button>
-                  )}
-
-                  <Tooltip content={apiKey ? 'Connected to live Gemini API' : 'Zero-latency local simulator'}>
-                    <span className="hidden items-center gap-1 rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] text-on-surface-variant sm:inline-flex">
-                      <Icon
-                        name={apiKey ? 'bolt' : 'cloud_done'}
-                        size={14}
-                        className={apiKey ? 'text-tertiary' : 'text-on-surface-muted'}
+            {activeSection === 'chat' && (
+              <div className="flex h-full min-h-0 flex-col">
+                {/* Top Prompt Toolbar */}
+                <header className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-4">
+                  <div className="flex min-w-0 items-center gap-2">
+                    {editingTitle ? (
+                      <input
+                        value={promptTitle}
+                        onChange={(e) => setPromptTitle(e.target.value)}
+                        onBlur={() => setEditingTitle(false)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === 'Escape') setEditingTitle(false)
+                        }}
+                        autoFocus
+                        className="h-8 w-64 rounded-xl bg-surface-container-high px-2.5 text-[14.5px] font-medium text-on-surface outline-none focus:ring-2 focus:ring-primary-ink"
                       />
-                      <span>{apiKey ? 'Live API' : 'Local demo'}</span>
-                    </span>
-                  </Tooltip>
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <Button variant="tonal" size="sm" onClick={() => setCodeDialogOpen(true)}>
-                    <Icon name="code" size={16} />
-                    <span>Get code</span>
-                  </Button>
-
-                  <Tooltip content="Clear conversation">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      disabled={turns.length === 0 || isGenerating}
-                      onClick={() => setTurns([])}
-                      aria-label="Clear conversation"
-                    >
-                      <Icon name="delete_sweep" size={18} />
-                    </Button>
-                  </Tooltip>
-
-                  <Tooltip content={rightPanelOpen ? 'Hide run settings' : 'Show run settings'}>
-                    <Button
-                      variant={rightPanelOpen ? 'surface' : 'ghost'}
-                      size="icon"
-                      onClick={() => setRightPanelOpen((o) => !o)}
-                      aria-label="Toggle run settings"
-                    >
-                      <Icon name="tune" size={18} />
-                    </Button>
-                  </Tooltip>
-                </div>
-              </header>
-
-              {/* Collapsible System Instructions Bar */}
-              <div className="shrink-0 border-b border-outline-variant bg-surface-container-low px-4 py-2">
-                <div className="mx-auto max-w-[820px]">
-                  <button
-                    type="button"
-                    onClick={() => setSystemExpanded((e) => !e)}
-                    className="flex w-full cursor-pointer items-center justify-between gap-3 text-left"
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <Icon name="tune" size={15} className="text-on-surface-variant" />
-                      <span className="shrink-0 text-xs font-medium text-on-surface-variant">
-                        System Instructions
-                      </span>
-                      {!systemExpanded && systemInstruction && (
-                        <span className="truncate text-xs text-on-surface-muted">
-                          — {systemInstruction}
-                        </span>
-                      )}
-                    </div>
-                    <Icon
-                      name="expand_more"
-                      size={17}
-                      className={cn(
-                        'text-on-surface-variant transition-transform duration-150',
-                        systemExpanded && 'rotate-180'
-                      )}
-                    />
-                  </button>
-
-                  {systemExpanded && (
-                    <textarea
-                      value={systemInstruction}
-                      onChange={(e) => setSystemInstruction(e.target.value)}
-                      rows={3}
-                      placeholder="Optional tone and style instructions for the model..."
-                      className="mt-2 w-full resize-none rounded-2xl bg-surface-container-high px-3.5 py-2.5 text-[13px] leading-relaxed text-on-surface placeholder:text-on-surface-muted outline-none focus:ring-2 focus:ring-primary/45"
-                    />
-                  )}
-                </div>
-              </div>
-
-              {/* Scrollable Conversation Area */}
-              <div className="flex-1 overflow-y-auto px-4 py-5">
-                <div className="mx-auto flex max-w-[820px] flex-col gap-3">
-                  {turns.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-20 text-center">
-                      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-container text-primary">
-                        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="currentColor">
-                          <path d="M12 2c.7 4.9 4.9 9.1 9.8 9.8-4.9.7-9.1 4.9-9.8 9.8-.7-4.9-4.9-9.1-9.8-9.8C7.1 11.1 11.3 6.9 12 2z" />
-                        </svg>
-                      </div>
-                      <h1 className="text-2xl font-medium tracking-[-0.02em] text-on-surface">
-                        What do you want to build?
-                      </h1>
-                      <p className="mt-1.5 max-w-md text-[13.5px] text-on-surface-variant">
-                        A React + Tailwind + Radix replica of Google AI Studio&apos;s pared-down
-                        Material 3 workbench. Try a prompt below or tweak run settings on the right.
-                      </p>
-
-                      <div className="mt-6 flex flex-wrap justify-center gap-2">
-                        {STARTER_CHIPS.map((chip) => (
-                          <button
-                            key={chip}
-                            type="button"
-                            onClick={() => handleRun(chip)}
-                            className="cursor-pointer rounded-full bg-surface-container-high px-4 py-2 text-[13px] text-on-surface transition-colors duration-100 hover:bg-surface-container-highest"
-                          >
-                            {chip}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    turns.map((turn) => (
-                      <ChatTurn
-                        key={turn.id}
-                        turn={turn}
-                        onEdit={handleEditTurn}
-                        onDelete={handleDeleteTurn}
-                        onRerun={handleRerunFromTurn}
-                        disabled={isGenerating}
-                      />
-                    ))
-                  )}
-                  <div ref={bottomRef} />
-                </div>
-              </div>
-
-              {/* Floating Pill Prompt Composer */}
-              <div className="shrink-0 px-4 pb-4 pt-2">
-                <div className="mx-auto max-w-[820px]">
-                  <div className="rounded-[26px] bg-surface-container-high px-3.5 py-2.5 ring-1 ring-outline-variant transition-[box-shadow] duration-100 focus-within:ring-2 focus-within:ring-primary/50">
-                    {/* Attached context pills */}
-                    {attachments.length > 0 && (
-                      <div className="mb-2 flex flex-wrap gap-1.5 px-1">
-                        {attachments.map((att) => (
-                          <Badge key={att.id} variant="tonal" className="py-1 pl-2.5 pr-1.5">
-                            <Icon
-                              name={
-                                att.type === 'code'
-                                  ? 'code'
-                                  : att.type === 'json'
-                                    ? 'data_object'
-                                    : 'description'
-                              }
-                              size={14}
-                            />
-                            <span>{att.name}</span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setAttachments((prev) => prev.filter((a) => a.id !== att.id))
-                              }
-                              className="ml-0.5 inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full hover:bg-primary/20"
-                              aria-label={`Remove ${att.name}`}
-                            >
-                              ×
-                            </button>
-                          </Badge>
-                        ))}
-                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setEditingTitle(true)}
+                        className="flex min-w-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-[14.5px] font-medium text-on-surface transition-colors duration-100 hover:bg-surface-container-high"
+                      >
+                        <span className="truncate">{promptTitle || 'Untitled prompt'}</span>
+                        <Icon name="edit" size={14} className="text-on-surface-muted" />
+                      </button>
                     )}
 
-                    <textarea
-                      ref={textareaRef}
-                      value={input}
-                      onChange={(e) => {
-                        setInput(e.target.value)
-                        e.target.style.height = 'auto'
-                        e.target.style.height = `${Math.min(180, e.target.scrollHeight)}px`
-                      }}
-                      onKeyDown={(e) => {
-                        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-                          e.preventDefault()
-                          handleRun()
-                        }
-                      }}
-                      rows={1}
-                      placeholder="Start typing a prompt..."
-                      className="block max-h-[180px] w-full resize-none bg-transparent px-1.5 py-1 text-[14px] leading-relaxed text-on-surface placeholder:text-on-surface-muted outline-none"
-                    />
+                    <Tooltip content={apiKey ? 'Connected to live Gemini API' : 'Zero-latency local simulator'}>
+                      <span className="hidden items-center gap-1 rounded-full bg-surface-container px-2.5 py-0.5 text-[11px] text-on-surface-variant sm:inline-flex">
+                        <Icon
+                          name={apiKey ? 'bolt' : 'cloud_done'}
+                          size={14}
+                          className={apiKey ? 'text-tertiary' : 'text-on-surface-muted'}
+                        />
+                        <span>{apiKey ? 'Live API' : 'Local demo'}</span>
+                      </span>
+                    </Tooltip>
+                  </div>
 
-                    {/* Bottom Composer Bar */}
-                    <div className="mt-1.5 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1">
-                        <DropdownMenu.Root>
-                          <Tooltip content="Attach sample context">
-                            <DropdownMenu.Trigger asChild>
-                              <Button variant="ghost" size="icon" aria-label="Attach file">
-                                <Icon name="add_circle" size={20} />
-                              </Button>
-                            </DropdownMenu.Trigger>
-                          </Tooltip>
-                          <DropdownMenu.Portal>
-                            <DropdownMenu.Content
-                              side="top"
-                              align="start"
-                              sideOffset={8}
-                              className="z-50 min-w-[220px] rounded-2xl bg-surface-container-high p-1.5 text-on-surface shadow-xl ring-1 ring-outline-variant"
-                            >
-                              <div className="px-2.5 py-1 text-[11px] font-medium text-on-surface-muted">
-                                Attach sample file
-                              </div>
-                              {SAMPLE_ATTACHMENTS.map((sample) => (
-                                <DropdownMenu.Item
-                                  key={sample.id}
-                                  onSelect={() => handleAddAttachment(sample)}
-                                  className="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-[13px] outline-none hover:bg-surface-container-highest focus:bg-surface-container-highest"
-                                >
-                                  <span className="flex items-center gap-2">
-                                    <Icon
-                                      name={
-                                        sample.type === 'code'
-                                          ? 'code'
-                                          : sample.type === 'json'
-                                            ? 'data_object'
-                                            : 'description'
-                                      }
-                                      size={16}
-                                      className="text-primary"
-                                    />
-                                    {sample.name}
-                                  </span>
-                                  <span className="font-mono text-[11px] text-on-surface-muted">
-                                    {sample.tokens}t
-                                  </span>
-                                </DropdownMenu.Item>
-                              ))}
-                            </DropdownMenu.Content>
-                          </DropdownMenu.Portal>
-                        </DropdownMenu.Root>
+                  <div className="flex items-center gap-1">
+                    <Button variant="tonal" size="sm" onClick={() => setCodeDialogOpen(true)}>
+                      <Icon name="code" size={16} />
+                      <span>Get code</span>
+                    </Button>
 
-                        {settings.structuredOutput && (
-                          <Badge variant="tonal">
-                            <Icon name="data_object" size={13} />
-                            JSON mode
-                          </Badge>
-                        )}
-                        {settings.googleSearch && (
-                          <Badge variant="surface">
-                            <Icon name="travel_explore" size={13} />
-                            Search
-                          </Badge>
+                    <Tooltip content="Clear conversation">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        disabled={turns.length === 0 || isGenerating}
+                        onClick={() => setTurns([])}
+                        aria-label="Clear conversation"
+                      >
+                        <Icon name="delete_sweep" size={18} />
+                      </Button>
+                    </Tooltip>
+
+                    <Tooltip content={rightPanelOpen ? 'Hide run settings' : 'Show run settings'}>
+                      <Button
+                        variant={rightPanelOpen ? 'surface' : 'ghost'}
+                        size="icon"
+                        onClick={() => setRightPanelOpen((o) => !o)}
+                        aria-label="Toggle run settings"
+                      >
+                        <Icon name="tune" size={18} />
+                      </Button>
+                    </Tooltip>
+                  </div>
+                </header>
+
+                {/* Collapsible System Instructions Bar */}
+                <div className="shrink-0 border-b border-outline-variant bg-surface-container-low px-4 py-2">
+                  <div className="mx-auto max-w-[820px]">
+                    <button
+                      type="button"
+                      onClick={() => setSystemExpanded((e) => !e)}
+                      className="flex w-full cursor-pointer items-center justify-between gap-3 text-left"
+                    >
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Icon name="tune" size={15} className="text-on-surface-variant" />
+                        <span className="shrink-0 text-xs font-medium text-on-surface-variant">
+                          System Instructions
+                        </span>
+                        {!systemExpanded && systemInstruction && (
+                          <span className="truncate text-xs text-on-surface-muted">
+                            — {systemInstruction}
+                          </span>
                         )}
                       </div>
-
-                      <div className="flex items-center gap-2.5">
-                        <span className="hidden font-mono text-[11px] tabular-nums text-on-surface-muted sm:inline">
-                          Ctrl + Enter
-                        </span>
-                        {isGenerating ? (
-                          <Button variant="danger" size="md" onClick={stopGeneration}>
-                            <Icon name="stop" size={16} filled />
-                            <span>Stop</span>
-                          </Button>
-                        ) : (
-                          <Button
-                            variant="filled"
-                            size="md"
-                            disabled={!input.trim()}
-                            onClick={() => handleRun()}
-                          >
-                            <span>Run</span>
-                            <Icon name="keyboard_return" size={16} />
-                          </Button>
+                      <Icon
+                        name="expand_more"
+                        size={17}
+                        className={cn(
+                          'text-on-surface-variant transition-transform duration-150',
+                          systemExpanded && 'rotate-180'
                         )}
+                      />
+                    </button>
+
+                    {systemExpanded && (
+                      <textarea
+                        value={systemInstruction}
+                        onChange={(e) => setSystemInstruction(e.target.value)}
+                        rows={3}
+                        placeholder="Optional tone and style instructions for the model..."
+                        className="mt-2 w-full resize-none rounded-2xl bg-surface-container-high px-3.5 py-2.5 text-[13px] leading-relaxed text-on-surface placeholder:text-on-surface-muted outline-none focus:ring-2 focus:ring-primary-ink"
+                      />
+                    )}
+                  </div>
+                </div>
+
+                {/* Scrollable Conversation Area */}
+                <div className="flex-1 overflow-y-auto px-4 py-5">
+                  <div className="stagger mx-auto flex max-w-[820px] flex-col gap-3">
+                    {turns.length === 0 ? (
+                      <div className="topo-fade flex flex-col items-center justify-center rounded-3xl py-20 text-center [--topo-origin:50%_45%] [--topo-size:720px]">
+                      <HudDecor className="absolute left-1/2 top-1/2 -z-1 w-[640px] max-w-none -translate-x-1/2 -translate-y-1/2 text-on-surface-muted/25" />
+                        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container">
+                          <BrandMark className="h-6 w-6" />
+                        </div>
+                        <h1 className="type-display text-[26px] text-on-surface">
+                          What do you want to build?
+                        </h1>
+                        <p className="mt-1.5 max-w-md text-[13.5px] text-on-surface-variant">
+                          A React + Tailwind + Radix prompt workbench built on calm tonal surfaces.
+                          Try a prompt below or tweak run settings on the right.
+                        </p>
+
+                        <div className="mt-6 flex flex-wrap justify-center gap-2">
+                          {STARTER_CHIPS.map((chip) => (
+                            <button
+                              key={chip}
+                              type="button"
+                              onClick={() => handleRun(chip)}
+                              className="cursor-pointer rounded-full bg-surface-container-high px-4 py-2 text-[13px] text-on-surface transition-colors duration-100 hover:bg-surface-container-highest"
+                            >
+                              {chip}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ) : (
+                      turns.map((turn) => (
+                        <ChatTurn
+                          key={turn.id}
+                          turn={turn}
+                          onEdit={handleEditTurn}
+                          onDelete={handleDeleteTurn}
+                          onRerun={handleRerunFromTurn}
+                          disabled={isGenerating}
+                        />
+                      ))
+                    )}
+                    <div ref={bottomRef} />
+                  </div>
+                </div>
+
+                {/* Floating Pill Prompt Composer */}
+                <div className="shrink-0 px-4 pb-4 pt-2">
+                  <div className="mx-auto max-w-[820px]">
+                    <div className="rounded-3xl bg-surface-container-high px-3.5 py-2.5 ring-1 ring-outline-variant transition-[box-shadow] duration-100 focus-within:ring-outline">
+                      {/* Attached context pills */}
+                      {attachments.length > 0 && (
+                        <div className="mb-2 flex flex-wrap gap-1.5 px-1">
+                          {attachments.map((att) => (
+                            <Badge key={att.id} variant="tonal" className="py-1 pl-2.5 pr-1.5">
+                              <Icon
+                                name={
+                                  att.type === 'code'
+                                    ? 'code'
+                                    : att.type === 'json'
+                                      ? 'data_object'
+                                      : 'description'
+                                }
+                                size={14}
+                              />
+                              <span>{att.name}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setAttachments((prev) => prev.filter((a) => a.id !== att.id))
+                                }
+                                className="ml-0.5 inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full hover:bg-on-primary-container/15"
+                                aria-label={`Remove ${att.name}`}
+                              >
+                                ×
+                              </button>
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+
+                      <textarea
+                        ref={textareaRef}
+                        value={input}
+                        onChange={(e) => {
+                          setInput(e.target.value)
+                          e.target.style.height = 'auto'
+                          e.target.style.height = `${Math.min(180, e.target.scrollHeight)}px`
+                        }}
+                        onKeyDown={(e) => {
+                          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                            e.preventDefault()
+                            handleRun()
+                          }
+                        }}
+                        rows={1}
+                        placeholder="Start typing a prompt..."
+                        className="block max-h-[180px] w-full resize-none bg-transparent px-1.5 py-1 text-[14px] leading-relaxed text-on-surface placeholder:text-on-surface-muted outline-none"
+                      />
+
+                      {/* Bottom Composer Bar */}
+                      <div className="mt-1.5 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1">
+                          <DropdownMenu.Root>
+                            <Tooltip content="Attach sample context">
+                              <DropdownMenu.Trigger asChild>
+                                <Button variant="ghost" size="icon" aria-label="Attach file">
+                                  <Icon name="add_circle" size={20} />
+                                </Button>
+                              </DropdownMenu.Trigger>
+                            </Tooltip>
+                            <DropdownMenu.Portal>
+                              <DropdownMenu.Content
+                                side="top"
+                                align="start"
+                                sideOffset={8}
+                                className="z-50 min-w-[220px] rounded-2xl bg-surface-container-high p-1.5 text-on-surface shadow-xl ring-1 ring-outline-variant"
+                              >
+                                <div className="px-2.5 py-1 text-[11px] font-medium text-on-surface-muted">
+                                  Attach sample file
+                                </div>
+                                {SAMPLE_ATTACHMENTS.map((sample) => (
+                                  <DropdownMenu.Item
+                                    key={sample.id}
+                                    onSelect={() => handleAddAttachment(sample)}
+                                    className="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-2.5 py-2 text-[13px] outline-none hover:bg-surface-container-highest focus:bg-surface-container-highest"
+                                  >
+                                    <span className="flex items-center gap-2">
+                                      <Icon
+                                        name={
+                                          sample.type === 'code'
+                                            ? 'code'
+                                            : sample.type === 'json'
+                                              ? 'data_object'
+                                              : 'description'
+                                        }
+                                        size={16}
+                                        className="text-primary-ink"
+                                      />
+                                      {sample.name}
+                                    </span>
+                                    <span className="font-mono text-[11px] text-on-surface-muted">
+                                      {sample.tokens}t
+                                    </span>
+                                  </DropdownMenu.Item>
+                                ))}
+                              </DropdownMenu.Content>
+                            </DropdownMenu.Portal>
+                          </DropdownMenu.Root>
+
+                          {settings.structuredOutput && (
+                            <Badge variant="tonal">
+                              <Icon name="data_object" size={13} />
+                              JSON mode
+                            </Badge>
+                          )}
+                          {settings.googleSearch && (
+                            <Badge variant="surface">
+                              <Icon name="travel_explore" size={13} />
+                              Search
+                            </Badge>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-2.5">
+                          <span className="hidden font-mono text-[11px] tabular-nums text-on-surface-muted sm:inline">
+                            Ctrl + Enter
+                          </span>
+                          {isGenerating ? (
+                            <Button variant="danger" size="md" onClick={stopGeneration}>
+                              <Icon name="stop" size={16} filled />
+                              <span>Stop</span>
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="filled"
+                              size="md"
+                              disabled={!input.trim()}
+                              onClick={() => handleRun()}
+                            >
+                              <span>Run</span>
+                              <Icon name="keyboard_return" size={16} />
+                            </Button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </AnimatedView>
         </main>
 
         {/* Right Run Settings Inspector */}

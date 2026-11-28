@@ -33,8 +33,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             trailingIcon && 'pr-9.5',
             error
               ? 'ring-[1.5px] ring-danger focus:ring-2 focus:ring-danger'
-              : 'hover:bg-surface-container-highest/75 focus:bg-surface-container-high focus:ring-2 focus:ring-primary/50',
-            'disabled:cursor-not-allowed disabled:opacity-45',
+              : 'hover:bg-surface-container-highest/75 focus:bg-surface-container-high focus:ring-2 focus:ring-primary-ink',
+            'disabled:cursor-not-allowed disabled:opacity-45 disabled:grayscale',
             className
           )}
           {...props}

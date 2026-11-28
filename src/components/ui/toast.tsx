@@ -53,7 +53,7 @@ export function ToastViewport({
                 ? 'text-tertiary'
                 : toast.variant === 'danger'
                   ? 'text-danger'
-                  : 'text-primary'
+                  : 'text-primary-ink'
             )}
           />
           <div className="min-w-0 flex-1">
@@ -69,7 +69,7 @@ export function ToastViewport({
                 toast.onAction?.()
                 onDismiss(toast.id)
               }}
-              className="cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary-container"
+              className="cursor-pointer rounded-full px-2.5 py-1 text-xs font-medium text-primary-ink transition-colors hover:bg-primary hover:text-on-primary"
             >
               {toast.actionLabel}
             </button>

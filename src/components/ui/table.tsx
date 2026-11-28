@@ -26,7 +26,7 @@ export function TableRow({ className, ...props }: React.HTMLAttributes<HTMLTable
   return (
     <tr
       className={cn(
-        'transition-colors duration-75 hover:bg-surface-container-high/70 data-[selected=true]:bg-primary-container/40',
+        'transition-colors duration-75 hover:bg-surface-container-high/70 data-[selected=true]:bg-surface-container-highest',
         className
       )}
       {...props}

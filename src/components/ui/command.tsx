@@ -81,7 +81,7 @@ export function CommandPalette({
           <DialogPrimitive.Content
             onKeyDown={handleKeyDown}
             aria-describedby={undefined}
-            className="m3-dialog pointer-events-auto relative w-[min(92vw,560px)] overflow-hidden rounded-[26px] bg-surface-container text-on-surface shadow-2xl ring-1 ring-outline-variant focus:outline-none"
+            className="m3-dialog pointer-events-auto relative w-[min(92vw,560px)] overflow-hidden rounded-3xl bg-surface-container text-on-surface shadow-2xl ring-1 ring-outline-variant focus:outline-none"
           >
           <DialogPrimitive.Title className="sr-only">Command palette</DialogPrimitive.Title>
           <div className="flex items-center gap-3 border-b border-outline-variant px-4 py-3">
@@ -106,7 +106,7 @@ export function CommandPalette({
             ) : (
               groups.map(([groupName, groupItems]) => (
                 <div key={groupName} className="mb-2 last:mb-0">
-                  <div className="px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-on-surface-muted">
+                  <div className="px-3 py-1.5 type-label text-on-surface-muted">
                     {groupName}
                   </div>
                   {groupItems.map((item) => {
@@ -125,7 +125,7 @@ export function CommandPalette({
                         className={cn(
                           'flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left text-[13.5px] transition-colors duration-75',
                           isActive
-                            ? 'bg-primary-container text-on-primary-container'
+                            ? 'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container'
                             : 'text-on-surface hover:bg-surface-container-high'
                         )}
                       >

@@ -60,7 +60,7 @@ export const DropdownMenuCheckboxItem = React.forwardRef<
   >
     <span className="absolute left-2.5 flex h-4 w-4 items-center justify-center">
       <DropdownMenuPrimitive.ItemIndicator>
-        <Icon name="check" size={16} className="text-primary" />
+        <Icon name="check" size={16} className="text-primary-ink" />
       </DropdownMenuPrimitive.ItemIndicator>
     </span>
     {children}
@@ -74,7 +74,7 @@ export const DropdownMenuLabel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Label
     ref={ref}
-    className={cn('px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-on-surface-muted', className)}
+    className={cn('px-3 py-1.5 type-label text-on-surface-muted', className)}
     {...props}
   />
 ))

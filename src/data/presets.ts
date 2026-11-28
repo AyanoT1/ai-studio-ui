@@ -62,10 +62,10 @@ export const DEFAULT_RUN_SETTINGS: RunSettings = {
 export const SAMPLE_ATTACHMENTS: Attachment[] = [
   {
     id: 'att-theme',
-    name: 'm3-tokens.css',
+    name: 'tonal-tokens.css',
     type: 'code',
     tokens: 184,
-    preview: ':root { --surface-dim: #131314; --surface-container: #1e1f20; --primary: #a8c7fa; }',
+    preview: '.dark { --surface-dim: #0e1011; --surface-container: #1f2325; --primary: #f8f546; }',
   },
   {
     id: 'att-schema',
@@ -86,8 +86,8 @@ export const SAMPLE_ATTACHMENTS: Attachment[] = [
 export const SAVED_PROMPTS: SavedPrompt[] = [
   {
     id: 'prompt-m3-design',
-    title: 'Material 3 Tonal Design System',
-    description: 'Compare Material 3 tonal surfaces against boxed border-heavy dashboards.',
+    title: 'Tonal Design System',
+    description: 'Compare tonal surfaces against boxed border-heavy dashboards.',
     category: 'Chat',
     updatedAt: 'Just now',
     systemInstruction:
@@ -97,7 +97,7 @@ export const SAVED_PROMPTS: SavedPrompt[] = [
         id: 't-1',
         role: 'user',
         content:
-          'Why does this React + Tailwind workbench feel like Google AI Studio instead of a generic shadcn template?',
+          'Why does this React + Tailwind workbench feel calmer than a generic shadcn template?',
       },
       {
         id: 't-2',
@@ -105,35 +105,35 @@ export const SAVED_PROMPTS: SavedPrompt[] = [
         modelId: 'gemini-2.5-pro',
         thinkingMs: 1240,
         latencyMs: 1680,
-        thoughts: `The user is asking about the concrete visual and architectural differences between a default shadcn/Vercel aesthetic and Google AI Studio's pared-down Material 3 aesthetic.
-1. Contrast tonal surface stepping (#131314 -> #1e1f20 -> #282a2c) against bordered cards.
-2. Highlight pill geometry (rounded-full buttons, nav indicators, chips) and softer 16px-24px containers.
+        thoughts: `The user is asking about the concrete visual and architectural differences between a default shadcn/Vercel aesthetic and a pared-down tonal aesthetic.
+1. Contrast tonal surface stepping (#0e1011 -> #1f2325 -> #292e30) against bordered cards.
+2. Highlight pill geometry (rounded-full buttons, nav indicators, chips) and softer 12px-16px containers.
 3. Explain the runtime performance habits: local state, short 100ms transitions, zero network waterfalls.
 Keep it crisp with a quick token snippet.`,
         content: `Three deliberate choices separate this UI from a default bordered template:
 
 ### 1. Tonal surfaces instead of box borders
 Instead of outlining every button and card with \`border-zinc-800\`, hierarchy comes from quiet background steps:
-- **Canvas:** \`#131314\`
-- **Panels & cards:** \`#1e1f20\`
-- **Interactive fills & hovers:** \`#282a2c\` → \`#333538\`
+- **Canvas:** \`#0e1011\`
+- **Panels & cards:** \`#1f2325\`
+- **Interactive fills & hovers:** \`#292e30\` → \`#343a3c\`
 
-### 2. Material 3 geometry & calm accents
+### 2. One loud signal color
 - **Full pills (\`rounded-full\`)** for primary buttons, active nav items, and chips.
-- **Soft Google Blue (\`#a8c7fa\`)** on dark surfaces instead of harsh pure-white-on-black contrast.
-- **Material Symbols Outlined** icons paired with an open geometric sans (\`DM Sans\`).
+- **Solid signal yellow (\`#F8F546\`)** for every primary action in both modes — never faded, so it never turns olive on graphite.
+- **Type by intent:** \`Manrope\` for all UI and body text, wide \`Archivo Expanded\` only for titles and KPIs, \`JetBrains Mono\` for IDs and labels.
 
 ### 3. Zero-latency client state
 Every control in the **Run settings** inspector updates local React state with \`100ms\` transitions and \`tabular-nums\`, so dragging sliders or switching tools never jitters or waits on a server.
 
 \`\`\`css
-/* Core M3 dark tonal tokens */
+/* Core dark tonal tokens */
 .dark {
-  --surface-dim: #131314;
-  --surface-container: #1e1f20;
-  --surface-container-high: #282a2c;
-  --primary: #a8c7fa;
-  --on-primary: #062e6f;
+  --surface-dim: #0e1011;
+  --surface-container: #1f2325;
+  --surface-container-high: #292e30;
+  --primary: #f8f546;
+  --on-primary: #17190f;
 }
 \`\`\`
 
@@ -298,10 +298,10 @@ export function buildSimulatedResponse(
   if (lower.includes('code') || lower.includes('react') || lower.includes('css') || lower.includes('component') || lower.includes('tailwind')) {
     return {
       thoughts: `Analyzing frontend architecture request with ${model.name} (temperature ${settings.temperature.toFixed(1)}).
-- Keep the component surface minimal and accessible (Radix primitive + M3 tonal styling).
+- Keep the component surface minimal and accessible (Radix primitive + tonal styling).
 - Avoid layout shifts by using fixed heights and tabular numerals.
 - Provide copy-pasteable TypeScript/Tailwind snippet.`,
-      content: `Here is a clean, pared-down Material 3 pattern you can drop directly into your React + Tailwind app:
+      content: `Here is a clean, pared-down tonal pattern you can drop directly into your React + Tailwind app:
 
 \`\`\`tsx
 export function TonalActionPill({

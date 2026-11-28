@@ -8,7 +8,7 @@ const alertVariants = cva(
   {
     variants: {
       variant: {
-        info: 'bg-primary-container text-on-primary-container',
+        info: 'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container',
         surface: 'bg-surface-container-high text-on-surface',
         success: 'bg-tertiary-container text-on-tertiary-container',
         warning: 'bg-warning-container text-on-warning-container',

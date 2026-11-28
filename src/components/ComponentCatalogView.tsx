@@ -82,33 +82,24 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import type { ToastItem } from '@/components/ui/toast'
+import { CATALOG_SUBNAV, type CatalogCategory } from '@/data/navigation'
 
-type Category =
-  | 'All'
-  | 'Buttons & Actions'
-  | 'Inputs & Forms'
-  | 'Overlays & Modals'
-  | 'Feedback & Status'
-  | 'Data & Layout'
+type Category = CatalogCategory
 
-const CATEGORIES: Category[] = [
-  'All',
-  'Buttons & Actions',
-  'Inputs & Forms',
-  'Overlays & Modals',
-  'Feedback & Status',
-  'Data & Layout',
-]
+const CATEGORIES: Category[] = CATALOG_SUBNAV.map((c) => c.id)
 
 const TOKEN_SWATCHES = [
-  { token: '--surface-dim', label: 'Surface Dim', bg: 'bg-surface-dim' },
+  { token: '--surface-dim', label: 'Canvas', bg: 'bg-surface-dim' },
   { token: '--surface', label: 'Surface', bg: 'bg-surface' },
   { token: '--surface-container', label: 'Container', bg: 'bg-surface-container' },
-  { token: '--surface-container-high', label: 'Container High', bg: 'bg-surface-container-high' },
-  { token: '--primary', label: 'Primary', bg: 'bg-primary' },
-  { token: '--primary-container', label: 'Primary Tonal', bg: 'bg-primary-container' },
+  { token: '--surface-container-high', label: 'Raised', bg: 'bg-surface-container-high' },
+  { token: '--primary', label: 'Signal', bg: 'bg-primary' },
+  { token: '--primary-ink', label: 'Ink', bg: 'bg-primary-ink' },
+  { token: '--nav-active-bg', label: 'Graphite', bg: 'bg-nav-active' },
+  { token: '--signal-cyan', label: 'Stripe', bg: 'signal-stripe' },
   { token: '--tertiary', label: 'Success', bg: 'bg-tertiary' },
   { token: '--warning', label: 'Warning', bg: 'bg-warning' },
+  { token: '--notify', label: 'Notify', bg: 'bg-notify' },
   { token: '--danger', label: 'Danger', bg: 'bg-danger' },
 ]
 
@@ -145,7 +136,7 @@ function CatalogCard({
   return (
     <section
       className={cn(
-        'flex flex-col rounded-[24px] bg-surface-container p-5 transition-colors duration-100',
+        'flex flex-col rounded-3xl bg-surface-container p-5 transition-colors duration-100',
         wide && 'lg:col-span-2'
       )}
     >
@@ -202,6 +193,8 @@ interface ComponentCatalogViewProps {
   onToggleTheme: () => void
   onOpenCommand: () => void
   onNotify: (toast: Omit<ToastItem, 'id'>) => void
+  category: Category
+  onCategoryChange: (category: Category) => void
 }
 
 const TABLE_ROWS = [
@@ -216,9 +209,10 @@ export function ComponentCatalogView({
   onToggleTheme,
   onOpenCommand,
   onNotify,
+  category,
+  onCategoryChange: setCategory,
 }: ComponentCatalogViewProps) {
   const [search, setSearch] = useState('')
-  const [category, setCategory] = useState<Category>('All')
 
   // Interactive demo states
   const [segment, setSegment] = useState<'flash' | 'pro' | 'ultra'>('pro')
@@ -252,8 +246,9 @@ export function ComponentCatalogView({
         category: 'Buttons & Actions' as Category,
         keywords: 'button pill filled tonal ghost danger icon cta',
         file: 'ui/button.tsx',
-        description: 'Full pill geometry with tonal fills and crisp 100ms state transitions.',
-        code: `<Button variant="filled">Run prompt</Button>
+        description: 'Confirm is signal yellow, cancel is a neutral white plate; tonal fills for everything else.',
+        code: `<Button variant="filled">Confirm</Button>
+<Button variant="neutral">Cancel</Button>
 <Button variant="tonal">Get code</Button>
 <Button variant="surface">Compare</Button>
 <Button variant="outlined">Export</Button>
@@ -262,9 +257,10 @@ export function ComponentCatalogView({
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="filled">
-                <Icon name="play_arrow" size={17} />
-                Filled
+                <Icon name="check" size={17} />
+                Confirm
               </Button>
+              <Button variant="neutral">Cancel</Button>
               <Button variant="tonal">
                 <Icon name="code" size={16} />
                 Tonal
@@ -339,12 +335,12 @@ export function ComponentCatalogView({
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {chips.map((chip) => (
-                <Badge key={chip} variant="tonal" className="py-1 pl-3 pr-1.5">
+                <Badge key={chip} variant="surface" className="py-1 pl-3 pr-1.5">
                   <span>{chip}</span>
                   <button
                     type="button"
                     onClick={() => setChips((prev) => prev.filter((c) => c !== chip))}
-                    className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full hover:bg-primary/20"
+                    className="inline-flex h-4 w-4 cursor-pointer items-center justify-center rounded-full hover:bg-on-surface/10"
                   >
                     ×
                   </button>
@@ -440,7 +436,7 @@ export function ComponentCatalogView({
                   className={cn(
                     'flex cursor-pointer items-center gap-2.5 rounded-2xl p-2.5 transition-colors duration-100',
                     radioVal === opt.id
-                      ? 'bg-primary-container text-on-primary-container'
+                      ? 'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container'
                       : 'bg-surface-container-high text-on-surface hover:bg-surface-container-highest'
                   )}
                 >
@@ -510,7 +506,7 @@ export function ComponentCatalogView({
         file: 'ui/dialog.tsx · ui/sheet.tsx',
         description: 'Emphasized-decelerate Material 3 enter/exit animations on modals and drawers.',
         code: `<Dialog open={open} onOpenChange={setOpen}>
-  <DialogContent className="rounded-[28px]">...</DialogContent>
+  <DialogContent className="rounded-3xl">...</DialogContent>
 </Dialog>
 
 <Sheet>
@@ -549,7 +545,7 @@ export function ComponentCatalogView({
                         className={cn(
                           'flex h-9 cursor-pointer items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors duration-100',
                           settingsTab === item.id
-                            ? 'bg-primary-container text-on-primary-container'
+                            ? 'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container'
                             : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
                         )}
                       >
@@ -1243,12 +1239,12 @@ export function ComponentCatalogView({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Top Sticky Header */}
-      <header className="flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-5">
+      <header className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-5">
         <div className="flex items-center gap-2.5">
           <span className="text-[15px] font-medium tracking-[-0.01em] text-on-surface">
             UI Catalog
           </span>
-          <Badge variant="tonal">28 M3 primitives</Badge>
+          <Badge variant="surface">28 primitives</Badge>
         </div>
 
         <div className="flex items-center gap-2">
@@ -1269,14 +1265,18 @@ export function ComponentCatalogView({
       <div className="flex-1 overflow-y-auto px-5 py-6">
         <div className="mx-auto max-w-6xl space-y-6">
           {/* Intro + Filter Bar */}
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <h1 className="text-[22px] font-medium tracking-[-0.02em] text-on-surface">
-                Material 3 Tonal Component System
+          <div className="topo-fade -mx-5 -mt-6 flex flex-col gap-4 px-5 pb-1 pt-6 [--topo-size:760px] md:flex-row md:items-end md:justify-between">
+            <div className="relative pl-4">
+              <span aria-hidden="true" className="signal-stripe-v absolute inset-y-1 left-0 w-[3px]" />
+              <span className="mb-1 inline-block bg-on-surface px-1.5 py-px type-label text-surface">
+                Design system
+              </span>
+              <h1 className="type-display text-[26px] text-on-surface">
+                Signal Component System
               </h1>
               <p className="mt-1 text-[13.5px] text-on-surface-variant">
-                Every Radix / shadcn/ui primitive powering this app—adapted to Google AI Studio&apos;s
-                borderless tonal surfaces, pill geometry, and crisp M3 motion curves.
+                Every Radix / shadcn/ui primitive powering this app—signal-yellow actions on tonal
+                graphite surfaces, terrain contours, and crisp emphasized-decelerate motion.
               </p>
             </div>
 
@@ -1301,7 +1301,7 @@ export function ComponentCatalogView({
                 className={cn(
                   'h-8 cursor-pointer rounded-full px-3.5 text-xs font-medium transition-colors duration-100',
                   category === cat
-                    ? 'bg-primary-container text-on-primary-container'
+                    ? 'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container'
                     : 'bg-surface-container text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
                 )}
               >
@@ -1312,14 +1312,14 @@ export function ComponentCatalogView({
 
           {/* Interactive Design Token Strip */}
           {category === 'All' && !search.trim() && (
-            <div className="rounded-[22px] bg-surface-container p-4">
+            <div className="rounded-3xl bg-surface-container p-4">
               <div className="mb-2.5 flex items-center justify-between text-xs">
                 <span className="font-medium text-on-surface">
-                  Active Tonal Tokens ({theme === 'dark' ? 'Dark' : 'Light'})
+                  Active Signal Tokens ({theme === 'dark' ? 'Dark' : 'Light'})
                 </span>
                 <span className="text-on-surface-muted">Click any swatch to copy CSS variable</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-9">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-12">
                 {TOKEN_SWATCHES.map((swatch) => (
                   <button
                     key={swatch.token}
@@ -1358,7 +1358,7 @@ export function ComponentCatalogView({
               No components match &ldquo;{search}&rdquo;.
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="stagger grid grid-cols-1 gap-4 lg:grid-cols-2">
               {filteredItems.map((item) => (
                 <CatalogCard
                   key={item.id}

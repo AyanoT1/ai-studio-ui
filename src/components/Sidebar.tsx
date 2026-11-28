@@ -1,18 +1,38 @@
+import { Fragment, useRef, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Icon } from '@/components/ui/icon'
 import { Tooltip } from '@/components/ui/tooltip'
+import { HudDecor } from '@/components/ui/hud-decor'
 import type { NavSection } from '@/types/studio'
+import {
+  ARCHIVED_ACCENTS,
+  THEME_OPTIONS,
+  type ThemeAccent,
+  type ThemeMode,
+} from '@/data/theme'
+
+export interface SidebarSubMenu {
+  title: string
+  items: Array<{ id: string; label: string; icon: string; count?: number }>
+  activeId: string
+  onSelect: (id: string) => void
+}
 
 interface SidebarProps {
   collapsed: boolean
   onToggleCollapse: () => void
   activeSection: NavSection
   onSelectSection: (section: NavSection) => void
+  subMenus: Partial<Record<NavSection, SidebarSubMenu>>
+  openMenu: NavSection | null
+  onCloseMenu: () => void
   onNewPrompt: () => void
   onOpenApiKeys: () => void
   hasApiKey: boolean
-  theme: 'dark' | 'light'
+  theme: ThemeMode
+  accent: ThemeAccent
   onToggleTheme: () => void
+  onSelectTheme: (mode: ThemeMode, accent: ThemeAccent) => void
 }
 
 const NAV_ITEMS: Array<{
@@ -20,29 +40,69 @@ const NAV_ITEMS: Array<{
   label: string
   icon: string
   badge?: string
+  /** Unread/updated marker — orange notification diamond. */
+  notify?: boolean
 }> = [
   { id: 'catalog', label: 'UI Catalog', icon: 'widgets', badge: '28' },
   { id: 'chat', label: 'Chat', icon: 'chat_bubble_outline' },
   { id: 'stream', label: 'Stream', icon: 'graphic_eq', badge: 'Live' },
   { id: 'build', label: 'Build', icon: 'deployed_code' },
-  { id: 'library', label: 'My Library', icon: 'folder_open' },
+  { id: 'library', label: 'My Library', icon: 'folder_open', notify: true },
 ]
+
+const ROW =
+  'flex h-9 w-full cursor-pointer items-center rounded-full text-[13.5px] font-medium transition-colors duration-100'
+const ROW_IDLE = 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
+/** Active rows: graphite plate (light) / raised graphite (dark) with terrain lines. */
+const ROW_ACTIVE = 'topo topo-inverse bg-nav-active text-on-nav-active [--topo-size:420px]'
+
+/** Slanted twin-bar brand mark. */
+export function BrandMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+      <path d="M7 3h6.5L8.5 21H2z" />
+      <path d="M15.5 3H22l-5 18h-6.5z" opacity="0.55" />
+    </svg>
+  )
+}
 
 export function Sidebar({
   collapsed,
   onToggleCollapse,
   activeSection,
   onSelectSection,
+  subMenus,
+  openMenu,
+  onCloseMenu,
   onNewPrompt,
   onOpenApiKeys,
   hasApiKey,
   theme,
+  accent,
   onToggleTheme,
+  onSelectTheme,
 }: SidebarProps) {
+  // Keep the last sub-menu mounted while it slides back out.
+  const lastMenuRef = useRef<NavSection | null>(openMenu)
+  if (openMenu) lastMenuRef.current = openMenu
+  const shownMenuId = lastMenuRef.current
+  const shownMenu = shownMenuId ? subMenus[shownMenuId] : undefined
+  const menuOpen = Boolean(openMenu && subMenus[openMenu])
+  const pad = collapsed ? 'justify-center px-0' : 'gap-3 px-3.5'
+
+  const withTooltip = (key: string, label: string, node: ReactNode) =>
+    collapsed ? (
+      <Tooltip key={key} content={label} side="right">
+        {node}
+      </Tooltip>
+    ) : (
+      <Fragment key={key}>{node}</Fragment>
+    )
+
   return (
     <aside
       className={cn(
-        'flex h-full shrink-0 flex-col bg-surface-dim px-2.5 py-2.5 transition-[width] duration-150 select-none',
+        'flex h-full shrink-0 flex-col bg-surface-dim px-2.5 py-2.5 transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] select-none',
         collapsed ? 'w-[64px]' : 'w-[232px]'
       )}
     >
@@ -54,11 +114,9 @@ export function Sidebar({
             onClick={() => onSelectSection('chat')}
             className="flex cursor-pointer items-center gap-2 rounded-full py-1 pr-2 text-left focus:outline-none"
           >
-            <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-primary" fill="currentColor">
-              <path d="M12 2c.7 4.9 4.9 9.1 9.8 9.8-4.9.7-9.1 4.9-9.8 9.8-.7-4.9-4.9-9.1-9.8-9.8C7.1 11.1 11.3 6.9 12 2z" />
-            </svg>
-            <span className="text-[15px] font-medium tracking-[-0.015em] text-on-surface">
-              AI Studio <span className="font-normal text-on-surface-variant">UI</span>
+            <BrandMark className="h-5 w-5 shrink-0 text-primary-ink" />
+            <span className="type-display text-[14px] uppercase text-on-surface">
+              Tonal<span className="text-on-surface-muted">/</span>Studio
             </span>
           </button>
         )}
@@ -82,7 +140,7 @@ export function Sidebar({
             type="button"
             onClick={onNewPrompt}
             className={cn(
-              'flex h-10 w-full cursor-pointer items-center rounded-full bg-primary-container text-[13.5px] font-medium text-on-primary-container transition-colors duration-100 hover:bg-primary/20',
+              'flex h-10 w-full cursor-pointer items-center rounded-full bg-primary-container inset-ring inset-ring-primary-container-edge text-[13.5px] font-medium text-on-primary-container transition-colors duration-100 hover:bg-primary-container-hover',
               collapsed ? 'justify-center px-0' : 'gap-2.5 px-4'
             )}
           >
@@ -92,105 +150,177 @@ export function Sidebar({
         </Tooltip>
       </div>
 
-      {/* Main Nav Items */}
-      <nav className="flex flex-1 flex-col gap-0.5">
-        {NAV_ITEMS.map((item) => {
-          const active = activeSection === item.id
-          const btn = (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelectSection(item.id)}
-              className={cn(
-                'flex h-9 w-full cursor-pointer items-center rounded-full text-[13.5px] font-medium transition-colors duration-100',
-                collapsed ? 'justify-center px-0' : 'gap-3 px-3.5',
-                active
-                  ? 'bg-surface-container-high text-on-surface'
-                  : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
-              )}
-            >
-              <Icon
-                name={item.icon}
-                size={19}
-                filled={active}
-                className={active ? 'text-primary' : undefined}
-              />
+      {/* Sliding navigation stack: root menu ⇄ drill-down sub-menu */}
+      <div className="relative -mx-2.5 grid flex-1 overflow-hidden px-2.5">
+        <nav
+          aria-label="Main"
+          inert={menuOpen}
+          className={cn(
+            'flex flex-col gap-0.5 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] [grid-area:1/1]',
+            menuOpen ? 'pointer-events-none -translate-x-[35%] opacity-0' : 'translate-x-0 opacity-100'
+          )}
+        >
+          {NAV_ITEMS.map((item) => {
+            const active = activeSection === item.id
+            const hasSub = Boolean(subMenus[item.id])
+            return withTooltip(
+              item.id,
+              item.label,
+              <button
+                type="button"
+                onClick={() => onSelectSection(item.id)}
+                aria-current={active ? 'page' : undefined}
+                className={cn(ROW, pad, active ? ROW_ACTIVE : ROW_IDLE)}
+              >
+                <Icon
+                  name={item.icon}
+                  size={19}
+                  filled={active}
+                  className={active ? 'text-nav-active-icon' : undefined}
+                />
+                {!collapsed && (
+                  <>
+                    <span className="flex-1 text-left">{item.label}</span>
+                    {item.badge && (
+                      <span
+                        className={cn(
+                          'rounded-full px-2 py-0.5 text-[10px] font-medium',
+                          active
+                            ? 'bg-primary text-on-primary'
+                            : 'bg-surface-container-high text-on-surface-variant'
+                        )}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                    {item.notify && !active && <NotifyDiamond />}
+                    {hasSub && (
+                      <Icon name="chevron_right" size={16} className="-mr-1.5 text-on-surface-muted" />
+                    )}
+                  </>
+                )}
+              </button>
+            )
+          })}
+
+          <div className="my-2.5 h-px bg-outline-variant/70" />
+
+          <Tooltip content={hasApiKey ? 'API key connected' : 'Get / set API key'} side="right">
+            <button type="button" onClick={onOpenApiKeys} className={cn(ROW, pad, ROW_IDLE)}>
+              <Icon name="key" size={19} className={hasApiKey ? 'text-tertiary' : undefined} />
               {!collapsed && (
                 <>
-                  <span className="flex-1 text-left">{item.label}</span>
-                  {item.badge && (
-                    <span className="rounded-full bg-tertiary-container px-2 py-0.5 text-[10px] font-medium text-on-tertiary-container">
-                      {item.badge}
-                    </span>
+                  <span className="flex-1 text-left">Get API key</span>
+                  {hasApiKey && (
+                    <span className="h-2 w-2 rounded-full bg-tertiary" title="Live API enabled" />
                   )}
                 </>
               )}
             </button>
-          )
+          </Tooltip>
+        </nav>
 
-          return collapsed ? (
-            <Tooltip key={item.id} content={item.label} side="right">
-              {btn}
-            </Tooltip>
-          ) : (
-            btn
-          )
-        })}
+        <nav
+          aria-label={shownMenu ? shownMenu.title : 'Sub-menu'}
+          inert={!menuOpen}
+          className={cn(
+            'flex flex-col gap-0.5 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] [grid-area:1/1]',
+            menuOpen ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-full opacity-0'
+          )}
+        >
+          {shownMenu && (
+            <>
+              {withTooltip(
+                'back',
+                'Back to main menu',
+                <button
+                  type="button"
+                  onClick={onCloseMenu}
+                  className={cn(ROW, collapsed ? 'justify-center px-0' : 'gap-2 px-2.5', 'mb-1', ROW_IDLE)}
+                >
+                  <Icon name="arrow_back" size={19} />
+                  {!collapsed && (
+                    <span className="flex-1 truncate text-left text-[14px] text-on-surface">
+                      {shownMenu.title}
+                    </span>
+                  )}
+                </button>
+              )}
 
-        <div className="my-2.5 h-px bg-outline-variant/70" />
+              {!collapsed && (
+                <span className="px-3.5 pb-1 pt-1.5 type-label text-on-surface-muted">
+                  Browse
+                </span>
+              )}
 
-        {/* API Key shortcut */}
-        <Tooltip content={hasApiKey ? 'Gemini API Key connected' : 'Get / set API key'} side="right">
-          <button
-            type="button"
-            onClick={onOpenApiKeys}
-            className={cn(
-              'flex h-9 w-full cursor-pointer items-center rounded-full text-[13.5px] font-medium text-on-surface-variant transition-colors duration-100 hover:bg-surface-container hover:text-on-surface',
-              collapsed ? 'justify-center px-0' : 'gap-3 px-3.5'
-            )}
-          >
-            <Icon
-              name="key"
-              size={19}
-              className={hasApiKey ? 'text-tertiary' : undefined}
-            />
-            {!collapsed && (
-              <>
-                <span className="flex-1 text-left">Get API key</span>
-                {hasApiKey && (
-                  <span className="h-2 w-2 rounded-full bg-tertiary" title="Live API enabled" />
-                )}
-              </>
-            )}
-          </button>
-        </Tooltip>
-      </nav>
+              {shownMenu.items.map((sub, i) => {
+                const active = shownMenu.activeId === sub.id
+                return withTooltip(
+                  sub.id,
+                  sub.label,
+                  <button
+                    type="button"
+                    onClick={() => shownMenu.onSelect(sub.id)}
+                    aria-current={active ? 'true' : undefined}
+                    style={{ transitionDelay: menuOpen ? `${60 + i * 25}ms` : '0ms' }}
+                    className={cn(
+                      ROW,
+                      pad,
+                      'transition-[background-color,color,transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)]',
+                      menuOpen ? 'translate-x-0 opacity-100' : 'translate-x-3 opacity-0',
+                      active ? ROW_ACTIVE : ROW_IDLE
+                    )}
+                  >
+                    <Icon
+                      name={sub.icon}
+                      size={18}
+                      filled={active}
+                      className={active ? 'text-nav-active-icon' : undefined}
+                    />
+                    {!collapsed && (
+                      <>
+                        <span className="flex-1 truncate text-left">{sub.label}</span>
+                        {sub.count !== undefined && (
+                          <span
+                            className={cn(
+                              'font-mono text-[11px] tabular-nums',
+                              active ? 'text-on-nav-active/70' : 'text-on-surface-muted'
+                            )}
+                          >
+                            {sub.count}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </button>
+                )
+              })}
+            </>
+          )}
+        </nav>
+      </div>
 
       {/* Bottom utilities */}
       <div className="mt-auto flex flex-col gap-0.5 pt-2">
-        <Tooltip content={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} side="right">
-          <button
-            type="button"
-            onClick={onToggleTheme}
-            className={cn(
-              'flex h-9 w-full cursor-pointer items-center rounded-full text-[13px] font-medium text-on-surface-variant transition-colors duration-100 hover:bg-surface-container hover:text-on-surface',
-              collapsed ? 'justify-center px-0' : 'gap-3 px-3.5'
-            )}
-          >
-            <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} size={18} />
-            {!collapsed && <span>{theme === 'dark' ? 'Light theme' : 'Dark theme'}</span>}
-          </button>
-        </Tooltip>
+        {!collapsed && (
+          <HudDecor variant="rail" className="mx-3.5 mb-3 w-[calc(100%-1.75rem)] text-on-surface-muted/50" />
+        )}
+        {collapsed ? (
+          <Tooltip content={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} side="right">
+            <button type="button" onClick={onToggleTheme} className={cn(ROW, pad, ROW_IDLE)}>
+              <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} size={18} />
+            </button>
+          </Tooltip>
+        ) : (
+          <ThemeSwitch mode={theme} accent={accent} onSelect={onSelectTheme} />
+        )}
 
         <Tooltip content="View source on GitHub" side="right">
           <a
             href="https://github.com/AyanoT1/ai-studio-ui"
             target="_blank"
             rel="noreferrer"
-            className={cn(
-              'flex h-9 w-full items-center rounded-full text-[13px] font-medium text-on-surface-variant transition-colors duration-100 hover:bg-surface-container hover:text-on-surface',
-              collapsed ? 'justify-center px-0' : 'gap-3 px-3.5'
-            )}
+            className={cn(ROW, pad, 'text-[13px]', ROW_IDLE)}
           >
             <Icon name="code" size={18} />
             {!collapsed && <span>GitHub repo</span>}
@@ -198,5 +328,70 @@ export function Sidebar({
         </Tooltip>
       </div>
     </aside>
+  )
+}
+
+/** 4-way theme switch: {light, dark} × {signal, cobalt}. Archived accents render disabled. */
+function ThemeSwitch({
+  mode,
+  accent,
+  onSelect,
+}: {
+  mode: ThemeMode
+  accent: ThemeAccent
+  onSelect: (mode: ThemeMode, accent: ThemeAccent) => void
+}) {
+  return (
+    <div className="mb-1 flex items-center justify-between gap-2 px-3.5 py-1">
+      <span className="type-label text-on-surface-muted">
+        Theme
+      </span>
+      <div role="radiogroup" aria-label="Theme" className="flex items-center gap-1">
+        {THEME_OPTIONS.map((opt) => {
+          const archived = ARCHIVED_ACCENTS.includes(opt.accent)
+          const selected = opt.mode === mode && opt.accent === accent
+          return (
+            <Tooltip
+              key={`${opt.mode}-${opt.accent}`}
+              content={archived ? `${opt.label} — archived for later` : opt.label}
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                aria-label={opt.label}
+                aria-disabled={archived}
+                onClick={() => !archived && onSelect(opt.mode, opt.accent)}
+                className={cn(
+                  'relative h-6 w-6 overflow-hidden rounded-md ring-1 ring-outline transition-[box-shadow,opacity] duration-100',
+                  archived ? 'cursor-not-allowed opacity-35' : 'cursor-pointer hover:ring-2',
+                  selected && 'ring-2 ring-primary-ink ring-offset-2 ring-offset-surface-dim'
+                )}
+                style={{ background: opt.preview.surface }}
+              >
+                <span
+                  className="absolute bottom-0 right-0 h-3 w-3"
+                  style={{ background: opt.preview.accent, clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }}
+                />
+                {opt.mode === 'dark' && (
+                  <span className="absolute left-1 top-1 h-1 w-1 rounded-full bg-[#a0aaa9]" />
+                )}
+              </button>
+            </Tooltip>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** Orange diamond marking something new or needing attention. */
+export function NotifyDiamond({ className }: { className?: string }) {
+  return (
+    <span
+      aria-label="Updated"
+      role="img"
+      className={cn('inline-block h-2 w-2 rotate-45 bg-notify ring-2 ring-notify/25', className)}
+    />
   )
 }

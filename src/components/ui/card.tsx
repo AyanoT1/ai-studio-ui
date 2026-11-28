@@ -2,7 +2,7 @@ import * as React from 'react'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
-const cardVariants = cva('rounded-[22px] text-on-surface transition-colors duration-100', {
+const cardVariants = cva('rounded-3xl text-on-surface transition-colors duration-100', {
   variants: {
     variant: {
       tonal: 'bg-surface-container',

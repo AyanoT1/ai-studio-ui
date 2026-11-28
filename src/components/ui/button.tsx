@@ -4,20 +4,22 @@ import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '@/lib/utils'
 
 /**
- * Pared-down Material 3 Button (shadcn/Radix pattern).
- * - Full pill geometry (`rounded-full`)
- * - Tonal surface fills instead of boxy borders
- * - Fast 100ms state transitions for snappy desktop feel
+ * Signal Button (shadcn/Radix pattern).
+ * - `filled`  → confirm / primary: solid signal yellow, graphite text
+ * - `neutral` → cancel / dismiss: plain white plate (light gray in dark mode)
+ * - Full pill geometry, tonal fills instead of boxy borders, 100ms transitions
  */
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-medium transition-colors duration-100 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 disabled:pointer-events-none disabled:opacity-45',
+  'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-medium transition-colors duration-100 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink disabled:pointer-events-none disabled:opacity-45 disabled:grayscale',
   {
     variants: {
       variant: {
         filled:
-          'bg-primary text-on-primary hover:bg-primary-hover active:opacity-90',
+          'bg-primary text-on-primary hover:bg-primary-hover active:brightness-95',
+        neutral:
+          'bg-neutral-action text-on-neutral-action ring-1 ring-outline-variant hover:bg-neutral-action-hover',
         tonal:
-          'bg-primary-container text-on-primary-container hover:bg-primary/20',
+          'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container hover:bg-primary-container-hover',
         surface:
           'bg-surface-container-high text-on-surface hover:bg-surface-container-highest',
         outlined:

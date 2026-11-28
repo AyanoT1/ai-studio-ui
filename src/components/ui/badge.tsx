@@ -7,7 +7,7 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        tonal: 'bg-primary-container text-on-primary-container',
+        tonal: 'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container',
         surface: 'bg-surface-container-high text-on-surface-variant',
         success: 'bg-tertiary-container text-on-tertiary-container',
         warning: 'bg-warning-container text-on-warning-container',

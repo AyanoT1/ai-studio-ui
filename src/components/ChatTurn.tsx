@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import * as Collapsible from '@radix-ui/react-collapsible'
+import { BrandMark } from '@/components/Sidebar'
 import { cn } from '@/lib/utils'
 import { Icon } from '@/components/ui/icon'
 import { Button } from '@/components/ui/button'
@@ -56,10 +57,8 @@ export const ChatTurn = React.memo(function ChatTurn({
       <div className="mb-1.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           {isModel ? (
-            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary-container text-primary">
-              <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor">
-                <path d="M12 2c.7 4.9 4.9 9.1 9.8 9.8-4.9.7-9.1 4.9-9.8 9.8-.7-4.9-4.9-9.1-9.8-9.8C7.1 11.1 11.3 6.9 12 2z" />
-              </svg>
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container">
+              <BrandMark className="h-3 w-3" />
             </span>
           ) : (
             <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-surface-container-highest text-[11px] font-medium text-on-surface-variant">
@@ -141,7 +140,7 @@ export const ChatTurn = React.memo(function ChatTurn({
               <Icon
                 name={att.type === 'code' ? 'code' : att.type === 'json' ? 'data_object' : 'description'}
                 size={14}
-                className="text-primary"
+                className="text-primary-ink"
               />
               <span>{att.name}</span>
               <span className="font-mono text-[10.5px] tabular-nums text-on-surface-muted">
@@ -167,7 +166,7 @@ export const ChatTurn = React.memo(function ChatTurn({
                 <Icon
                   name="psychology"
                   size={15}
-                  className={cn('text-primary', turn.isThinking && 'animate-pulse')}
+                  className={cn('text-primary-ink', turn.isThinking && 'animate-pulse')}
                 />
                 <span>
                   {turn.isThinking
@@ -184,7 +183,7 @@ export const ChatTurn = React.memo(function ChatTurn({
                 />
               </button>
             </Collapsible.Trigger>
-            <Collapsible.Content className="mt-2 rounded-2xl border-l-2 border-primary/45 bg-surface-container px-3.5 py-2.5 text-[12.5px] leading-relaxed whitespace-pre-wrap text-on-surface-variant">
+            <Collapsible.Content className="mt-2 rounded-2xl border-l-2 border-primary bg-surface-container px-3.5 py-2.5 text-[12.5px] leading-relaxed whitespace-pre-wrap text-on-surface-variant">
               {turn.thoughts}
               {turn.isThinking && <span className="streaming-cursor" />}
             </Collapsible.Content>
@@ -201,10 +200,10 @@ export const ChatTurn = React.memo(function ChatTurn({
               onChange={(e) => setDraft(e.target.value)}
               rows={Math.min(12, Math.max(3, draft.split('\n').length + 1))}
               autoFocus
-              className="w-full rounded-2xl bg-surface-container-high p-3 text-[13.5px] leading-relaxed text-on-surface outline-none ring-2 ring-primary/45"
+              className="w-full rounded-2xl bg-surface-container-high p-3 text-[13.5px] leading-relaxed text-on-surface outline-none ring-2 ring-primary-ink"
             />
             <div className="flex justify-end gap-1.5">
-              <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
+              <Button variant="neutral" size="sm" onClick={() => setEditing(false)}>
                 Cancel
               </Button>
               <Button variant="filled" size="sm" onClick={handleSaveEdit}>

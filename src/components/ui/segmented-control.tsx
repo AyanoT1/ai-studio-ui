@@ -41,7 +41,7 @@ export function SegmentedControl<T extends string>({
             className={cn(
               'inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-100',
               selected
-                ? 'bg-primary-container text-on-primary-container'
+                ? 'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container'
                 : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
             )}
           >
