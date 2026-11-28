@@ -1,5 +1,6 @@
 import * as React from 'react'
 import type { CatalogItem, CatalogItemContext } from '@/components/catalog/tier1-items'
+import { Auth } from '@/components/ui/auth-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ColorPicker } from '@/components/ui/color-picker'
@@ -52,7 +53,7 @@ function NumberOtpLocaleDemo({ notify }: CatalogItemContext) {
   const [presetKey, setPresetKey] = React.useState<keyof typeof LOCALE_PRESETS>('us')
   const [budget, setBudget] = React.useState<number | undefined>(2480.5)
   const [retries, setRetries] = React.useState<number | undefined>(3)
-  const [otp, setOtp] = React.useState('482')
+  const [alpha2fa, setAlpha2fa] = React.useState('EX6')
   const [pin, setPin] = React.useState('94')
 
   const preset = LOCALE_PRESETS[presetKey]
@@ -104,22 +105,25 @@ function NumberOtpLocaleDemo({ notify }: CatalogItemContext) {
       <Separator />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="6-digit verification code" description="Type or paste 6 digits.">
+        <Field
+          label="Alphanumeric 2FA (single-input overlay)"
+          description="Paste “EX6-P90” or “EX6P90” anywhere — never dumps into one box; Ctrl+A/C/V works."
+        >
           <div className="flex flex-wrap items-center gap-2">
             <OtpInput
-              value={otp}
-              onValueChange={setOtp}
-              length={6}
-              separatorAfter={3}
-              onComplete={(code) => notify({ title: `Code verified: ${code}`, variant: 'success' })}
+              value={alpha2fa}
+              onValueChange={setAlpha2fa}
+              groups={[3, 3]}
+              mode="alphanumeric"
+              onComplete={(code) => notify({ title: `2FA code verified: ${code}`, variant: 'success' })}
             />
-            <Button type="button" variant="ghost" size="sm" onClick={() => setOtp('482910')}>
-              Fill
+            <Button type="button" variant="ghost" size="sm" onClick={() => setAlpha2fa('EX6P90')}>
+              Paste EX6-P90
             </Button>
           </div>
         </Field>
 
-        <Field label="Masked 4-digit PIN" description="Hidden characters with Backspace retreat.">
+        <Field label="Masked 4-digit PIN" description="Hidden dots with native Backspace & selection.">
           <OtpInput value={pin} onValueChange={setPin} length={4} mask />
         </Field>
       </div>
@@ -411,6 +415,59 @@ function DateIntervalDemo() {
 }
 
 /* -------------------------------------------------------------------------- */
+/* 7. Auth Modal (SSO: Google, GitHub, Facebook + Email + 2FA)                 */
+/* -------------------------------------------------------------------------- */
+
+function AuthModalDemo({ notify }: CatalogItemContext) {
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-on-surface-variant">
+        Polished Sign in / Register modal with Google, GitHub & Facebook SSO, password visibility toggle, live strength meter, and built-in alphanumeric 2FA verification step.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Auth.Dialog
+          defaultMode="login"
+          trigger={
+            <Button variant="filled">
+              <Icon name="login" size={16} />
+              Sign in modal
+            </Button>
+          }
+          onSuccess={({ provider, email, twoFactorCode }) =>
+            notify({
+              title:
+                provider === 'email'
+                  ? `Signed in as ${email}${twoFactorCode ? ` (2FA: ${twoFactorCode})` : ''}`
+                  : `Signed in with ${provider.charAt(0).toUpperCase() + provider.slice(1)}`,
+              variant: 'success',
+            })
+          }
+        />
+
+        <Auth.Dialog
+          defaultMode="register"
+          trigger={
+            <Button variant="surface">
+              <Icon name="person_add" size={16} />
+              Register modal
+            </Button>
+          }
+          onSuccess={({ provider, name, email }) =>
+            notify({
+              title:
+                provider === 'email'
+                  ? `Account created for ${name ?? email}`
+                  : `Registered with ${provider.charAt(0).toUpperCase() + provider.slice(1)}`,
+              variant: 'success',
+            })
+          }
+        />
+      </div>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
 /* Exported catalog items                                                      */
 /* -------------------------------------------------------------------------- */
 
@@ -456,6 +513,21 @@ export const EVERYDAY_ITEMS: CatalogItem[] = [
 <Rating value={stars} onValueChange={setStars} />
 <CopyField value="npx create-signal-app@latest" />`,
     render: (ctx) => <ColorRatingCopyDemo {...ctx} />,
+  },
+  {
+    id: 'auth-modal',
+    title: 'Auth Modal (SSO & 2FA)',
+    category: 'Overlays & Modals',
+    keywords: 'auth login register modal sso google github facebook oauth 2fa password strength',
+    file: 'ui/auth-dialog.tsx',
+    description:
+      'Sign in & Register dialog with Google, GitHub, and Facebook SSO buttons, password reveal, live strength meter, and an integrated alphanumeric 2FA verification step.',
+    code: `<Auth.Dialog
+  defaultMode="login"
+  trigger={<Button variant="filled">Sign in</Button>}
+  onSuccess={({ provider, email }) => console.log(provider, email)}
+/>`,
+    render: (ctx) => <AuthModalDemo {...ctx} />,
   },
   {
     id: 'drawer',

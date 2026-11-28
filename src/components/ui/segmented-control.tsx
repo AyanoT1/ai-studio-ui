@@ -129,7 +129,7 @@ export function SegmentedControl<T extends string>({
               }
             }}
             className={cn(
-              'relative z-10 inline-flex h-(--btn-md) cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink',
+              'relative z-10 inline-flex h-(--btn-md) cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink',
               selected
                 ? 'text-on-primary-container'
                 : 'text-on-surface-variant hover:bg-surface-container-high/70 hover:text-on-surface'

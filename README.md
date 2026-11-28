@@ -61,6 +61,7 @@ Built on the same proven packages shadcn/ui uses, styled with Signal tokens:
 | `field.tsx` | — | Label, required mark, helper text, error with icon; wires id/aria to any Signal control |
 | `form.tsx` | react-hook-form 7 + zod 4 (`@hookform/resolvers`) | `FormField` = Controller + Field: label, description, required mark and schema errors wired automatically; invalid submit focuses the first invalid control (pickers forward refs) |
 | `confirm-dialog.tsx` | Radix AlertDialog | Default and destructive confirms, Cancel focused first, async busy state |
+| `auth-dialog.tsx` | Radix Dialog + Field + OtpInput | Composable Sign in / Register modal with Google, GitHub & Facebook SSO, password visibility toggle, live strength meter, and alphanumeric 2FA step |
 | `drawer.tsx` | Radix Dialog | Mobile-first bottom drawer with grab handle, pointer swipe-down dismissal, and safe-area-inset padding |
 | `stepper.tsx` | React Context | Compound `Stepper` (`Root`, `List`, `Step`, `Content`, `Actions`) + chronological `Timeline` (`Root`, `Item`) |
 | `tree-view.tsx` | WAI-ARIA Tree | Keyboard-navigable hierarchy (`ArrowUp/Down/Left/Right`, `Home/End`), custom icons & metadata |
