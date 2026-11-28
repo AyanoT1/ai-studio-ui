@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { BarChart, ChartCard, DonutChart, KpiTile, LineChart } from '@/components/ui/charts'
 import { ComposerCompositionDemo } from '@/components/catalog/composer-demo'
+import { FileUploadCatalogDemo } from '@/components/catalog/file-upload-demo'
 
 export interface CatalogItemContext {
   notify: (toast: Omit<ToastItem, 'id'>) => void
@@ -618,6 +619,29 @@ export const TIER1_ITEMS: CatalogItem[] = [
 </Composer.Provider>`,
     wide: true,
     render: (ctx) => <ComposerCompositionDemo {...ctx} />,
+  },
+  {
+    id: 'file-upload',
+    title: 'File Upload (All Flavors)',
+    category: 'Inputs & Forms',
+    keywords: 'file upload dropzone drag drop attachment picker avatar progress chips validation',
+    file: 'ui/file-upload.tsx',
+    description:
+      'Composable file upload primitives: dropzone + progress list, status-only indicator (1 / N files selected), inline form bar + filename chips, and avatar picker — with partial-batch validation, a11y announcements, and auto preview cleanup.',
+    code: `// Dropzone + detailed list
+<FileUpload.Root multiple accept=".pdf,image/*" maxSizeBytes={5_000_000}>
+  <FileUpload.Dropzone />
+  <FileUpload.Errors />
+  <FileUpload.List />
+</FileUpload.Root>
+
+// Status-only button (no filenames)
+<FileUpload.Root multiple>
+  <FileUpload.Trigger>Upload files</FileUpload.Trigger>
+  <FileUpload.StatusPill />
+</FileUpload.Root>`,
+    wide: true,
+    render: (ctx) => <FileUploadCatalogDemo {...ctx} />,
   },
   {
     id: 'field',

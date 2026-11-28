@@ -18,11 +18,13 @@ When building or extending UI components (especially multi-variant surfaces like
    When controls rendered *outside* a component's visual frame need its state or actions (e.g. a Forward modal's Submit button sitting below an unrelated message preview card), lift `<X.Provider>` above both siblings instead of syncing state upward via `useEffect`, callback props (`onFormStateChange`), or imperative refs.
 
 ### Reference Implementation
-- Primitive: `src/components/ui/composer.tsx` (`Composer.Provider`, `Composer.DropZone`, `Composer.Frame`, `Composer.Header`, `Composer.Attachments`, `Composer.Input`, `Composer.Footer`, `Composer.Actions`, `Composer.Action`, `Composer.FormatAction`, `Composer.CommonActions`, `Composer.CharCount`, `Composer.ShortcutHint`, `Composer.Submit`)
+- Primitives:
+  - `src/components/ui/composer.tsx` (`Composer.Provider`, `Composer.DropZone`, `Composer.Frame`, `Composer.Header`, `Composer.Attachments`, `Composer.Input`, `Composer.Footer`, `Composer.Actions`, `Composer.Action`, `Composer.FormatAction`, `Composer.CommonActions`, `Composer.CharCount`, `Composer.ShortcutHint`, `Composer.Submit`)
+  - `src/components/ui/file-upload.tsx` (`FileUpload.Root`, `FileUpload.Dropzone`, `FileUpload.Trigger`, `FileUpload.CompactBar`, `FileUpload.StatusPill`, `FileUpload.Summary`, `FileUpload.Chips`, `FileUpload.List`, `FileUpload.Avatar`, `FileUpload.Errors`, `FileUpload.Clear`)
 - Production usages:
   - Workbench prompt bar: `src/App.tsx` (synced workbench state + `DropZone` + `Attachments`)
   - Inline turn edit: `src/components/ChatTurn.tsx` (local state, no `DropZone`, no `Attachments`, custom `Cancel`/`Save`)
-  - Interactive 4-variant showcase (Channel, Thread reply, Edit message, Forward modal with lifted provider): `src/components/catalog/composer-demo.tsx`
+  - Interactive showcases: `src/components/catalog/composer-demo.tsx` (Channel, Thread reply, Edit message, Forward modal with lifted provider) and `src/components/catalog/file-upload-demo.tsx` (Dropzone + list, status-only indicator, compact bar + chips, avatar picker)
 
 ## Commands & Checks
 
