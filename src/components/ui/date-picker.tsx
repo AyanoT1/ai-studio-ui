@@ -1,6 +1,6 @@
 import * as React from 'react'
 import * as PopoverPrimitive from '@radix-ui/react-popover'
-import type { DateRange } from 'react-day-picker'
+import type { DateRange } from '@daypicker/react'
 import { cn } from '@/lib/utils'
 import { Calendar } from './calendar'
 import { Icon } from './icon'

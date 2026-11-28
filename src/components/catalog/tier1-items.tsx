@@ -1,5 +1,4 @@
 import * as React from 'react'
-import type { ColumnDef } from '@tanstack/react-table'
 import type { CatalogCategory } from '@/data/navigation'
 import type { ToastItem } from '@/components/ui/toast'
 import { Badge } from '@/components/ui/badge'
@@ -13,7 +12,7 @@ import { DatePicker, DateRangePicker, type DateRange } from '@/components/ui/dat
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Pagination } from '@/components/ui/pagination'
-import { DataTable } from '@/components/ui/data-table'
+import { DataTable, type DataTableColumn } from '@/components/ui/data-table'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -257,7 +256,7 @@ function PaginationDemo() {
 
 function InventoryTableDemo({ notify }: CatalogItemContext) {
   const [data, setData] = React.useState(() => makeInventory(240))
-  const columns = React.useMemo<ColumnDef<InventoryRow, any>[]>( // eslint-disable-line @typescript-eslint/no-explicit-any
+  const columns = React.useMemo<DataTableColumn<InventoryRow>[]>(
     () => [
       { accessorKey: 'sku', header: 'SKU', size: 110, meta: { mono: true } },
       { accessorKey: 'item', header: 'Item', size: 210, meta: { editable: 'text' } },
@@ -274,7 +273,7 @@ function InventoryTableDemo({ notify }: CatalogItemContext) {
         cell: (c) => money.format(c.getValue<number>()),
       },
       { id: 'status', header: 'Status', size: 116, accessorFn: (r) => statusOf(r.qty), cell: (c) => <StatusBadge qty={c.row.original.qty} /> },
-      { accessorKey: 'updated', header: 'Updated', size: 104, sortingFn: 'datetime', cell: (c) => shortDate.format(c.getValue<Date>()) },
+      { accessorKey: 'updated', header: 'Updated', size: 104, sortFn: 'datetime', cell: (c) => shortDate.format(c.getValue<Date>()) },
       {
         id: 'actions',
         size: 56,
@@ -307,8 +306,8 @@ function InventoryTableDemo({ notify }: CatalogItemContext) {
       data={data}
       getRowId={(r) => r.id}
       selectable
-      pinLeft={['sku']}
-      pinRight={['actions']}
+      pinStart={['sku']}
+      pinEnd={['actions']}
       initialSorting={[{ id: 'updated', desc: true }]}
       searchPlaceholder="Search SKU, item, warehouse…"
       maxHeight={440}
@@ -516,9 +515,9 @@ export const TIER1_ITEMS: CatalogItem[] = [
     id: 'date-picker',
     title: 'Date & Range Picker',
     category: 'Inputs & Forms',
-    keywords: 'date picker calendar range presets react-day-picker period',
+    keywords: 'date picker calendar range presets daypicker period',
     file: 'ui/date-picker.tsx · ui/calendar.tsx',
-    description: 'react-day-picker in Signal styling. Range picker leads with presets; selected days use the control pair.',
+    description: 'DayPicker v10 in Signal styling. Range picker leads with presets; selected days use the control pair.',
     code: `<DatePicker value={date} onValueChange={setDate} />
 <DateRangePicker value={range} onValueChange={setRange} />`,
     render: () => <DatePickerDemo />,
@@ -530,14 +529,14 @@ export const TIER1_ITEMS: CatalogItem[] = [
     keywords: 'data table grid tanstack sort filter search selection bulk resize pin column visibility inline edit pagination density erp',
     file: 'ui/data-table.tsx',
     description:
-      'TanStack Table: sort, search, select + bulk actions, resize (drag header edge), pinned SKU/actions, column visibility, inline edit (double-click Item or Qty). Try Density in the sidebar.',
+      'TanStack Table v9: sort, search, select + bulk actions (Shift-click selects a range), resize (drag header edge), pinned SKU/actions, column visibility, inline edit (double-click Item or Qty). Try Density in the sidebar.',
     code: `<DataTable
   caption="Inventory"
   columns={columns}
   data={rows}
   selectable
-  pinLeft={['sku']}
-  pinRight={['actions']}
+  pinStart={['sku']}
+  pinEnd={['actions']}
   onCellEdit={(row, col, value) => save(row.id, col, value)}
   bulkActions={(rows, clear) => <Button>Reorder</Button>}
 />`,

@@ -1,15 +1,16 @@
-import { DayPicker, type DayPickerProps } from 'react-day-picker'
+import { DayPicker, type DayPickerProps } from '@daypicker/react'
 import { cn } from '@/lib/utils'
 import { Icon } from './icon'
 
 /**
- * Calendar (react-day-picker v9) in Signal styling. Selected days use the
+ * Calendar (DayPicker v10, `@daypicker/react`) in Signal styling. Month changes slide (`animate`). Selected days use the
  * control pair (graphite + yellow on light, yellow + graphite on dark);
  * the inside of a range is a neutral tonal band, never translucent yellow.
  */
-export function Calendar({ className, classNames, showOutsideDays = true, ...props }: DayPickerProps) {
+export function Calendar({ className, classNames, showOutsideDays = true, animate = true, ...props }: DayPickerProps) {
   return (
     <DayPicker
+      animate={animate}
       showOutsideDays={showOutsideDays}
       className={cn('select-none text-on-surface', className)}
       classNames={{

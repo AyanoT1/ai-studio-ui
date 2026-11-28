@@ -1,18 +1,32 @@
 import * as React from 'react'
 import {
-  flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
-  useReactTable,
+  columnFilteringFeature,
+  columnOrderingFeature,
+  columnPinningFeature,
+  columnResizingFeature,
+  columnSizingFeature,
+  columnVisibilityFeature,
+  createColumnHelper,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  createSortedRowModel,
+  filterFn_includesString,
+  globalFilteringFeature,
+  rowPaginationFeature,
+  rowSelectionFeature,
+  rowSortingFeature,
+  sortFn_alphanumeric,
+  sortFn_basic,
+  sortFn_datetime,
+  sortFn_text,
+  tableFeatures,
+  useTable,
+  type CellData,
   type Column,
   type ColumnDef,
-  type ColumnPinningState,
   type RowData,
-  type RowSelectionState,
   type SortingState,
-  type VisibilityState,
+  type TableFeatures,
 } from '@tanstack/react-table'
 import { cn } from '@/lib/utils'
 import { Button } from './button'
@@ -31,7 +45,7 @@ import {
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  interface ColumnMeta<TData extends RowData, TValue> {
+  interface ColumnMeta<in out TFeatures extends TableFeatures, in out TData extends RowData, TValue extends CellData = CellData> {
     /** Numbers right-align with tabular figures. */
     align?: 'left' | 'right' | 'center'
     /** Enables inline editing for the cell (double-click or Enter). */
@@ -43,10 +57,39 @@ declare module '@tanstack/react-table' {
   }
 }
 
-export interface DataTableProps<T> {
+/*
+ * TanStack Table v9: features are declared once, outside any component, and
+ * everything not listed is tree-shaken out. Global search needs column
+ * filtering registered too. Sort functions are registered by name.
+ */
+const features = tableFeatures({
+  columnFilteringFeature,
+  columnOrderingFeature, // provides getIsFirstColumn / getIsLastColumn for pinned edges
+  globalFilteringFeature,
+  rowSortingFeature,
+  rowPaginationFeature,
+  rowSelectionFeature,
+  columnPinningFeature,
+  columnSizingFeature,
+  columnResizingFeature,
+  columnVisibilityFeature,
+  filteredRowModel: createFilteredRowModel(),
+  sortedRowModel: createSortedRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+  filterFns: { includesString: filterFn_includesString },
+  sortFns: { alphanumeric: sortFn_alphanumeric, text: sortFn_text, basic: sortFn_basic, datetime: sortFn_datetime },
+})
+
+export type DataTableFeatures = typeof features
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type DataTableColumn<T extends RowData> = ColumnDef<DataTableFeatures, T, any>
+/** Typed column builder for DataTable: `const col = dataTableColumns<Row>()`. */
+export const dataTableColumns = <T extends RowData>() => createColumnHelper<DataTableFeatures, T>()
+
+export interface DataTableProps<T extends RowData> {
   /** Accessible name for the table. */
   caption: string
-  columns: ColumnDef<T, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any
+  columns: DataTableColumn<T>[]
   data: T[]
   getRowId?: (row: T, index: number) => string
   /** Adds a checkbox column and the selection bar. */
@@ -58,9 +101,9 @@ export interface DataTableProps<T> {
   searchPlaceholder?: string
   initialPageSize?: number
   initialSorting?: SortingState
-  /** Column ids pinned to the left / right edge. */
-  pinLeft?: string[]
-  pinRight?: string[]
+  /** Column ids pinned to the start / end edge (left / right in LTR, mirrored in RTL). */
+  pinStart?: string[]
+  pinEnd?: string[]
   /** Called when an editable cell commits a new value. */
   onCellEdit?: (row: T, columnId: string, value: string | number) => void
   emptyState?: React.ReactNode
@@ -71,23 +114,31 @@ export interface DataTableProps<T> {
 
 const SELECT_ID = '__select'
 
-function pinStyle<T>(column: Column<T>, isHeader: boolean): React.CSSProperties {
+type DTColumn<T extends RowData> = Column<DataTableFeatures, T>
+
+/*
+ * Column widths and sticky offsets are CSS variables written straight onto
+ * the <table> from a store subscription (TanStack's "performant resizing"
+ * pattern), so dragging a column edge never re-renders React.
+ */
+const sizeVar = (id: string) => `calc(var(--col-${id}-size) * 1px)`
+
+function pinStyle<T extends RowData>(column: DTColumn<T>): React.CSSProperties {
   const pinned = column.getIsPinned()
   return {
-    width: column.getSize(),
+    width: sizeVar(column.id),
     ...(pinned && {
       position: 'sticky',
-      left: pinned === 'left' ? column.getStart('left') : undefined,
-      right: pinned === 'right' ? column.getAfter('right') : undefined,
-      zIndex: isHeader ? 3 : 1,
+      insetInlineStart: pinned === 'start' ? `calc(var(--col-${column.id}-start) * 1px)` : undefined,
+      insetInlineEnd: pinned === 'end' ? `calc(var(--col-${column.id}-after) * 1px)` : undefined,
     }),
   }
 }
 
-function pinEdge<T>(column: Column<T>) {
+function pinEdge<T extends RowData>(column: DTColumn<T>) {
   const pinned = column.getIsPinned()
-  if (pinned === 'left' && column.getIsLastColumn('left')) return 'shadow-[inset_-1px_0_0_var(--outline-variant)]'
-  if (pinned === 'right' && column.getIsFirstColumn('right')) return 'shadow-[inset_1px_0_0_var(--outline-variant)]'
+  if (pinned === 'start' && column.getIsLastColumn('start')) return 'shadow-[inset_-1px_0_0_var(--outline-variant)]'
+  if (pinned === 'end' && column.getIsFirstColumn('end')) return 'shadow-[inset_1px_0_0_var(--outline-variant)]'
   return ''
 }
 
@@ -166,11 +217,11 @@ function EditableCell({
 }
 
 /**
- * Data table (TanStack Table v8): sorting, global search, selection with
+ * Data table (TanStack Table v9): sorting, global search, selection with
  * bulk actions, column resize, left/right pinning, column visibility,
  * inline editing, density-aware rows, pagination and an empty state.
  */
-export function DataTable<T>({
+export function DataTable<T extends RowData>({
   caption,
   columns,
   data,
@@ -181,26 +232,18 @@ export function DataTable<T>({
   searchPlaceholder = 'Search…',
   initialPageSize = 10,
   initialSorting = [],
-  pinLeft = [],
-  pinRight = [],
+  pinStart = [],
+  pinEnd = [],
   onCellEdit,
   emptyState,
   maxHeight = 520,
   className,
 }: DataTableProps<T>) {
-  const [sorting, setSorting] = React.useState<SortingState>(initialSorting)
-  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({})
-  const [globalFilter, setGlobalFilter] = React.useState('')
-  const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({})
-  const [columnPinning, setColumnPinning] = React.useState<ColumnPinningState>({
-    left: [...(selectable ? [SELECT_ID] : []), ...pinLeft],
-    right: pinRight,
-  })
-  const [pagination, setPagination] = React.useState({ pageIndex: 0, pageSize: initialPageSize })
+  const tableRef = React.useRef<HTMLTableElement>(null)
 
-  const allColumns = React.useMemo<ColumnDef<T, any>[]>(() => { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const allColumns = React.useMemo<DataTableColumn<T>[]>(() => {
     if (!selectable) return columns
-    const select: ColumnDef<T> = {
+    const select: DataTableColumn<T> = {
       id: SELECT_ID,
       size: 44,
       enableResizing: false,
@@ -209,43 +252,79 @@ export function DataTable<T>({
       header: ({ table }) => (
         <Checkbox
           aria-label="Select all rows on this page"
+          // v9: getIsSomePageRowsSelected() is true whenever ≥1 is selected, so check "all" first.
           checked={table.getIsAllPageRowsSelected() ? true : table.getIsSomePageRowsSelected() ? 'indeterminate' : false}
           onCheckedChange={(v) => table.toggleAllPageRowsSelected(v === true)}
         />
       ),
+      // getToggleSelectedHandler gives Shift-click range selection. It reads the
+      // next value from event.target.checked, which Radix's button checkbox lacks.
       cell: ({ row }) => (
-        <Checkbox aria-label="Select row" checked={row.getIsSelected()} onCheckedChange={(v) => row.toggleSelected(v === true)} />
+        <Checkbox
+          aria-label="Select row"
+          checked={row.getIsSelected()}
+          onClick={(e) => row.getToggleSelectedHandler()({ shiftKey: e.shiftKey, target: { checked: !row.getIsSelected() } })}
+        />
       ),
     }
     return [select, ...columns]
   }, [columns, selectable])
 
-  const table = useReactTable({
+  const table = useTable(
+    {
+    features,
     data,
     columns: allColumns,
     getRowId,
-    state: { sorting, rowSelection, globalFilter, columnVisibility, columnPinning, pagination },
-    onSortingChange: setSorting,
-    onRowSelectionChange: setRowSelection,
-    onGlobalFilterChange: (v: string) => {
-      setGlobalFilter(v)
-      setPagination((p) => ({ ...p, pageIndex: 0 }))
+    // The table owns its state (v9 store); we subscribe to the slices we draw.
+    initialState: {
+      sorting: initialSorting,
+      columnPinning: { start: [...(selectable ? [SELECT_ID] : []), ...pinStart], end: pinEnd },
+      pagination: { pageIndex: 0, pageSize: initialPageSize },
     },
-    onColumnVisibilityChange: setColumnVisibility,
-    onColumnPinningChange: setColumnPinning,
-    onPaginationChange: setPagination,
     autoResetPageIndex: false,
     enableRowSelection: selectable,
     columnResizeMode: 'onChange',
+    globalFilterFn: 'includesString',
     defaultColumn: { size: 150, minSize: 64, maxSize: 640 },
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-  })
+    },
+    // Re-render only for what the markup shows. Column sizing/resizing are left
+    // out on purpose: widths reach the DOM as CSS variables (below), so dragging
+    // a column edge never re-renders React.
+    (state) => ({
+      sorting: state.sorting,
+      rowSelection: state.rowSelection,
+      globalFilter: state.globalFilter as string | undefined,
+      columnVisibility: state.columnVisibility,
+      columnPinning: state.columnPinning,
+      pagination: state.pagination,
+    })
+  )
+  const { globalFilter = '', columnPinning, columnVisibility, pagination } = table.state
+  const setSearch = (value: string) => {
+    table.setGlobalFilter(value)
+    table.setPageIndex(0)
+  }
+
+  React.useLayoutEffect(() => {
+    const write = () => {
+      const el = tableRef.current
+      if (!el) return
+      for (const col of table.getAllLeafColumns()) {
+        el.style.setProperty(`--col-${col.id}-size`, String(col.getSize()))
+        const pinned = col.getIsPinned()
+        if (pinned === 'start') el.style.setProperty(`--col-${col.id}-start`, String(col.getStart('start')))
+        if (pinned === 'end') el.style.setProperty(`--col-${col.id}-after`, String(col.getAfter('end')))
+      }
+      el.style.width = `${table.getTotalSize()}px`
+    }
+    write()
+    const { unsubscribe } = table.atoms.columnSizing.subscribe(write)
+    return () => unsubscribe()
+  }, [table, columnPinning, columnVisibility])
 
   const selectedRows = table.getSelectedRowModel().rows.map((r) => r.original)
-  const clearSelection = () => setRowSelection({})
+  const clearSelection = () => table.setRowSelection({})
   const rows = table.getRowModel().rows
   const filteredCount = table.getFilteredRowModel().rows.length
   const hideable = table.getAllLeafColumns().filter((c) => c.getCanHide())
@@ -274,7 +353,7 @@ export function DataTable<T>({
             <Input
               leadingIcon="search"
               value={globalFilter}
-              onChange={(e) => table.setGlobalFilter(e.target.value)}
+              onChange={(e) => setSearch(e.target.value)}
               placeholder={searchPlaceholder}
               aria-label={`Search ${caption}`}
             />
@@ -309,10 +388,11 @@ export function DataTable<T>({
       {/* Grid */}
       <div className="overflow-auto rounded-2xl bg-surface-container ring-1 ring-outline-variant" style={{ maxHeight }}>
         <table
+          ref={tableRef}
           aria-label={caption}
           aria-rowcount={filteredCount}
           className="border-separate border-spacing-0 text-(length:--cell-text)"
-          style={{ width: table.getTotalSize(), minWidth: '100%', tableLayout: 'fixed' }}
+          style={{ minWidth: '100%', tableLayout: 'fixed' }}
         >
           <thead>
             {table.getHeaderGroups().map((hg) => (
@@ -326,7 +406,7 @@ export function DataTable<T>({
                       key={header.id}
                       scope="col"
                       aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
-                      style={pinStyle(col, true)}
+                      style={{ ...pinStyle(col), zIndex: col.getIsPinned() ? 4 : 2 }}
                       className={cn(
                         'group/th sticky top-0 z-[2] h-(--row-h) border-b border-outline-variant bg-surface-container px-(--cell-px) text-left text-[11.5px] font-semibold whitespace-nowrap text-on-surface-variant',
                         col.getIsPinned() && 'z-[4]',
@@ -345,7 +425,9 @@ export function DataTable<T>({
                             sorted && 'text-on-surface'
                           )}
                         >
-                          <span className="truncate">{flexRender(col.columnDef.header, header.getContext())}</span>
+                          <span className="truncate">
+                            <table.FlexRender header={header} />
+                          </span>
                           <Icon
                             name={sorted === 'asc' ? 'arrow_upward' : sorted === 'desc' ? 'arrow_downward' : 'swap_vert'}
                             size={14}
@@ -354,10 +436,12 @@ export function DataTable<T>({
                         </button>
                       ) : (
                         <span className={cn('inline-flex', col.id === SELECT_ID && 'translate-y-[3px]')}>
-                          {flexRender(col.columnDef.header, header.getContext())}
+                          <table.FlexRender header={header} />
                         </span>
                       )}
                       {col.getCanResize() && (
+                        <table.Subscribe selector={(state) => state.columnResizing.isResizingColumn === col.id}>
+                          {(resizing) => (
                         <div
                           role="separator"
                           aria-orientation="vertical"
@@ -367,9 +451,11 @@ export function DataTable<T>({
                           onDoubleClick={() => col.resetSize()}
                           className={cn(
                             'absolute top-2 right-0 bottom-2 w-1 cursor-col-resize touch-none rounded-full transition-colors select-none',
-                            col.getIsResizing() ? 'bg-control' : 'bg-transparent group-hover/th:bg-outline'
+                            resizing ? 'bg-control' : 'bg-transparent group-hover/th:bg-outline'
                           )}
                         />
+                          )}
+                        </table.Subscribe>
                       )}
                     </th>
                   )
@@ -390,7 +476,7 @@ export function DataTable<T>({
                         description={globalFilter ? 'Try a different search, or clear it to see every row.' : undefined}
                         action={
                           globalFilter && (
-                            <Button variant="surface" size="sm" onClick={() => table.setGlobalFilter('')}>
+                            <Button variant="surface" size="sm" onClick={() => setSearch('')}>
                               Clear search
                             </Button>
                           )
@@ -406,11 +492,11 @@ export function DataTable<T>({
                   {row.getVisibleCells().map((cell) => {
                     const col = cell.column
                     const meta = col.columnDef.meta
-                    const content = flexRender(col.columnDef.cell, cell.getContext())
+                    const content = <table.FlexRender cell={cell} />
                     return (
                       <td
                         key={cell.id}
-                        style={pinStyle(col, false)}
+                        style={{ ...pinStyle(col), zIndex: col.getIsPinned() ? 1 : undefined }}
                         className={cn(
                           'h-(--row-h) truncate border-b border-outline-variant/70 px-(--cell-px) align-middle text-on-surface transition-colors duration-75',
                           'bg-surface-container group-hover/tr:bg-surface-container-high group-data-[selected]/tr:bg-surface-container-highest',

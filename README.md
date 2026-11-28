@@ -51,10 +51,10 @@ Built on the same proven packages shadcn/ui uses, styled with Signal tokens:
 
 | Component | Built on | What it covers |
 | --- | --- | --- |
-| `data-table.tsx` | TanStack Table v8 | Sort, global search, row selection + bulk-action bar, column resize, left/right pinning, column visibility, inline editing, density-aware rows, pagination, empty state |
+| `data-table.tsx` | TanStack Table v9 | Sort, global search, row selection (Shift-click ranges) + bulk-action bar, column resize without React re-renders (CSS-variable widths), start/end pinning (RTL-aware), column visibility, inline editing, density-aware rows, pagination, empty state |
 | `chart.tsx` · `charts.tsx` | Apache ECharts (canvas, lazy-loaded) | `LineChart` (line/area/stacked), `BarChart` (grouped/stacked/horizontal), `DonutChart`, `Sparkline`, `KpiTile`, `ChartCard` (chart ⇄ table). Series ≥ 5k points switch to LTTB sampling + zoom, so 100k–500k points stay smooth |
 | `combobox.tsx` | cmdk + Radix Popover | Searchable single/multi select with groups, descriptions, disabled options, chips |
-| `date-picker.tsx` · `calendar.tsx` | react-day-picker v9 | Single date and range with presets (Last 7 days, This quarter…) |
+| `date-picker.tsx` · `calendar.tsx` | DayPicker v10 (`@daypicker/react`) | Single date and range with presets (Last 7 days, This quarter…); months slide on change |
 | `field.tsx` | — | Label, required mark, helper text, error with icon; wires id/aria to any Signal control |
 | `confirm-dialog.tsx` | Radix AlertDialog | Default and destructive confirms, Cancel focused first, async busy state |
 | `empty-state.tsx` · `pagination.tsx` | — | HUD-framed empty screens; fixed-width page window with rows-per-page |
