@@ -112,39 +112,38 @@
 }
 
 /*
- * Hybrid mode (Endfield Graphite + Concrete — calibrated two-tone system):
- * Dedicated compressed lightness pair (~9.2:1 seam, OKLCH ΔL 0.57 instead of
- * bolting near-black Dark onto bright Light):
- *   - Main canvas: matte architectural concrete (#cfd4ce) with a subtle 40px
- *     drafting grid and solid lemon tonal fills (#f0ee8e, zero green drift).
+ * Hybrid mode (Endfield Graphite + Ceramic Stone — calibrated two-tone system):
+ *   - Main canvas: matte ceramic light-gray (#e5e8e4, ~13% lower relative
+ *     luminance than Light #f7f7f5 — bright and airy without stark white glare)
+ *     with solid lemon tonal fills (#f4f186).
  *   - Structural chrome (.hybrid-dark): lifted Endfield graphite (#272c2e)
- *     with a fine 45° machined micro-hatch and neutral-filled yellow-rimmed
- *     tonal actions (so yellow never mixes to olive over lifted graphite).
+ *     with neutral-filled yellow-rimmed tonal actions (so yellow never mixes
+ *     to olive over lifted graphite).
  */
 .hybrid {
-  --surface-dim: #bec4bd;
-  --surface: #cfd4ce;
-  --surface-container-low: #d9ddd8;
-  --surface-container: #c2c8c1;
-  --surface-container-high: #b7bdb6;
-  --surface-container-highest: #aab1aa;
+  --surface-dim: #d4d9d3;
+  --surface: #e5e8e4;
+  --surface-container-low: #edf0ec;
+  --surface-container: #dadfd9;
+  --surface-container-high: #cfd4ce;
+  --surface-container-highest: #c2c8c1;
 
-  --on-surface: #14181a;
-  --on-surface-variant: #2c3335;
-  --on-surface-muted: #4a5250;
+  --on-surface: #15191b;
+  --on-surface-variant: #31383a;
+  --on-surface-muted: #555d5b;
 
-  --outline-variant: #adb5ad;
-  --outline: #798381;
+  --outline-variant: #c3c9c2;
+  --outline: #8b9492;
 
-  /* Solid lemon tint (R > G) avoids green/khaki drift over cool concrete. */
-  --primary-container: #f0ee8e;
-  --primary-container-hover: #f6f372;
-  --primary-container-edge: rgba(39, 44, 46, 0.24);
-  --on-primary-container: #14181a;
+  /* Solid lemon tint (R > G) avoids green/khaki drift over cool stone. */
+  --primary-container: #f4f186;
+  --primary-container-hover: #f8f560;
+  --primary-container-edge: rgba(39, 44, 46, 0.18);
+  --on-primary-container: #15191b;
   --primary-ink: #272c2e;
 
-  --secondary-container: #b7bdb6;
-  --on-secondary-container: #14181a;
+  --secondary-container: #cfd4ce;
+  --on-secondary-container: #15191b;
 
   --inverse-surface: #272c2e;
   --on-inverse-surface: #eceeea;
@@ -152,19 +151,19 @@
   --control: #272c2e;
   --on-control: #f8f546;
 
-  --neutral-action: #e3e6e1;
-  --neutral-action-hover: #eceee9;
-  --on-neutral-action: #14181a;
+  --neutral-action: #f3f5f2;
+  --neutral-action-hover: #fafbf9;
+  --on-neutral-action: #15191b;
 
   --nav-active-bg: #272c2e;
   --nav-active-fg: #eceeea;
   --nav-active-icon: #f8f546;
 
-  --topo-color: rgba(20, 24, 26, 0.13);
-  --topo-color-strong: rgba(20, 24, 26, 0.24);
+  --topo-color: rgba(20, 24, 26, 0.12);
+  --topo-color-strong: rgba(20, 24, 26, 0.22);
 
-  --code-bg: #c3c9c2;
-  --code-header: #b7bdb6;
+  --code-bg: #dbe0da;
+  --code-header: #cfd4ce;
   color-scheme: light;
 }
 .hybrid body,
@@ -177,26 +176,12 @@
 /* Tight inset slab: the lightness step is the boundary — no outer ring. */
 .hybrid .hybrid-workspace {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
-  background-image:
-    linear-gradient(to right, rgba(20, 24, 26, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(20, 24, 26, 0.045) 1px, transparent 1px);
-  background-size: 40px 40px;
 }
 @media (min-width: 768px) {
   .hybrid .hybrid-workspace {
     margin: 4px 4px 4px 0;
     border-radius: 10px;
   }
-}
-.hybrid .hybrid-workspace .view-header {
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(20, 24, 26, 0.032) 0 1px,
-    transparent 1px 7px
-  );
-}
-.hybrid .hybrid-workspace section {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 
 /* Lifted Endfield graphite chrome (sidebar, phone top bar, right inspector). */
@@ -263,11 +248,6 @@
   --scrollbar-thumb: rgba(216, 222, 220, 0.2);
   --scrollbar-thumb-hover: rgba(216, 222, 220, 0.36);
   color-scheme: dark;
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 255, 255, 0.022) 0 1px,
-    transparent 1px 8px
-  );
 }
 
 .dark {
