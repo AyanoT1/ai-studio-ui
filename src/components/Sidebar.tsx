@@ -5,6 +5,7 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { HudDecor } from '@/components/ui/hud-decor'
 import type { NavSection } from '@/types/studio'
 import { UI_COMPONENT_COUNT } from '@/data/navigation'
+import { PROFILE } from '@/data/profile'
 import {
   ARCHIVED_ACCENTS,
   THEME_OPTIONS,
@@ -31,12 +32,7 @@ interface SidebarProps {
   onNewPrompt: () => void
   onOpenApiKeys: () => void
   hasApiKey: boolean
-  theme: ThemeMode
-  accent: ThemeAccent
-  onToggleTheme: () => void
-  onSelectTheme: (mode: ThemeMode, accent: ThemeAccent) => void
-  density: Density
-  onDensityChange: (density: Density) => void
+  onOpenSettings: () => void
   /** Rendered inside the phone nav drawer: full height, close instead of collapse. */
   inDrawer?: boolean
 }
@@ -83,12 +79,7 @@ export function Sidebar({
   onNewPrompt,
   onOpenApiKeys,
   hasApiKey,
-  theme,
-  accent,
-  onToggleTheme,
-  onSelectTheme,
-  density,
-  onDensityChange,
+  onOpenSettings,
   inDrawer = false,
 }: SidebarProps) {
   // Keep the last sub-menu mounted while it slides back out.
@@ -313,43 +304,71 @@ export function Sidebar({
         </nav>
       </div>
 
-      {/* Bottom utilities */}
-      <div className="mt-auto flex flex-col gap-0.5 pt-2">
-        {!collapsed && (
-          <HudDecor variant="rail" className="mx-3.5 mb-3 w-[calc(100%-1.75rem)] text-on-surface-muted/50" />
-        )}
-        {collapsed ? (
-          <Tooltip content={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} side="right">
-            <button type="button" onClick={onToggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} className={cn(ROW, pad, ROW_IDLE)}>
-              <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} size={18} />
-            </button>
-          </Tooltip>
-        ) : (
-          <>
-            <ThemeSwitch mode={theme} accent={accent} onSelect={onSelectTheme} />
-            <DensitySwitch density={density} onChange={onDensityChange} />
-          </>
-        )}
+      {/* Bottom panel: decor, repo link and the account row live together */}
+      <div className="mt-auto pt-2">
+        <div className={cn('flex flex-col gap-0.5 rounded-2xl bg-surface-container/70 ring-1 ring-outline-variant/70', collapsed ? 'items-center p-1' : 'p-1.5')}>
+          {!collapsed && <HudDecor variant="rail" className="mx-2 mb-1.5 mt-1 w-[calc(100%-1rem)] text-on-surface-muted/50" />}
 
-        <Tooltip content="View source on GitHub" side="right">
-          <a
-            href="https://github.com/AyanoT1/ai-studio-ui"
-            target="_blank"
-            rel="noreferrer"
-            aria-label={collapsed ? 'GitHub repo' : undefined}
-            className={cn(ROW, pad, 'text-[13px]', ROW_IDLE)}
-          >
-            <Icon name="code" size={18} />
-            {!collapsed && <span>GitHub repo</span>}
-          </a>
-        </Tooltip>
+          <Tooltip content="View source on GitHub" side="right">
+            <a
+              href="https://github.com/AyanoT1/ai-studio-ui"
+              target="_blank"
+              rel="noreferrer"
+              aria-label={collapsed ? 'GitHub repo' : undefined}
+              className={cn(ROW, collapsed ? 'justify-center px-0' : 'gap-3 px-2.5', 'text-[13px]', ROW_IDLE)}
+            >
+              <Icon name="code" size={18} />
+              {!collapsed && <span>GitHub repo</span>}
+            </a>
+          </Tooltip>
+
+          <div className={cn('my-1 h-px bg-outline-variant/70', collapsed ? 'w-8' : 'mx-1')} />
+
+          {collapsed ? (
+            <>
+              <Tooltip content={`${PROFILE.name} · Settings`} side="right">
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  aria-label={`${PROFILE.name}, open settings`}
+                  className="inline-flex h-(--nav-row-h) w-(--nav-row-h) cursor-pointer items-center justify-center rounded-full hover:bg-surface-container-high"
+                >
+                  <ProfileAvatar size={28} />
+                </button>
+              </Tooltip>
+              <Tooltip content="Settings" side="right">
+                <button type="button" onClick={onOpenSettings} aria-label="Settings" className={cn(ROW, 'justify-center px-0', ROW_IDLE)}>
+                  <Icon name="settings" size={19} />
+                </button>
+              </Tooltip>
+            </>
+          ) : (
+            <div className="flex items-center gap-2 pl-1.5">
+              <ProfileAvatar size={30} />
+              <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                <span className="truncate text-[13px] font-semibold text-on-surface">{PROFILE.name}</span>
+                <span className="truncate text-[11.5px] text-on-surface-muted">{PROFILE.role}</span>
+              </span>
+              <Tooltip content="Settings" side="right">
+                <button
+                  type="button"
+                  onClick={onOpenSettings}
+                  aria-label="Settings"
+                  className="inline-flex h-(--nav-row-h) w-(--nav-row-h) shrink-0 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors duration-100 hover:bg-surface-container-high hover:text-on-surface"
+                >
+                  <Icon name="settings" size={19} />
+                </button>
+              </Tooltip>
+            </div>
+          )}
+        </div>
       </div>
     </aside>
   )
 }
 
 /** 4-way theme switch: {light, dark} × {signal, cobalt}. Archived accents render disabled. */
-function ThemeSwitch({
+export function ThemeSwitch({
   mode,
   accent,
   onSelect,
@@ -425,7 +444,7 @@ export function NotifyDot({ className }: { className?: string }) {
 }
 
 /** Comfortable ⇄ compact: resizes controls and table rows app-wide. */
-function DensitySwitch({ density, onChange }: { density: Density; onChange: (d: Density) => void }) {
+export function DensitySwitch({ density, onChange }: { density: Density; onChange: (d: Density) => void }) {
   return (
     <div className="mb-1 flex items-center justify-between gap-2 px-3.5 py-1">
       <span className="type-label text-on-surface-muted">Density</span>
@@ -454,5 +473,19 @@ function DensitySwitch({ density, onChange }: { density: Density; onChange: (d: 
         ))}
       </div>
     </div>
+  )
+}
+
+/** The signed-in user's avatar (placeholder image until auth exists). */
+export function ProfileAvatar({ size = 28, className }: { size?: number; className?: string }) {
+  return (
+    <img
+      src={PROFILE.avatarUrl}
+      alt=""
+      width={size}
+      height={size}
+      className={cn('shrink-0 rounded-full object-cover ring-2 ring-surface-dim', className)}
+      style={{ width: size, height: size }}
+    />
   )
 }

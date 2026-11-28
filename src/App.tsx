@@ -19,7 +19,9 @@ import { Tooltip, TooltipProvider } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Badge } from '@/components/ui/badge'
-import { BrandMark, Sidebar, type SidebarSubMenu } from '@/components/Sidebar'
+import { BrandMark, ProfileAvatar, Sidebar, type SidebarSubMenu } from '@/components/Sidebar'
+import { SettingsDialog } from '@/components/SettingsDialog'
+import { PROFILE } from '@/data/profile'
 import { Sheet, SheetContent, SheetHiddenTitle } from '@/components/ui/sheet'
 import { MEDIA, useMediaQuery } from '@/lib/use-media-query'
 import { HudDecor } from '@/components/ui/hud-decor'
@@ -106,6 +108,7 @@ export default function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.matchMedia(MEDIA.compact).matches)
   const [rightPanelOpen, setRightPanelOpen] = useState(() => !window.matchMedia(MEDIA.compact).matches)
   const [navOpen, setNavOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   useEffect(() => {
     setSidebarCollapsed(isCompact)
     setRightPanelOpen(!isCompact)
@@ -637,15 +640,10 @@ export default function App() {
           onNewPrompt={handleNewPrompt}
           onOpenApiKeys={() => setApiKeyDialogOpen(true)}
           hasApiKey={Boolean(apiKey)}
-          theme={theme}
-          accent={accent}
-          onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-          onSelectTheme={(mode, nextAccent) => {
-            setTheme(mode)
-            setAccent(nextAccent)
+          onOpenSettings={() => {
+            setNavOpen(false)
+            setSettingsOpen(true)
           }}
-          density={density}
-          onDensityChange={setDensity}
               />
             </SheetContent>
           </Sheet>
@@ -661,23 +659,18 @@ export default function App() {
             onNewPrompt={handleNewPrompt}
             onOpenApiKeys={() => setApiKeyDialogOpen(true)}
             hasApiKey={Boolean(apiKey)}
-            theme={theme}
-            accent={accent}
-            onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            onSelectTheme={(mode, nextAccent) => {
-              setTheme(mode)
-              setAccent(nextAccent)
+            onOpenSettings={() => {
+              setNavOpen(false)
+              setSettingsOpen(true)
             }}
-            density={density}
-            onDensityChange={setDensity}
         />
         )}
 
         {/* Phone top app bar */}
         {isPhone && (
-          <header className="flex h-14 shrink-0 items-center gap-1 px-2 pt-[env(safe-area-inset-top)]">
-            <Button variant="ghost" size="icon" aria-label="Open navigation" onClick={() => setNavOpen(true)}>
-              <Icon name="menu" size={22} />
+          <header className="flex h-14 shrink-0 items-center gap-1 px-1.5 pt-[env(safe-area-inset-top)]">
+            <Button variant="ghost" size="icon" aria-label="Open navigation" onClick={() => setNavOpen(true)} className="h-[44px] w-[44px]">
+              <Icon name="menu" size={26} />
             </Button>
             <span className="flex min-w-0 flex-1 items-center gap-2">
               <BrandMark className="h-5 w-5 shrink-0 text-primary" />
@@ -685,14 +678,14 @@ export default function App() {
                 Tonal<span className="text-on-surface-muted">/</span>Studio
               </span>
             </span>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            <button
+              type="button"
+              aria-label={`${PROFILE.name}, open settings`}
+              onClick={() => setSettingsOpen(true)}
+              className="inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full hover:bg-surface-container-high"
             >
-              <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} size={20} />
-            </Button>
+              <ProfileAvatar size={32} />
+            </button>
           </header>
         )}
 
@@ -1062,6 +1055,23 @@ export default function App() {
           settings={settings}
           systemInstruction={systemInstruction}
           turns={turns}
+        />
+
+        <SettingsDialog
+          open={settingsOpen}
+          onOpenChange={setSettingsOpen}
+          theme={theme}
+          accent={accent}
+          onSelectTheme={(mode, nextAccent) => {
+            setTheme(mode)
+            setAccent(nextAccent)
+          }}
+          density={density}
+          onDensityChange={setDensity}
+          onOpenApiKeys={() => {
+            setSettingsOpen(false)
+            setApiKeyDialogOpen(true)
+          }}
         />
 
         <ApiKeyDialog

@@ -424,7 +424,7 @@ export function ComponentCatalogView({
             <RadioGroup
               value={radioVal}
               onValueChange={setRadioVal}
-              className="grid grid-cols-3 gap-2"
+              className="grid grid-cols-1 gap-2 sm:grid-cols-3"
             >
               {[
                 { id: 'fast', label: 'Fast', sub: 'Low latency' },
@@ -434,7 +434,7 @@ export function ComponentCatalogView({
                 <label
                   key={opt.id}
                   className={cn(
-                    'flex cursor-pointer items-center gap-2.5 rounded-2xl p-2.5 transition-colors duration-100',
+                    'flex cursor-pointer items-center gap-3 rounded-2xl px-3.5 py-3 transition-colors duration-100',
                     radioVal === opt.id
                       ? 'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container'
                       : 'bg-surface-container-high text-on-surface hover:bg-surface-container-highest'
@@ -1256,9 +1256,7 @@ export function ComponentCatalogView({
               Ctrl+K
             </kbd>
           </Button>
-          <Button variant="ghost" size="icon" onClick={onToggleTheme} aria-label="Toggle theme">
-            <Icon name={theme === 'dark' ? 'light_mode' : 'dark_mode'} size={18} />
-          </Button>
+
         </div>
       </header>
 

@@ -58,8 +58,14 @@ function axes(t: SignalChartTheme, categories: (string | number)[], valueFormatt
 function legend(t: SignalChartTheme, show: boolean) {
   return show
     ? {
+        // One row that scrolls on narrow cards instead of wrapping onto the plot.
+        type: 'scroll',
+        pageIconColor: t.textVariant,
+        pageIconInactiveColor: t.grid,
+        pageTextStyle: { color: t.textMuted, fontSize: 11 },
         top: 0,
         left: 0,
+        right: 0,
         icon: 'roundRect',
         itemWidth: 10,
         itemHeight: 10,
@@ -212,8 +218,24 @@ export interface DonutChartProps {
  * its last slice next to its first, and slot 5 (coral) would then touch
  * slot 1 (gold) — a pair red-green colorblind readers can't tell apart.
  */
+/** Width of an element, tracked with ResizeObserver. */
+function useWidth<T extends HTMLElement>() {
+  const ref = React.useRef<T>(null)
+  const [width, setWidth] = React.useState(0)
+  React.useLayoutEffect(() => {
+    if (!ref.current) return
+    const ro = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    ro.observe(ref.current)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, width] as const
+}
+
 export function DonutChart({ data, centerLabel = 'Total', height = 240, ariaLabel, className }: DonutChartProps) {
   const t = useChartTheme()
+  // Narrow cards stack the ring over the legend; side-by-side needs ~460px.
+  const [wrapRef, width] = useWidth<HTMLDivElement>()
+  const stacked = width > 0 && width < 460
   const option = React.useMemo<EChartsCoreOption>(() => {
     const sorted = [...data].sort((a, b) => b.value - a.value)
     const slices =
@@ -232,10 +254,10 @@ export function DonutChart({ data, centerLabel = 'Total', height = 240, ariaLabe
       },
       legend: {
         ...legend(t, true),
-        orient: 'vertical',
-        top: 'middle',
-        left: '58%',
-        itemGap: 10,
+        type: 'plain',
+        ...(stacked
+          ? { orient: 'horizontal', top: undefined, bottom: 0, left: 'center', right: undefined, itemGap: 12 }
+          : { orient: 'vertical', top: 'middle', left: '58%', right: undefined, itemGap: 10 }),
         formatter: (name: string) => {
           const d = slices.find((s) => s.name === name)
           return d ? `${name}  ${Math.round((d.value / total) * 100)}%` : name
@@ -244,8 +266,8 @@ export function DonutChart({ data, centerLabel = 'Total', height = 240, ariaLabe
       title: {
         text: formatCompact(total),
         subtext: centerLabel,
-        left: '28%',
-        top: 'middle',
+        left: stacked ? '50%' : '28%',
+        top: stacked ? '34%' : 'middle',
         textAlign: 'center',
         itemGap: 2,
         textStyle: { color: t.text, fontSize: 22, fontWeight: 800, fontFamily: 'Archivo Variable' },
@@ -254,8 +276,8 @@ export function DonutChart({ data, centerLabel = 'Total', height = 240, ariaLabe
       series: [
         {
           type: 'pie',
-          radius: ['58%', '80%'],
-          center: ['28%', '50%'],
+          radius: stacked ? ['50%', '70%'] : ['58%', '80%'],
+          center: stacked ? ['50%', '42%'] : ['28%', '50%'],
           padAngle: 2,
           itemStyle: { borderRadius: 4 },
           label: { show: false },
@@ -264,8 +286,12 @@ export function DonutChart({ data, centerLabel = 'Total', height = 240, ariaLabe
         },
       ],
     }
-  }, [centerLabel, data, t])
-  return <Chart option={option} height={height} ariaLabel={ariaLabel} className={className} />
+  }, [centerLabel, data, stacked, t])
+  return (
+    <div ref={wrapRef} className="w-full">
+      <Chart option={option} height={stacked ? Math.max(height, 300) : height} ariaLabel={ariaLabel} className={className} />
+    </div>
+  )
 }
 
 export interface SparklineProps {
