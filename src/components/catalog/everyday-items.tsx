@@ -4,6 +4,13 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ColorPicker } from '@/components/ui/color-picker'
 import { CopyButton, CopyField } from '@/components/ui/copy-button'
+import {
+  DateIntervalPicker,
+  RecurrenceInterval,
+  buildIntervalWindow,
+  type RecurrenceRule,
+} from '@/components/ui/date-interval'
+import type { DateRange } from '@/components/ui/date-picker'
 import { Drawer } from '@/components/ui/drawer'
 import { Field } from '@/components/ui/field'
 import { Icon } from '@/components/ui/icon'
@@ -375,10 +382,52 @@ function BottomDrawerDemo({ notify }: CatalogItemContext) {
 }
 
 /* -------------------------------------------------------------------------- */
+/* 6. Date Intervals & Recurrence                                              */
+/* -------------------------------------------------------------------------- */
+
+function DateIntervalDemo() {
+  const [interval, setInterval] = React.useState<DateRange>(() => buildIntervalWindow('7d'))
+  const [rule, setRule] = React.useState<RecurrenceRule>({
+    every: 1,
+    unit: 'week',
+    weekdays: [1, 3, 5],
+  })
+
+  return (
+    <div className="space-y-4">
+      <div className="space-y-1.5">
+        <p className="type-label text-on-surface-muted">Steppable dashboard interval (‹ range › + presets)</p>
+        <DateIntervalPicker value={interval} onValueChange={setInterval} showCompare />
+      </div>
+
+      <Separator />
+
+      <div className="space-y-1.5">
+        <p className="type-label text-on-surface-muted">Recurring cadence interval</p>
+        <RecurrenceInterval value={rule} onValueChange={setRule} />
+      </div>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
 /* Exported catalog items                                                      */
 /* -------------------------------------------------------------------------- */
 
 export const EVERYDAY_ITEMS: CatalogItem[] = [
+  {
+    id: 'date-interval',
+    title: 'Date Intervals & Recurrence',
+    category: 'Inputs & Forms',
+    keywords: 'date interval period step range compare recurrence schedule cron cadence repeat',
+    file: 'ui/date-interval.tsx',
+    description:
+      'Steppable dashboard date intervals (‹ / › shift by full span, animated preset pills, custom calendar range, previous-period compare) plus a recurring cadence builder.',
+    code: `<DateIntervalPicker value={interval} onValueChange={setInterval} showCompare />
+<RecurrenceInterval value={rule} onValueChange={setRule} />`,
+    wide: true,
+    render: () => <DateIntervalDemo />,
+  },
   {
     id: 'number-otp-locale',
     title: 'Number Input, OTP & Locale',
