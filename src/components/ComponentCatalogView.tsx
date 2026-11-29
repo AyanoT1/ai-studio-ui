@@ -11,7 +11,7 @@ import { BUILTIN_ITEMS } from '@/components/catalog/builtin-items'
 import { TIER1_ITEMS, type CatalogItem, type CatalogItemContext } from '@/components/catalog/tier1-items'
 import { EVERYDAY_ITEMS } from '@/components/catalog/everyday-items'
 import { CatalogDemoProvider } from '@/components/catalog/demo-context'
-import { useViewportWindow } from '@/components/catalog/deferred-mount'
+import { resetDeferredMounts, useViewportWindow } from '@/components/catalog/deferred-mount'
 
 type Category = CatalogCategory
 
@@ -166,6 +166,8 @@ export const ComponentCatalogView = memo(function ComponentCatalogView({
   onCategoryChange: setCategory,
 }: ComponentCatalogViewProps) {
   const [search, setSearch] = useState('')
+
+  useEffect(() => () => resetDeferredMounts(), [])
 
   const ctx = useMemo<CatalogItemContext>(() => ({ notify: onNotify }), [onNotify])
   const filteredItems = useMemo(() => {

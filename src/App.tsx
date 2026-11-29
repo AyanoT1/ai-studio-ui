@@ -1,4 +1,4 @@
-import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   CATALOG_SUBNAV,
   LIBRARY_CATEGORY_COUNTS,
@@ -164,9 +164,28 @@ function AppShell() {
   const [pendingChatAction, setPendingChatAction] = useState<PendingChatAction | null>(null)
   const chatActionSeqRef = useRef(0)
 
+  const navRafRef = useRef<number | null>(null)
+  useEffect(() => () => {
+    if (navRafRef.current !== null) cancelAnimationFrame(navRafRef.current)
+  }, [])
+
   const navigate = useCallback((section: NavSection) => {
-    setActiveSection(section)
-    setSidebarMenu(SUBMENU_SECTIONS.includes(section) ? section : null)
+    const hasSubmenu = SUBMENU_SECTIONS.includes(section)
+    setSidebarMenu(hasSubmenu ? section : null)
+    if (navRafRef.current !== null) {
+      cancelAnimationFrame(navRafRef.current)
+      navRafRef.current = null
+    }
+    if (hasSubmenu) {
+      // Let Frame 0 hand the GPU-composited sidebar submenu slide to Chromium's
+      // compositor thread BEFORE React tears down/mounts the heavy <main> view.
+      navRafRef.current = requestAnimationFrame(() => {
+        navRafRef.current = null
+        startTransition(() => setActiveSection(section))
+      })
+    } else {
+      startTransition(() => setActiveSection(section))
+    }
   }, [])
 
   const subMenus = useMemo<Partial<Record<NavSection, SidebarSubMenu>>>(

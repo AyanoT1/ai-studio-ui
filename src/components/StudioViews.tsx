@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
 import { HudDecor } from '@/components/ui/hud-decor'
 import { Icon } from '@/components/ui/icon'
@@ -21,7 +21,7 @@ import { LIBRARY_SUBNAV, type LibraryCategory } from '@/data/navigation'
 
 const VOICES = ['Puck', 'Charon', 'Kore', 'Fenrir', 'Aoede']
 
-export function StreamRealtimeView() {
+export const StreamRealtimeView = memo(function StreamRealtimeView() {
   const [live, setLive] = useState(false)
   const [voice, setVoice] = useState('Puck')
   const [mode, setMode] = useState<'mic' | 'webcam' | 'screen'>('mic')
@@ -146,7 +146,7 @@ export function StreamRealtimeView() {
       </div>
     </div>
   )
-}
+})
 
 /* -------------------------------------------------------------------------- */
 /* Build View (Live HTML/CSS Split Workbench)                                 */
@@ -253,7 +253,7 @@ const CATEGORY_UNDERLINE: Record<SavedPrompt['category'], string> = {
   Reasoning: 'bg-tertiary',
 }
 
-export function LibraryView({
+export const LibraryView = memo(function LibraryView({
   prompts = SAVED_PROMPTS,
   onSelectPrompt,
   category,
@@ -359,7 +359,7 @@ export function LibraryView({
       </div>
     </div>
   )
-}
+})
 
 /* -------------------------------------------------------------------------- */
 /* Optional Live Gemini API Key Dialog                                        */

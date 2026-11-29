@@ -1,4 +1,4 @@
-import { Fragment, memo, useEffect, useRef, type ReactNode } from 'react'
+import { Fragment, memo, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Icon } from '@/components/ui/icon'
 import { Tooltip } from '@/components/ui/tooltip'
@@ -188,6 +188,46 @@ export const Sidebar = memo(function Sidebar({
   const shownMenuId = lastMenuRef.current
   const shownMenu = shownMenuId ? subMenus[shownMenuId] : undefined
   const menuOpen = Boolean(openMenu && subMenus[openMenu])
+
+  const morphing = Boolean(morph && !inDrawer)
+
+  // Vertical WAAPI FLIP for the active category pill inside the submenu (My Library / UI Catalog):
+  // when switching categories, the graphite + topo active plate glides smoothly on the GPU.
+  const subNavRef = useRef<HTMLElement | null>(null)
+  const prevSubActiveRef = useRef<{ menuId: NavSection | null; activeId: string; top: number } | null>(null)
+
+  useLayoutEffect(() => {
+    const nav = subNavRef.current
+    if (!nav || !menuOpen || !shownMenu || morphing) {
+      prevSubActiveRef.current = null
+      return
+    }
+    const activePlate = nav.querySelector<HTMLElement>('[data-submenu-active-plate]')
+    if (!activePlate) return
+    const navTop = nav.getBoundingClientRect().top
+    const top = activePlate.getBoundingClientRect().top - navTop
+    const prev = prevSubActiveRef.current
+    prevSubActiveRef.current = { menuId: shownMenuId, activeId: shownMenu.activeId, top }
+
+    if (
+      prev &&
+      prev.menuId === shownMenuId &&
+      prev.activeId !== shownMenu.activeId &&
+      typeof activePlate.animate === 'function' &&
+      !(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    ) {
+      const dy = prev.top - top
+      if (Math.abs(dy) >= 1) {
+        activePlate.animate(
+          [
+            { transform: `translate3d(0, ${dy}px, 0)` },
+            { transform: 'translate3d(0, 0, 0)' },
+          ],
+          { duration: 240, easing: MORPH_EASE }
+        )
+      }
+    }
+  }, [menuOpen, morphing, shownMenu, shownMenuId])
 
   // Track expand/collapse direction so bloom-in only plays on user toggle, never on initial paint.
   const prevCollapsedRef = useRef(collapsed)
@@ -440,7 +480,6 @@ export const Sidebar = memo(function Sidebar({
     return morphActions.registerParticipant(participant)
   }, [inDrawer, morphActions])
 
-  const morphing = Boolean(morph && !inDrawer)
   const rowIdleClass = cn(ROW_BASE, !morphing && 'transition-colors duration-100', ROW_IDLE)
   const rowActiveClass = cn(ROW_BASE, morphing ? 'text-on-nav-active' : ROW_ACTIVE)
 
@@ -598,7 +637,7 @@ export const Sidebar = memo(function Sidebar({
                   aria-label="Main"
                   inert={menuOpen}
                   className={cn(
-                    'flex min-w-0 flex-col gap-0.5 transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] [grid-area:1/1]',
+                    'flex min-w-0 flex-col gap-0.5 [contain:layout_style] will-change-[transform,opacity] transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] [grid-area:1/1]',
                     menuOpen ? 'pointer-events-none -translate-x-[35%] opacity-0' : 'translate-x-0 opacity-100'
                   )}
                 >
@@ -681,11 +720,12 @@ export const Sidebar = memo(function Sidebar({
 
                 {shownMenu && (
                   <nav
+                    ref={subNavRef}
                     key={shownMenuId}
                     aria-label={shownMenu.title}
                     inert={!menuOpen}
                     className={cn(
-                      'flex min-w-0 flex-col gap-0.5 transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] [grid-area:1/1]',
+                      'flex min-w-0 flex-col gap-0.5 [contain:layout_style] will-change-[transform,opacity] transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] [grid-area:1/1]',
                       menuOpen ? 'submenu-slide-in translate-x-0 opacity-100' : 'pointer-events-none translate-x-full opacity-0'
                     )}
                   >
@@ -729,14 +769,26 @@ export const Sidebar = memo(function Sidebar({
                           onClick={() => shownMenu.onSelect(sub.id)}
                           aria-label={collapsed ? sub.label : undefined}
                           aria-current={active ? 'true' : undefined}
-                          style={menuOpen ? { animationDelay: `${55 + i * 28}ms` } : undefined}
+                          style={menuOpen ? { animationDelay: `${45 + i * 24}ms` } : undefined}
                           className={cn(
-                            active ? rowActiveClass : rowIdleClass,
-                            morphing ? 'overflow-visible' : 'overflow-hidden',
+                            active ? cn(ROW_BASE, 'text-on-nav-active') : rowIdleClass,
+                            'overflow-visible',
                             menuOpen && 'submenu-item-in'
                           )}
                         >
-                          {morphing && active && <TelescopingPillPlate plateClass={ROW_ACTIVE_PLATE} />}
+                          {active &&
+                            (morphing ? (
+                              <TelescopingPillPlate plateClass={ROW_ACTIVE_PLATE} />
+                            ) : (
+                              <span
+                                aria-hidden="true"
+                                data-submenu-active-plate=""
+                                className={cn(
+                                  'pointer-events-none absolute inset-0 z-0 rounded-full will-change-transform',
+                                  ROW_ACTIVE_PLATE
+                                )}
+                              />
+                            ))}
                           <span className={ICON_SLOT}>
                             <Icon
                               name={sub.icon}

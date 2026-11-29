@@ -31,7 +31,21 @@ let idleScheduled = false
 let idleWarmupStarted = false
 let idleWarmupTimer: number | null = null
 
-const IDLE_GRACE_MS = 320
+const IDLE_GRACE_MS = 380
+
+/** Clear per-visit mounted cache when ComponentCatalogView unmounts so returning
+ *  to UI Catalog mounts only above-the-fold cards synchronously (~4ms instead of
+ *  a 550ms 37-card commit) and refills the rest after the sidebar slide settles. */
+export function resetDeferredMounts() {
+  mountedIds.clear()
+  idleQueue.clear()
+  idleScheduled = false
+  idleWarmupStarted = false
+  if (idleWarmupTimer !== null) {
+    window.clearTimeout(idleWarmupTimer)
+    idleWarmupTimer = null
+  }
+}
 
 function runIdleSlice() {
   idleScheduled = false
