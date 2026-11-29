@@ -15,8 +15,13 @@ interface PillRect {
   h: number
 }
 
+function reducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 /**
- * Material 3 Segmented Button Group with a GPU-gliding active pill indicator.
+ * Material 3 Segmented Button Group with a zero-layout-thrash WAAPI FLIP
+ * GPU-gliding active pill indicator.
  */
 export function SegmentedControl<T extends string>({
   value,
@@ -30,50 +35,81 @@ export function SegmentedControl<T extends string>({
   className?: string
 }) {
   const groupRef = React.useRef<HTMLDivElement | null>(null)
+  const pillRef = React.useRef<HTMLSpanElement | null>(null)
   const btnRefs = React.useRef<Map<T, HTMLButtonElement>>(new Map())
+  const prevRectRef = React.useRef<PillRect | null>(null)
+  const animRef = React.useRef<Animation | null>(null)
   const [pill, setPill] = React.useState<PillRect | null>(null)
-  const animateRef = React.useRef(false)
 
-  const measure = React.useCallback(() => {
-    if (value === null) {
-      setPill(null)
-      return
-    }
-    const el = btnRefs.current.get(value)
-    if (!el) {
-      setPill(null)
-      return
-    }
-    const next: PillRect = {
-      x: el.offsetLeft,
-      y: el.offsetTop,
-      w: el.offsetWidth,
-      h: el.offsetHeight,
-    }
-    setPill((prev) =>
-      prev && prev.x === next.x && prev.y === next.y && prev.w === next.w && prev.h === next.h
-        ? prev
-        : next
-    )
-  }, [value])
+  const syncPill = React.useCallback(
+    (animate: boolean) => {
+      if (value === null) {
+        prevRectRef.current = null
+        setPill(null)
+        return
+      }
+      const el = btnRefs.current.get(value)
+      if (!el) {
+        prevRectRef.current = null
+        setPill(null)
+        return
+      }
+      const next: PillRect = {
+        x: el.offsetLeft,
+        y: el.offsetTop,
+        w: el.offsetWidth,
+        h: el.offsetHeight,
+      }
+      const prev = prevRectRef.current
+      prevRectRef.current = next
+      setPill((cur) =>
+        cur && cur.x === next.x && cur.y === next.y && cur.w === next.w && cur.h === next.h
+          ? cur
+          : next
+      )
+
+      const node = pillRef.current
+      if (
+        animate &&
+        prev &&
+        node &&
+        typeof node.animate === 'function' &&
+        !reducedMotion() &&
+        (prev.x !== next.x || prev.y !== next.y || prev.w !== next.w || prev.h !== next.h) &&
+        next.w > 0 &&
+        next.h > 0
+      ) {
+        animRef.current?.cancel()
+        const dx = prev.x - next.x
+        const dy = prev.y - next.y
+        const sw = prev.w / next.w
+        const sh = prev.h / next.h
+        animRef.current = node.animate(
+          [
+            { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sw}, ${sh})` },
+            { transform: 'translate3d(0, 0, 0) scale(1, 1)' },
+          ],
+          { duration: 220, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+        )
+      }
+    },
+    [value]
+  )
 
   React.useLayoutEffect(() => {
-    measure()
-    if (!animateRef.current) {
-      const id = requestAnimationFrame(() => {
-        animateRef.current = true
-      })
-      return () => cancelAnimationFrame(id)
-    }
-  }, [measure, options])
+    syncPill(prevRectRef.current !== null)
+  }, [syncPill, options])
 
   React.useEffect(() => {
     const node = groupRef.current
     if (!node || typeof ResizeObserver === 'undefined') return
-    const ro = new ResizeObserver(measure)
+    const ro = new ResizeObserver(() => syncPill(false))
     ro.observe(node)
-    return () => ro.disconnect()
-  }, [measure])
+    return () => {
+      animRef.current?.cancel()
+      ro.disconnect()
+    }
+  }, [syncPill])
 
   const activeIdx = options.findIndex((o) => o.value === value)
 
@@ -88,17 +124,16 @@ export function SegmentedControl<T extends string>({
     >
       {pill && (
         <span
+          ref={pillRef}
           aria-hidden="true"
           style={{
-            transform: `translate3d(${pill.x}px, ${pill.y}px, 0)`,
+            left: pill.x,
+            top: pill.y,
             width: pill.w,
             height: pill.h,
+            transformOrigin: '0 0',
           }}
-          className={cn(
-            'pointer-events-none absolute left-0 top-0 z-0 rounded-full bg-primary-container inset-ring inset-ring-primary-container-edge',
-            animateRef.current &&
-              'transition-[transform,width,height] duration-220 ease-[cubic-bezier(0.2,0,0,1)]'
-          )}
+          className="pointer-events-none absolute z-0 rounded-full bg-primary-container inset-ring inset-ring-primary-container-edge will-change-transform"
         />
       )}
       {options.map((opt, idx) => {

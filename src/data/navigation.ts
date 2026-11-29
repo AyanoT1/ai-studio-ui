@@ -28,7 +28,7 @@ export const CATALOG_SUBNAV: SubNavItem<CatalogCategory>[] = [
 ]
 
 /** Number of source-owned primitives in src/components/ui (counted at build time). */
-export const UI_COMPONENT_COUNT = Object.keys(import.meta.glob('../components/ui/*.tsx')).length
+export const UI_COMPONENT_COUNT: number = __UI_COMPONENT_COUNT__
 
 export const LIBRARY_SUBNAV: SubNavItem<LibraryCategory>[] = [
   { id: 'All', label: 'All prompts', icon: 'folder_open' },
@@ -37,3 +37,12 @@ export const LIBRARY_SUBNAV: SubNavItem<LibraryCategory>[] = [
   { id: 'Structured', label: 'Structured', icon: 'data_object' },
   { id: 'Reasoning', label: 'Reasoning', icon: 'psychology' },
 ]
+
+/** Static counts for sidebar badges so App never eagerly imports full preset bodies. */
+export const LIBRARY_CATEGORY_COUNTS: Record<LibraryCategory, number> = {
+  All: 4,
+  Chat: 1,
+  Code: 1,
+  Structured: 1,
+  Reasoning: 1,
+}

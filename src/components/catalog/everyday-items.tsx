@@ -1,21 +1,16 @@
 import type { CatalogItem } from '@/components/catalog/tier1-items'
 import { lazyNamed } from '@/lib/lazy'
 
-/* Demo bodies are code-split and load as their card approaches the viewport. */
-const demos = () => import('@/components/catalog/everyday-demos')
-const NumberOtpLocaleDemo = lazyNamed(demos, 'NumberOtpLocaleDemo')
-const ColorRatingCopyDemo = lazyNamed(demos, 'ColorRatingCopyDemo')
-const StepperTimelineDemo = lazyNamed(demos, 'StepperTimelineDemo')
-const TreeViewDemo = lazyNamed(demos, 'TreeViewDemo')
-const BottomDrawerDemo = lazyNamed(demos, 'BottomDrawerDemo')
-const DateIntervalDemo = lazyNamed(demos, 'DateIntervalDemo')
-const TimeRangeDemo = lazyNamed(demos, 'TimeRangeDemo')
-const AuthModalDemo = lazyNamed(demos, 'AuthModalDemo')
-
-
-/* -------------------------------------------------------------------------- */
-/* Exported catalog items                                                      */
-/* -------------------------------------------------------------------------- */
+/* Each heavy everyday demo sits in its own chunk so viewing one never pulls unrelated libraries (like DayPicker). */
+const DateIntervalDemo = lazyNamed(() => import('@/components/catalog/everyday-date-interval-demo'), 'DateIntervalDemo')
+const TimeRangeDemo = lazyNamed(() => import('@/components/catalog/everyday-time-range-demo'), 'TimeRangeDemo')
+const NumberOtpLocaleDemo = lazyNamed(() => import('@/components/catalog/everyday-number-otp-demo'), 'NumberOtpLocaleDemo')
+const ColorRatingCopyDemo = lazyNamed(() => import('@/components/catalog/everyday-color-rating-demo'), 'ColorRatingCopyDemo')
+const AuthModalDemo = lazyNamed(() => import('@/components/catalog/everyday-auth-demo'), 'AuthModalDemo')
+const BottomDrawerDemo = lazyNamed(() => import('@/components/catalog/everyday-drawer-demo'), 'BottomDrawerDemo')
+const layoutDemos = () => import('@/components/catalog/everyday-layout-demos')
+const StepperTimelineDemo = lazyNamed(layoutDemos, 'StepperTimelineDemo')
+const TreeViewDemo = lazyNamed(layoutDemos, 'TreeViewDemo')
 
 export const EVERYDAY_ITEMS: CatalogItem[] = [
   {
@@ -26,9 +21,6 @@ export const EVERYDAY_ITEMS: CatalogItem[] = [
     file: 'ui/date-interval.tsx',
     description:
       '2-day inline calendar span selector (Outbound → Inbound trips or Off-days/PTO with live hover preview), steppable dashboard intervals (‹ range ›), and recurring cadence builder.',
-    code: `<DateSpanCalendar value={trip} onValueChange={setTrip} startLabel="Outbound" endLabel="Inbound" disablePast />
-<DateIntervalPicker value={interval} onValueChange={setInterval} showCompare />
-<RecurrenceInterval value={rule} onValueChange={setRule} />`,
     wide: true,
     render: () => <DateIntervalDemo />,
   },
@@ -40,9 +32,6 @@ export const EVERYDAY_ITEMS: CatalogItem[] = [
     file: 'ui/time-range.tsx',
     description:
       'One-box [start → end] selectors for any domain: HH:MM → HH:MM hours (overnight +1d), ordered discrete ranges (Nov 27 → Dec 04, 2024 → 2026, Mon → Tue with wrap), and freeform numeric bounds.',
-    code: `<TimeRangeInput value={hours} onValueChange={setHours} />
-<SelectRangeInput options={years} value={span} onValueChange={setSpan} />
-<RangeInput from={min} to={max} onChange={setRange} prefix="$" />`,
     wide: true,
     render: () => <TimeRangeDemo />,
   },
@@ -54,11 +43,6 @@ export const EVERYDAY_ITEMS: CatalogItem[] = [
     file: 'ui/number-input.tsx · ui/otp-input.tsx · ui/locale.tsx',
     description:
       'Locale-formatted numeric stepper (Shift+Arrow ×10, bounds, prefix/suffix), 6-digit OTP / masked PIN with full paste support, and a shared LocaleProvider with RTL.',
-    code: `<LocaleProvider locale="en-US" currency="USD">
-  <NumberInput value={budget} onValueChange={setBudget} prefix="$" step={50} />
-</LocaleProvider>
-
-<OtpInput value={code} onValueChange={setCode} length={6} separatorAfter={3} />`,
     wide: true,
     render: (ctx) => <NumberOtpLocaleDemo {...ctx} />,
   },
@@ -70,9 +54,6 @@ export const EVERYDAY_ITEMS: CatalogItem[] = [
     file: 'ui/color-picker.tsx · ui/rating.tsx · ui/copy-button.tsx',
     description:
       '2D saturation/value color picker with hue slider & Signal swatches, keyboard-accessible star rating, and one-click clipboard copy controls.',
-    code: `<ColorPicker value={hex} onValueChange={setHex} />
-<Rating value={stars} onValueChange={setStars} />
-<CopyField value="npx create-signal-app@latest" />`,
     render: (ctx) => <ColorRatingCopyDemo {...ctx} />,
   },
   {
@@ -83,11 +64,6 @@ export const EVERYDAY_ITEMS: CatalogItem[] = [
     file: 'ui/auth-dialog.tsx',
     description:
       'Sign in & Register dialog with Google, GitHub, and Facebook SSO buttons, password reveal, live strength meter, and an integrated alphanumeric 2FA verification step.',
-    code: `<Auth.Dialog
-  defaultMode="login"
-  trigger={<Button variant="filled">Sign in</Button>}
-  onSuccess={({ provider, email }) => console.log(provider, email)}
-/>`,
     render: (ctx) => <AuthModalDemo {...ctx} />,
   },
   {
@@ -98,13 +74,6 @@ export const EVERYDAY_ITEMS: CatalogItem[] = [
     file: 'ui/drawer.tsx',
     description:
       'Mobile-first bottom drawer on Radix Dialog with drag-handle swipe-down dismissal and safe-area-inset-bottom padding.',
-    code: `<Drawer.Root>
-  <Drawer.Trigger asChild><Button>Open</Button></Drawer.Trigger>
-  <Drawer.Content>
-    <Drawer.Header><Drawer.Title>Export</Drawer.Title></Drawer.Header>
-    …
-  </Drawer.Content>
-</Drawer.Root>`,
     render: (ctx) => <BottomDrawerDemo {...ctx} />,
   },
   {
@@ -115,15 +84,6 @@ export const EVERYDAY_ITEMS: CatalogItem[] = [
     file: 'ui/stepper.tsx',
     description:
       'Compound Stepper ({ state, actions, meta } provider for multi-step flows) paired with chronological Timeline items for audit and deploy feeds.',
-    code: `<Stepper.Root step={step} onStepChange={setStep} count={3}>
-  <Stepper.List>
-    <Stepper.Step index={0} title="Source" />
-    <Stepper.Step index={1} title="Verify" />
-    <Stepper.Step index={2} title="Deploy" />
-  </Stepper.List>
-  <Stepper.Content index={0}>…</Stepper.Content>
-  <Stepper.Actions />
-</Stepper.Root>`,
     wide: true,
     render: (ctx) => <StepperTimelineDemo {...ctx} />,
   },
@@ -135,14 +95,6 @@ export const EVERYDAY_ITEMS: CatalogItem[] = [
     file: 'ui/tree-view.tsx',
     description:
       'WAI-ARIA keyboard-navigable TreeView (ArrowUp/Down move, Right expands, Left collapses/jumps to parent, Home/End).',
-    code: `<TreeView
-  label="Repository files"
-  nodes={tree}
-  defaultExpanded={['src']}
-  selectedId={id}
-  onSelect={(node) => setId(node.id)}
-/>`,
     render: () => <TreeViewDemo />,
   },
 ]
-

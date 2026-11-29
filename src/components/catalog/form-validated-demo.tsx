@@ -1,4 +1,3 @@
-import * as React from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
@@ -6,42 +5,10 @@ import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
-import { Field } from '@/components/ui/field'
 import { FormField } from '@/components/ui/form'
 import { Combobox, type ComboboxOption } from '@/components/ui/combobox'
-import { DatePicker, DateRangePicker, type DateRange } from '@/components/ui/date-picker'
+import { DatePicker } from '@/components/ui/date-picker'
 import type { CatalogItemContext } from '@/components/catalog/tier1-items'
-
-export function FieldDemo() {
-  const [email, setEmail] = React.useState('ops@valley-iv')
-  const [notes, setNotes] = React.useState('')
-  const emailError = email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? 'Enter a full email address, like name@company.com.' : undefined
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="Purchase order" description="Assigned automatically when saved." >
-        <Input value="PO-2026-01482" readOnly />
-      </Field>
-      <Field label="Approver email" required error={emailError}>
-        <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-      </Field>
-      <Field label="Delivery notes" hint={`${notes.length}/240`} description="Visible to the receiving warehouse." className="sm:col-span-2">
-        <Textarea value={notes} maxLength={240} onChange={(e) => setNotes(e.target.value)} placeholder="Dock 3, after 14:00…" className="min-h-[72px]" />
-      </Field>
-    </div>
-  )
-}
-
-const WAREHOUSE_OPTIONS: ComboboxOption[] = [
-  { value: 'v4n', label: 'Valley IV — North', description: '12,480 m² · 3 docks', icon: 'warehouse', group: 'Valley IV' },
-  { value: 'v4s', label: 'Valley IV — South', description: '9,100 m² · 2 docks', icon: 'warehouse', group: 'Valley IV' },
-  { value: 'wul', label: 'Wuling Depot', description: '15,020 m² · 4 docks', icon: 'warehouse', group: 'Wuling' },
-  { value: 'o7', label: 'Outpost 7', description: 'Cold storage', icon: 'ac_unit', group: 'Outposts' },
-  { value: 'o9', label: 'Outpost 9', description: 'Decommissioned', icon: 'block', group: 'Outposts', disabled: true },
-]
-const CATEGORY_OPTIONS: ComboboxOption[] = ['Ore', 'Plant', 'Component', 'Electronics', 'Consumable', 'Tool', 'Hazardous'].map((c) => ({
-  value: c.toLowerCase(),
-  label: c,
-}))
 
 const SUPPLIERS: ComboboxOption[] = [
   { value: 'gryph', label: 'Gryph Heavy Industries', description: 'Ore · 2-day lead', icon: 'factory' },
@@ -55,7 +22,6 @@ const startOfToday = () => {
   return d
 }
 
-// zod 4 schema: messages say what's wrong and how to fix it.
 const poSchema = z.object({
   supplier: z
     .string()
@@ -74,7 +40,7 @@ const poSchema = z.object({
 export function ValidatedFormDemo({ notify }: CatalogItemContext) {
   const form = useForm<z.input<typeof poSchema>, unknown, z.output<typeof poSchema>>({
     resolver: zodResolver(poSchema),
-    mode: 'onTouched', // validate a field once it's been left, then live
+    mode: 'onTouched',
     defaultValues: { supplier: null, approver: '', quantity: undefined, delivery: undefined, notes: '' },
   })
   const notes = form.watch('notes') ?? ''
@@ -140,40 +106,3 @@ export function ValidatedFormDemo({ notify }: CatalogItemContext) {
     </form>
   )
 }
-
-export function ComboboxDemo() {
-  const [warehouse, setWarehouse] = React.useState<string | null>('v4n')
-  const [cats, setCats] = React.useState<string[]>(['ore', 'component', 'electronics'])
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="Destination warehouse" description="Searchable, grouped, with descriptions.">
-        <Combobox options={WAREHOUSE_OPTIONS} value={warehouse} onValueChange={setWarehouse} placeholder="Choose a warehouse" searchPlaceholder="Search warehouses…" />
-      </Field>
-      <Field label="Item categories" description="Multi-select. Backspace removes the last chip.">
-        <Combobox multiple options={CATEGORY_OPTIONS} value={cats} onValueChange={setCats} placeholder="Any category" searchPlaceholder="Search categories…" />
-      </Field>
-    </div>
-  )
-}
-
-export function DatePickerDemo() {
-  const [date, setDate] = React.useState<Date | undefined>(new Date())
-  const [range, setRange] = React.useState<DateRange | undefined>(() => {
-    const to = new Date()
-    to.setHours(0, 0, 0, 0)
-    const from = new Date(to)
-    from.setDate(from.getDate() - 6)
-    return { from, to }
-  })
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <Field label="Delivery date" required>
-        <DatePicker value={date} onValueChange={setDate} fromDate={new Date()} />
-      </Field>
-      <Field label="Reporting period" description="Presets cover what most reports need.">
-        <DateRangePicker value={range} onValueChange={setRange} />
-      </Field>
-    </div>
-  )
-}
-

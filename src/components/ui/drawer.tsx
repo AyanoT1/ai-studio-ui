@@ -1,6 +1,7 @@
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { cn } from '@/lib/utils'
+import { overlayBlurRef } from '@/lib/overlay'
 
 const DrawerCloseContext = React.createContext<(() => void) | null>(null)
 
@@ -84,7 +85,7 @@ export const DrawerContent = React.forwardRef<
 
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="m3-overlay fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px]" />
+      <DialogPrimitive.Overlay ref={overlayBlurRef} className="m3-overlay fixed inset-0 z-50 bg-black/55" />
       <DialogPrimitive.Content
         ref={ref}
         style={{

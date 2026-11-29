@@ -1,6 +1,7 @@
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { cn } from '@/lib/utils'
+import { overlayBlurRef } from '@/lib/overlay'
 import { Icon } from './icon'
 
 export const Sheet = DialogPrimitive.Root
@@ -16,7 +17,7 @@ export const SheetContent = React.forwardRef<
   }
 >(({ side = 'right', hideClose = false, className, children, ...props }, ref) => (
   <DialogPrimitive.Portal>
-    <DialogPrimitive.Overlay className="m3-overlay fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px]" />
+    <DialogPrimitive.Overlay ref={overlayBlurRef} className="m3-overlay fixed inset-0 z-50 bg-black/50" />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(

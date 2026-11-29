@@ -2,18 +2,15 @@ import { Fragment, memo, useRef, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Icon } from '@/components/ui/icon'
 import { Tooltip } from '@/components/ui/tooltip'
-import { HudDecor } from '@/components/ui/hud-decor'
+import { HudRailDecor } from '@/components/HudRailDecor'
 import type { NavSection } from '@/types/studio'
 import { UI_COMPONENT_COUNT } from '@/data/navigation'
 import { PROFILE } from '@/data/profile'
 import {
-  ARCHIVED_ACCENTS,
   THEME_ICONS,
   THEME_LABELS,
   THEME_OPTIONS,
   nextThemeMode,
-  type Density,
-  type ThemeAccent,
   type ThemeMode,
 } from '@/data/theme'
 
@@ -234,16 +231,15 @@ export const Sidebar = memo(function Sidebar({
           </Tooltip>
         </nav>
 
-        <nav
-          aria-label={shownMenu ? shownMenu.title : 'Sub-menu'}
-          inert={!menuOpen}
-          className={cn(
-            'flex flex-col gap-0.5 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] [grid-area:1/1]',
-            menuOpen ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-full opacity-0'
-          )}
-        >
-          {shownMenu && (
-            <>
+        {shownMenu && (
+          <nav
+            aria-label={shownMenu.title}
+            inert={!menuOpen}
+            className={cn(
+              'flex flex-col gap-0.5 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] [grid-area:1/1]',
+              menuOpen ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-full opacity-0'
+            )}
+          >
               {withTooltip(
                 'back',
                 'Back to main menu',
@@ -311,15 +307,14 @@ export const Sidebar = memo(function Sidebar({
                   </button>
                 )
               })}
-            </>
-          )}
-        </nav>
+          </nav>
+        )}
       </div>
 
       {/* Bottom panel: decor, theme switch, repo link and the account row live together */}
       <div className="mt-auto pt-2">
         <div className={cn('flex flex-col gap-0.5 rounded-2xl bg-surface-container/70 ring-1 ring-outline-variant/70', collapsed ? 'items-center p-1' : 'p-1.5')}>
-          {!collapsed && <HudDecor variant="rail" className="mx-2 mb-1.5 mt-1 w-[calc(100%-1rem)] text-on-surface-muted/50" />}
+          {!collapsed && <HudRailDecor className="mx-2 mb-1.5 mt-1 w-[calc(100%-1rem)] text-on-surface-muted/50" />}
 
           {collapsed ? (
             <Tooltip content={`Theme: ${THEME_LABELS[theme]} (click to switch)`} side="right">
@@ -424,66 +419,6 @@ export const Sidebar = memo(function Sidebar({
   )
 })
 
-/** 3-state theme switch: Dark · Hybrid (dark chrome + stone canvas) · Light. */
-export function ThemeSwitch({
-  mode,
-  accent,
-  onSelect,
-}: {
-  mode: ThemeMode
-  accent: ThemeAccent
-  onSelect: (mode: ThemeMode, accent: ThemeAccent) => void
-}) {
-  return (
-    <div className="mb-1 flex items-center justify-between gap-2 px-3.5 py-1">
-      <span className="type-label text-on-surface-muted">
-        Theme
-      </span>
-      <div role="radiogroup" aria-label="Theme" className="flex items-center rounded-full bg-surface-container p-0.5">
-        {THEME_OPTIONS.map((opt) => {
-          const archived = ARCHIVED_ACCENTS.includes(opt.accent)
-          const selected = opt.mode === mode && opt.accent === accent
-          return (
-            <button
-              key={`${opt.mode}-${opt.accent}`}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              aria-disabled={archived}
-              onClick={() => !archived && onSelect(opt.mode, opt.accent)}
-              className={cn(
-                'inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium transition-colors duration-100',
-                archived ? 'cursor-not-allowed opacity-35' : 'cursor-pointer',
-                selected
-                  ? 'bg-surface-container-highest text-on-surface'
-                  : 'text-on-surface-muted hover:text-on-surface'
-              )}
-            >
-              <span
-                aria-hidden="true"
-                className="relative h-3.5 w-3.5 shrink-0 overflow-hidden rounded-[4px] ring-1 ring-outline/80"
-                style={{ background: opt.preview.surface }}
-              >
-                {opt.preview.chrome && (
-                  <span
-                    className="absolute inset-y-0 left-0 w-[42%]"
-                    style={{ background: opt.preview.chrome }}
-                  />
-                )}
-                <span
-                  className="absolute bottom-0 right-0 h-2 w-2"
-                  style={{ background: opt.preview.accent, clipPath: 'polygon(100% 0, 100% 100%, 0 100%)' }}
-                />
-              </span>
-              <span>{opt.label}</span>
-            </button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
-
 /**
  * Target-style marker for something new or updated.
  * Static ring + center dot share one 14×14 SVG (cx=7, cy=7) so centering is
@@ -514,39 +449,6 @@ export function NotifyDot({ className }: { className?: string }) {
         <circle cx="7" cy="7" r="2.25" fill="var(--notify-core)" />
       </svg>
     </span>
-  )
-}
-
-/** Comfortable ⇄ compact: resizes controls and table rows app-wide. */
-export function DensitySwitch({ density, onChange }: { density: Density; onChange: (d: Density) => void }) {
-  return (
-    <div className="mb-1 flex items-center justify-between gap-2 px-3.5 py-1">
-      <span className="type-label text-on-surface-muted">Density</span>
-      <div role="radiogroup" aria-label="Density" className="flex rounded-full bg-surface-container p-0.5">
-        {(
-          [
-            ['comfortable', 'density_medium', 'Comfortable'],
-            ['compact', 'density_small', 'Compact'],
-          ] as const
-        ).map(([value, icon, label]) => (
-          <Tooltip key={value} content={label}>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={density === value}
-              aria-label={label}
-              onClick={() => onChange(value)}
-              className={cn(
-                'inline-flex h-6 w-8 cursor-pointer items-center justify-center rounded-full transition-colors duration-100',
-                density === value ? 'bg-surface-container-highest text-on-surface' : 'text-on-surface-muted hover:text-on-surface'
-              )}
-            >
-              <Icon name={icon} size={15} />
-            </button>
-          </Tooltip>
-        ))}
-      </div>
-    </div>
   )
 }
 

@@ -546,11 +546,18 @@ body,
   white-space: nowrap;
   direction: ltr;
   user-select: none;
+  -webkit-font-feature-settings: 'liga';
+  font-feature-settings: 'liga';
   font-variation-settings: "FILL" 0, "wght" 350, "GRAD" 0, "opsz" 20;
 }
 
 .material-symbols-outlined.filled {
   font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 20;
+}
+
+/* Isolate catalog card style recalculation during scroll and sidebar resize. */
+.catalog-card {
+  contain: style;
 }
 
 /* Slim, quiet scrollbars */
@@ -719,34 +726,50 @@ body,
   100% { transform: translateX(220%) scaleX(0.35); }
 }
 
+.m3-overlay[data-settled="true"] {
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
 .m3-overlay[data-state="open"] {
+  will-change: opacity;
   animation: m3-fade-in 180ms cubic-bezier(0.2, 0, 0, 1) forwards;
 }
 .m3-overlay[data-state="closed"] {
+  will-change: opacity;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   animation: m3-fade-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 .m3-dialog[data-state="open"] {
+  will-change: transform, opacity;
   animation: m3-dialog-in 210ms cubic-bezier(0.2, 0, 0, 1) forwards;
 }
 .m3-dialog[data-state="closed"] {
+  will-change: transform, opacity;
   animation: m3-dialog-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 .m3-sheet-right[data-state="open"] {
+  will-change: transform;
   animation: m3-sheet-right-in 240ms cubic-bezier(0.2, 0, 0, 1) forwards;
 }
 .m3-sheet-right[data-state="closed"] {
+  will-change: transform;
   animation: m3-sheet-right-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 .m3-sheet-left[data-state="open"] {
+  will-change: transform;
   animation: m3-sheet-left-in 240ms cubic-bezier(0.2, 0, 0, 1) forwards;
 }
 .m3-sheet-left[data-state="closed"] {
+  will-change: transform;
   animation: m3-sheet-left-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 .m3-drawer-bottom[data-state="open"] {
+  will-change: transform;
   animation: m3-drawer-in 240ms cubic-bezier(0.2, 0, 0, 1) forwards;
 }
 .m3-drawer-bottom[data-state="closed"] {
+  will-change: transform;
   animation: m3-drawer-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
 .m3-pop[data-state="open"] {
@@ -890,6 +913,7 @@ body,
   z-index: -1;
   pointer-events: none;
   border-radius: inherit;
+  transform: translateZ(0);
   background-color: var(--topo-line, var(--topo-color));
   -webkit-mask-image: url("./assets/topo.svg");
   mask-image: url("./assets/topo.svg");
@@ -1004,35 +1028,8 @@ body,
 }
 
 /*
- * Calendar month-change animation (DayPicker v10 `animate`). DayPicker
- * positions the outgoing month and removes it on `animationend`, so these
- * keyframes are required, not decorative. Default `rdp-*` class names are
- * used because Calendar doesn't override the animation keys.
- */
-@keyframes rdp-slide-from-start { from { transform: translateX(-100%); } to { transform: translateX(0); } }
-@keyframes rdp-slide-from-end { from { transform: translateX(100%); } to { transform: translateX(0); } }
-@keyframes rdp-slide-to-start { from { transform: translateX(0); } to { transform: translateX(-100%); } }
-@keyframes rdp-slide-to-end { from { transform: translateX(0); } to { transform: translateX(100%); } }
-@keyframes rdp-caption-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes rdp-caption-out { from { opacity: 1; } to { opacity: 0; } }
-
-.rdp-weeks_before_enter { animation: rdp-slide-from-start 260ms cubic-bezier(0.2, 0, 0, 1) forwards; }
-.rdp-weeks_before_exit { animation: rdp-slide-to-end 260ms cubic-bezier(0.2, 0, 0, 1) forwards; }
-.rdp-weeks_after_enter { animation: rdp-slide-from-end 260ms cubic-bezier(0.2, 0, 0, 1) forwards; }
-.rdp-weeks_after_exit { animation: rdp-slide-to-start 260ms cubic-bezier(0.2, 0, 0, 1) forwards; }
-[dir="rtl"] .rdp-weeks_before_enter { animation-name: rdp-slide-from-end; }
-[dir="rtl"] .rdp-weeks_before_exit { animation-name: rdp-slide-to-start; }
-[dir="rtl"] .rdp-weeks_after_enter { animation-name: rdp-slide-from-start; }
-[dir="rtl"] .rdp-weeks_after_exit { animation-name: rdp-slide-to-end; }
-.rdp-caption_before_enter,
-.rdp-caption_after_enter { animation: rdp-caption-in 260ms cubic-bezier(0.2, 0, 0, 1) forwards; }
-.rdp-caption_before_exit,
-.rdp-caption_after_exit { animation: rdp-caption-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards; }
-
-/*
- * Chips (components/ui/chip.tsx) — spacing is a margin, not a flex gap, so a
- * leaving chip can collapse its width and spacing together and neighbours
- * slide into place. Chips present on first render don't animate.
+ * Chips (components/ui/chip.tsx) — spacing is a margin, not a flex gap.
+ * Compositor-only transform + opacity enter/exit animations (zero layout per frame).
  */
 .chip {
   margin-inline-end: 0.375rem;
@@ -1041,18 +1038,12 @@ body,
   from {
     opacity: 0;
     transform: scale(0.85);
-    max-width: 0;
-    padding-inline: 0;
-    margin-inline-end: 0;
   }
 }
 @keyframes chip-out {
   to {
     opacity: 0;
     transform: scale(0.85);
-    max-width: 0;
-    padding-inline: 0;
-    margin-inline-end: 0;
   }
 }
 .chip[data-state="enter"] {
@@ -1061,52 +1052,4 @@ body,
 .chip[data-state="exit"] {
   animation: chip-out 180ms cubic-bezier(0.2, 0, 0, 1) forwards;
   pointer-events: none;
-}
-
-/*
- * Rating stars (components/ui/rating.tsx) — off-center pinwheel-pentagon
- * facets: smoked translucent graphite + solid core on light, translucent
- * Signal yellow + solid core on dark.
- */
-.signal-star-full {
-  --star-hi: rgba(49, 55, 57, 0.40);
-  --star-mid: rgba(49, 55, 57, 0.24);
-  --star-lo: rgba(49, 55, 57, 0.11);
-  --star-core: #313739;
-  --star-ridge: rgba(49, 55, 57, 0.62);
-  --star-edge: #313739;
-  --star-rw: 0.7;
-  --star-ew: 1;
-}
-.signal-star-empty {
-  --star-hi: rgba(160, 170, 169, 0.18);
-  --star-mid: rgba(160, 170, 169, 0.10);
-  --star-lo: rgba(160, 170, 169, 0.04);
-  --star-core: #c4cac8;
-  --star-ridge: rgba(160, 170, 169, 0.38);
-  --star-edge: #b4bcbb;
-  --star-rw: 0.65;
-  --star-ew: 0.9;
-}
-.dark .signal-star-full,
-.hybrid .hybrid-dark .signal-star-full {
-  --star-hi: rgba(248, 245, 70, 0.30);
-  --star-mid: rgba(248, 245, 70, 0.16);
-  --star-lo: rgba(248, 245, 70, 0.06);
-  --star-core: #f8f546;
-  --star-ridge: rgba(248, 245, 70, 0.75);
-  --star-edge: #f8f546;
-  --star-rw: 0.7;
-  --star-ew: 1.05;
-}
-.dark .signal-star-empty,
-.hybrid .hybrid-dark .signal-star-empty {
-  --star-hi: rgba(160, 170, 169, 0.15);
-  --star-mid: rgba(160, 170, 169, 0.08);
-  --star-lo: rgba(160, 170, 169, 0.04);
-  --star-core: rgba(160, 170, 169, 0.24);
-  --star-ridge: rgba(160, 170, 169, 0.30);
-  --star-edge: rgba(160, 170, 169, 0.42);
-  --star-rw: 0.65;
-  --star-ew: 0.95;
 }

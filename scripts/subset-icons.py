@@ -11,6 +11,7 @@ import sys
 
 from fontTools import subset
 from fontTools.ttLib import TTFont
+from fontTools.varLib.instancer import instantiateVariableFont
 
 src, out, names_file = sys.argv[1:4]
 names = [n for n in open(names_file).read().split() if n]
@@ -42,15 +43,26 @@ if missing:
 options = subset.Options()
 options.layout_closure = False  # keep only ligatures whose output glyph we keep
 options.layout_features = ["*"]
-options.name_IDs = ["*"]
-options.name_languages = ["*"]
-options.name_legacy = True
+options.name_IDs = [1, 2, 4, 6]
+options.name_legacy = False
 options.notdef_outline = True
-options.glyph_names = True
-options.hinting = True
+options.glyph_names = False
+options.hinting = False
 options.flavor = "woff2"
 subsetter = subset.Subsetter(options)
 subsetter.populate(glyphs=sorted(glyphs), unicodes=[ord(c) for c in "abcdefghijklmnopqrstuvwxyz0123456789_ "])
 subsetter.subset(font)
+if "fvar" in font:
+    axes = {a.axisTag for a in font["fvar"].axes}
+    pin = {}
+    if "opsz" in axes:
+        pin["opsz"] = 20
+    if "GRAD" in axes:
+        pin["GRAD"] = 0
+    if "wght" in axes:
+        pin["wght"] = (350, 400)
+    if pin:
+        font = instantiateVariableFont(font, pin, inplace=False)
+        font.flavor = "woff2"
 font.save(out)
 print(f"{len(names)} icons -> {len(font.getGlyphOrder())} glyphs")

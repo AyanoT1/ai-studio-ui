@@ -1,4 +1,5 @@
 import * as React from 'react'
+import '@/styles/rating.css'
 import { cn } from '@/lib/utils'
 import { useFieldControl } from './field'
 
@@ -18,11 +19,6 @@ export interface RatingProps {
   className?: string
 }
 
-/**
- * 18°-tilted pinwheel-pentagon 5-point star (R=10.75, r=5.5, core pentagon r=2.0,
- * center 11,12). Each star's right tip sits at 0° and nests directly into the next
- * star's left valley at 180° (step = R + r + 2.5 units).
- */
 const STAR_SILHOUETTE =
   'M13.44 2.66Q14.32 1.78 14.52 3.01L15.35 8.13Q15.45 8.77 16.03 9.06L20.64 11.43Q21.75 12 20.64 12.57L16.03 14.94Q15.45 15.23 15.35 15.87L14.52 20.99Q14.32 22.22 13.44 21.34L9.76 17.69Q9.3 17.23 8.66 17.33L3.54 18.13Q2.3 18.32 2.87 17.2L5.21 12.58Q5.5 12 5.21 11.42L2.87 6.8Q2.3 5.68 3.54 5.87L8.66 6.67Q9.3 6.77 9.76 6.31Z'
 const FACETS_HI =
@@ -41,6 +37,24 @@ const SIZES = {
   md: { px: 26, step: 20.31, left: -11.92, padEnd: 2 },
   lg: { px: 32, step: 25, left: -14.67, padEnd: 3 },
 } as const
+
+/** Shared clipPath definitions mounted once per Rating group instead of once per star. */
+function SharedStarDefs({ silId, halfId, needHalf }: { silId: string; halfId: string; needHalf: boolean }) {
+  return (
+    <svg width="0" height="0" aria-hidden="true" className="pointer-events-none absolute overflow-hidden">
+      <defs>
+        <clipPath id={silId}>
+          <path d={STAR_SILHOUETTE} />
+        </clipPath>
+        {needHalf && (
+          <clipPath id={halfId}>
+            <rect x="0" y="0" width={HALF_SPLIT_X} height="24" />
+          </clipPath>
+        )}
+      </defs>
+    </svg>
+  )
+}
 
 function StarLayer({
   variant,
@@ -83,23 +97,23 @@ function StarLayer({
   )
 }
 
-function SignalStarGlyph({
+const SignalStarGlyph = React.memo(function SignalStarGlyph({
   fill,
   px,
   left,
+  silId,
+  halfId,
   preview = false,
   interactive = false,
 }: {
   fill: 'empty' | 'half' | 'full'
   px: number
   left: number
+  silId: string
+  halfId: string
   preview?: boolean
   interactive?: boolean
 }) {
-  const uid = React.useId()
-  const silId = `${uid}-s`
-  const halfId = `${uid}-h`
-
   return (
     <svg
       width={px}
@@ -114,17 +128,6 @@ function SignalStarGlyph({
           'transition-transform duration-150 ease-[cubic-bezier(0.2,0,0,1)] group-hover/star:scale-110 group-active/star:scale-95',
       )}
     >
-      <defs>
-        <clipPath id={silId}>
-          <path d={STAR_SILHOUETTE} />
-        </clipPath>
-        {fill === 'half' && (
-          <clipPath id={halfId}>
-            <rect x="0" y="0" width={HALF_SPLIT_X} height="24" />
-          </clipPath>
-        )}
-      </defs>
-
       {fill !== 'full' && <StarLayer variant="empty" silClipId={silId} />}
       {fill !== 'empty' && (
         <StarLayer
@@ -136,14 +139,8 @@ function SignalStarGlyph({
       )}
     </svg>
   )
-}
+})
 
-/**
- * Keyboard-accessible Signal star rating (`radiogroup` with ArrowLeft/Right +
- * hover preview). Off-center pinwheel-pentagon 5-point stars tilted 18° so each
- * tip nests into the next star's valley: smoked graphite + solid core on light,
- * translucent Signal yellow + solid core on dark.
- */
 export function Rating({
   value,
   onValueChange,
@@ -155,11 +152,15 @@ export function Rating({
   ...fieldProps
 }: RatingProps) {
   const { id, ...aria } = useFieldControl(fieldProps)
+  const uid = React.useId()
+  const silId = `${uid}-s`
+  const halfId = `${uid}-h`
   const [hovered, setHovered] = React.useState<number | null>(null)
   const shown = hovered ?? value
   const { px, step, left, padEnd } = SIZES[size]
 
   if (readOnly) {
+    const needHalf = value % 1 >= 0.5
     return (
       <div
         id={id}
@@ -168,6 +169,7 @@ export function Rating({
         style={{ paddingInlineEnd: padEnd }}
         className={cn('inline-flex items-center', className)}
       >
+        <SharedStarDefs silId={silId} halfId={halfId} needHalf={needHalf} />
         {Array.from({ length: max }, (_, i) => {
           const star = i + 1
           const fill = value >= star ? 'full' : value >= star - 0.5 ? 'half' : 'empty'
@@ -177,7 +179,7 @@ export function Rating({
               style={{ width: step, height: px }}
               className="relative inline-block shrink-0"
             >
-              <SignalStarGlyph fill={fill} px={px} left={left} />
+              <SignalStarGlyph fill={fill} px={px} left={left} silId={silId} halfId={halfId} />
             </span>
           )
         })}
@@ -202,6 +204,7 @@ export function Rating({
       style={{ paddingInlineEnd: padEnd }}
       className={cn('inline-flex items-center', className)}
     >
+      <SharedStarDefs silId={silId} halfId={halfId} needHalf={false} />
       {Array.from({ length: max }, (_, i) => {
         const star = i + 1
         const active = shown >= star
@@ -233,6 +236,8 @@ export function Rating({
               fill={active ? 'full' : 'empty'}
               px={px}
               left={left}
+              silId={silId}
+              halfId={halfId}
               preview={isPreview}
               interactive
             />

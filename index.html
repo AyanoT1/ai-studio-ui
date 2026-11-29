@@ -5,12 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Tonal Studio — Prompt Workbench</title>
     <!--
-      All fonts are self-hosted (src/main.tsx). The icon font is a generated
-      subset (scripts/subset-icons.mjs). Preload the two first paint needs so
-      they download in parallel with the JS instead of after React renders.
+      Self-hosted Latin + icon font subsets (scripts/subset-fonts.py, scripts/subset-icons.mjs).
+      Preload the two first-paint fonts so they download in parallel with JS.
     -->
     <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/assets/fonts/material-symbols-outlined.woff2" />
-    <link rel="preload" as="font" type="font/woff2" crossorigin href="/node_modules/@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2" />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/assets/fonts/manrope-latin.woff2" />
   </head>
   <body class="bg-surface-dim text-on-surface antialiased selection:bg-primary selection:text-on-primary">
     <div id="root"></div>

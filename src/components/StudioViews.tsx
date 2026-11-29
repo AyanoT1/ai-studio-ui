@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { SavedPrompt } from '@/types/studio'
+import { SAVED_PROMPTS } from '@/data/presets'
 import { LIBRARY_SUBNAV, type LibraryCategory } from '@/data/navigation'
 
 /* -------------------------------------------------------------------------- */
@@ -253,12 +254,12 @@ const CATEGORY_UNDERLINE: Record<SavedPrompt['category'], string> = {
 }
 
 export function LibraryView({
-  prompts,
+  prompts = SAVED_PROMPTS,
   onSelectPrompt,
   category,
   onCategoryChange: setCategory,
 }: {
-  prompts: SavedPrompt[]
+  prompts?: SavedPrompt[]
   onSelectPrompt: (prompt: SavedPrompt) => void
   category: LibraryCategory
   onCategoryChange: (category: LibraryCategory) => void

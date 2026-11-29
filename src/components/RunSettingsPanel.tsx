@@ -1,4 +1,4 @@
-import { createContext, memo, useContext, useState } from 'react'
+import { memo, useState, useSyncExternalStore } from 'react'
 import * as Collapsible from '@radix-ui/react-collapsible'
 import { MODELS } from '@/data/presets'
 import { cn } from '@/lib/utils'
@@ -21,35 +21,26 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Tooltip } from '@/components/ui/tooltip'
+import { getDraftTokens, subscribeDraftTokens } from '@/components/chat-store'
 import type { RunSettings } from '@/types/studio'
 
 interface RunSettingsPanelProps {
   settings: RunSettings
   onChange: (patch: Partial<RunSettings>) => void
   onReset: () => void
-  totalTokens: number
+  baseTokens: number
   /** Docked beside the canvas (desktop) or inside a sheet (tablet/phone). */
   variant?: 'docked' | 'sheet'
   onClose?: () => void
 }
 
-/*
- * The live token count changes on every keystroke in the composer; nothing
- * else in the panel does. It reaches only <TokenMeter> through context so the
- * rest of the panel (selects, sliders, switches) stays memoized.
+/**
+ * Subscribes directly to draft token count changes (only fires every ~4 chars)
+ * so typing in the composer never re-renders RunSettingsPanel or its parent.
  */
-const TokenCountContext = createContext(0)
-
-export function RunSettingsPanel({ totalTokens, ...props }: RunSettingsPanelProps) {
-  return (
-    <TokenCountContext.Provider value={totalTokens}>
-      <RunSettingsBody {...props} />
-    </TokenCountContext.Provider>
-  )
-}
-
-function TokenMeter({ contextWindow }: { contextWindow: number }) {
-  const totalTokens = useContext(TokenCountContext)
+function TokenMeter({ baseTokens, contextWindow }: { baseTokens: number; contextWindow: number }) {
+  const draftTokens = useSyncExternalStore(subscribeDraftTokens, getDraftTokens)
+  const totalTokens = baseTokens + draftTokens
   const tokenPercent = Math.min(100, (totalTokens / contextWindow) * 100)
   return (
     <div className="space-y-1.5 rounded-2xl bg-surface-container px-3.5 py-2.5">
@@ -64,21 +55,22 @@ function TokenMeter({ contextWindow }: { contextWindow: number }) {
       </div>
       <div className="h-1 w-full overflow-hidden rounded-full bg-surface-container-highest">
         <div
-          className="h-full rounded-full bg-control transition-[width] duration-150"
-          style={{ width: `${Math.max(tokenPercent, totalTokens > 0 ? 1.5 : 0)}%` }}
+          className="h-full origin-left rounded-full bg-control transition-transform duration-150"
+          style={{ transform: `scaleX(${Math.max(tokenPercent, totalTokens > 0 ? 1.5 : 0) / 100})` }}
         />
       </div>
     </div>
   )
 }
 
-const RunSettingsBody = memo(function RunSettingsBody({
+export const RunSettingsPanel = memo(function RunSettingsPanel({
   settings,
   onChange,
   onReset,
+  baseTokens,
   variant = 'docked',
   onClose,
-}: Omit<RunSettingsPanelProps, 'totalTokens'>) {
+}: RunSettingsPanelProps) {
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [schemaOpen, setSchemaOpen] = useState(false)
   const [schemaDraft, setSchemaDraft] = useState(settings.jsonSchema)
@@ -159,7 +151,7 @@ const RunSettingsBody = memo(function RunSettingsBody({
         </div>
 
         {/* Token Count */}
-        <TokenMeter contextWindow={activeModel.contextWindow} />
+        <TokenMeter baseTokens={baseTokens} contextWindow={activeModel.contextWindow} />
 
         {/* Temperature */}
         <div className="space-y-2">
@@ -388,32 +380,34 @@ const RunSettingsBody = memo(function RunSettingsBody({
         </Collapsible.Root>
       </div>
 
-      {/* Structured Output Schema Dialog */}
-      <Dialog open={schemaOpen} onOpenChange={setSchemaOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Structured output JSON schema</DialogTitle>
-            <DialogDescription>
-              Constrain model output to conform strictly to this JSON Schema definition.
-            </DialogDescription>
-          </DialogHeader>
-          <textarea
-            value={schemaDraft}
-            onChange={(e) => setSchemaDraft(e.target.value)}
-            rows={12}
-            spellCheck={false}
-            className="w-full rounded-2xl bg-code-bg p-4 font-mono text-[12.5px] leading-relaxed text-on-surface ring-1 ring-outline-variant outline-none focus:ring-2 focus:ring-primary-ink"
-          />
-          <div className="flex justify-end gap-2">
-            <Button variant="neutral" onClick={() => setSchemaOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="filled" onClick={handleSaveSchema}>
-              Save schema
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {/* Structured Output Schema Dialog — mounted only when opened */}
+      {schemaOpen && (
+        <Dialog open={schemaOpen} onOpenChange={setSchemaOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Structured output JSON schema</DialogTitle>
+              <DialogDescription>
+                Constrain model output to conform strictly to this JSON Schema definition.
+              </DialogDescription>
+            </DialogHeader>
+            <textarea
+              value={schemaDraft}
+              onChange={(e) => setSchemaDraft(e.target.value)}
+              rows={12}
+              spellCheck={false}
+              className="w-full rounded-2xl bg-code-bg p-4 font-mono text-[12.5px] leading-relaxed text-on-surface ring-1 ring-outline-variant outline-none focus:ring-2 focus:ring-primary-ink"
+            />
+            <div className="flex justify-end gap-2">
+              <Button variant="neutral" onClick={() => setSchemaOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="filled" onClick={handleSaveSchema}>
+                Save schema
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </aside>
   )
 })

@@ -9,9 +9,9 @@ import { Tooltip } from './tooltip'
 /* Decoupled state/actions/meta contract                                       */
 /*                                                                             */
 /* Every compound piece reads this interface from Composer.Provider.           */
-/* Where state lives (ephemeral useState, synced workspace state, server       */
-/* store) is decided exclusively at the root provider — never via booleans     */
-/* inside the UI primitives.                                                   */
+/* High-frequency workbenches can plug a `ComposerDraftStore` into             */
+/* `meta.draftStore` so keystrokes update the native textarea & token meter    */
+/* with ZERO React re-renders of the composer tree.                            */
 /* -------------------------------------------------------------------------- */
 
 export interface ComposerAttachment {
@@ -34,14 +34,66 @@ export interface ComposerActions {
   stop?: () => void
   addAttachment?: (item: ComposerAttachment) => void
   removeAttachment?: (id: string) => void
-  /** Inserts text at the caret, or wraps the active selection when `wrap` is passed. */
   insertText?: (snippet: string, wrap?: [string, string]) => void
+}
+
+export interface ComposerDraftStore {
+  getValue: () => string
+  getHasText: () => boolean
+  setFromInput: (next: string) => void
+  setExternal: (next: string) => void
+  subscribeValue: (fn: () => void) => () => void
+  subscribeHasText: (fn: () => void) => () => void
+}
+
+export function createComposerDraftStore(
+  inputRef: React.RefObject<HTMLTextAreaElement | null>,
+  onValueChange?: (value: string) => void
+): ComposerDraftStore {
+  let value = ''
+  let hasText = false
+  const valSubs = new Set<() => void>()
+  const hasSubs = new Set<() => void>()
+
+  const notify = (next: string) => {
+    value = next
+    onValueChange?.(next)
+    const nextHas = next.trim().length > 0
+    if (nextHas !== hasText) {
+      hasText = nextHas
+      for (const fn of hasSubs) fn()
+    }
+    for (const fn of valSubs) fn()
+  }
+
+  return {
+    getValue: () => value,
+    getHasText: () => hasText,
+    setFromInput: (next) => notify(next),
+    setExternal: (next) => {
+      const el = inputRef.current
+      if (el && el.value !== next) {
+        el.value = next
+        if (!next) el.style.height = ''
+      }
+      notify(next)
+    },
+    subscribeValue: (fn) => {
+      valSubs.add(fn)
+      return () => valSubs.delete(fn)
+    },
+    subscribeHasText: (fn) => {
+      hasSubs.add(fn)
+      return () => hasSubs.delete(fn)
+    },
+  }
 }
 
 export interface ComposerMeta {
   inputRef: React.RefObject<HTMLTextAreaElement | null>
-  /** Optional max character budget read by Composer.CharCount or custom actions. */
   charLimit?: number
+  /** Optional external draft store for zero-re-render keystrokes on heavy surfaces. */
+  draftStore?: ComposerDraftStore
 }
 
 export interface ComposerContextValue {
@@ -50,20 +102,44 @@ export interface ComposerContextValue {
   meta: ComposerMeta
 }
 
-const ComposerContext = React.createContext<ComposerContextValue | null>(null)
-
-export function useComposer(): ComposerContextValue {
-  const ctx = React.useContext(ComposerContext)
-  if (!ctx) {
-    throw new Error('Composer primitives must be rendered inside <Composer.Provider>.')
-  }
-  return ctx
+interface ComposerSubmitSlice {
+  hasContent: boolean
+  overLimit: boolean
+  submitting: boolean
+  disabled: boolean
+  hasAttachments: boolean
 }
 
-/**
- * Caret-aware helper that any provider (local or global/synced) can wire into
- * `actions.insertText` without duplicating selection math.
- */
+const ComposerValueContext = React.createContext<string | null>(null)
+const ComposerAttachmentsContext = React.createContext<ComposerAttachment[] | null>(null)
+const ComposerSubmitContext = React.createContext<ComposerSubmitSlice | null>(null)
+const ComposerActionsContext = React.createContext<ComposerActions | null>(null)
+const ComposerMetaContext = React.createContext<ComposerMeta | null>(null)
+
+export function useComposer(): ComposerContextValue {
+  const value = React.useContext(ComposerValueContext)
+  const attachments = React.useContext(ComposerAttachmentsContext)
+  const submit = React.useContext(ComposerSubmitContext)
+  const actions = React.useContext(ComposerActionsContext)
+  const meta = React.useContext(ComposerMetaContext)
+  if (value === null || attachments === null || !submit || !actions || !meta) {
+    throw new Error('Composer primitives must be rendered inside <Composer.Provider>.')
+  }
+  return React.useMemo(
+    () => ({
+      state: {
+        value: meta.draftStore ? meta.draftStore.getValue() : value,
+        attachments,
+        submitting: submit.submitting,
+        disabled: submit.disabled,
+      },
+      actions,
+      meta,
+    }),
+    [actions, attachments, meta, submit.disabled, submit.submitting, value]
+  )
+}
+
 export function createInsertText(
   getValue: () => string,
   setValue: (next: string) => void,
@@ -97,15 +173,9 @@ export interface UseLocalComposerOptions {
   charLimit?: number
   disabled?: boolean
   onSubmit: (payload: { value: string; attachments: ComposerAttachment[] }) => void
-  /** Clear value and attachments after submit (default: true). */
   resetOnSubmit?: boolean
 }
 
-/**
- * Ephemeral local state adapter for modals, inline editors, or prototypes.
- * Swap this out for a global/synced hook at `<Composer.Provider>` without
- * touching a single child component.
- */
 export function useLocalComposer({
   initialValue = '',
   initialAttachments = [],
@@ -162,22 +232,38 @@ export interface ComposerProviderProps {
   children: React.ReactNode
 }
 
-/**
- * Root provider. Lift it higher in the tree whenever sibling UI outside
- * `<Composer.Frame>` (like a modal's Submit button or status footer) needs
- * composer state or actions.
- */
 export function ComposerProvider({ state, actions, meta, children }: ComposerProviderProps) {
-  const value = React.useMemo(() => ({ state, actions, meta }), [state, actions, meta])
-  return <ComposerContext.Provider value={value}>{children}</ComposerContext.Provider>
+  const hasAttachments = state.attachments.length > 0
+  const hasContent = Boolean(state.value.trim() || hasAttachments)
+  const overLimit = meta.charLimit !== undefined && state.value.length > meta.charLimit
+  const submitting = Boolean(state.submitting)
+  const disabled = Boolean(state.disabled)
+
+  const submitSlice = React.useMemo<ComposerSubmitSlice>(
+    () => ({ hasContent, overLimit, submitting, disabled, hasAttachments }),
+    [disabled, hasAttachments, hasContent, overLimit, submitting]
+  )
+
+  return (
+    <ComposerMetaContext.Provider value={meta}>
+      <ComposerActionsContext.Provider value={actions}>
+        <ComposerAttachmentsContext.Provider value={state.attachments}>
+          <ComposerSubmitContext.Provider value={submitSlice}>
+            <ComposerValueContext.Provider value={state.value}>
+              {children}
+            </ComposerValueContext.Provider>
+          </ComposerSubmitContext.Provider>
+        </ComposerAttachmentsContext.Provider>
+      </ComposerActionsContext.Provider>
+    </ComposerMetaContext.Provider>
+  )
 }
 
 /* -------------------------------------------------------------------------- */
-/* DropZone — render it when attachments are supported, omit it otherwise      */
+/* DropZone                                                                    */
 /* -------------------------------------------------------------------------- */
 
 export interface ComposerDropZoneProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** Optional custom handler for dropped files; defaults to calling `actions.addAttachment`. */
   onFilesDrop?: (files: File[]) => void
   overlayLabel?: string
 }
@@ -189,14 +275,15 @@ function fileIcon(name: string): string {
   return 'description'
 }
 
-export function ComposerDropZone({
+export const ComposerDropZone = React.memo(function ComposerDropZone({
   onFilesDrop,
   overlayLabel = 'Drop files to attach',
   className,
   children,
   ...props
 }: ComposerDropZoneProps) {
-  const { actions } = useComposer()
+  const actions = React.useContext(ComposerActionsContext)
+  if (!actions) throw new Error('Composer.DropZone must be rendered inside <Composer.Provider>.')
   const [dragging, setDragging] = React.useState(false)
   const depthRef = React.useRef(0)
 
@@ -241,7 +328,7 @@ export function ComposerDropZone({
       {dragging && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-2 rounded-3xl bg-primary-container/90 text-[13px] font-semibold text-on-primary-container ring-2 ring-dashed ring-primary-ink backdrop-blur-[1px]"
+          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-2 rounded-3xl bg-primary-container/90 text-[13px] font-semibold text-on-primary-container ring-2 ring-dashed ring-primary-ink"
         >
           <Icon name="upload_file" size={18} />
           <span>{overlayLabel}</span>
@@ -249,25 +336,31 @@ export function ComposerDropZone({
       )}
     </div>
   )
-}
+})
 
 /* -------------------------------------------------------------------------- */
 /* Structural slots                                                            */
 /* -------------------------------------------------------------------------- */
 
-export function ComposerFrame({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export const ComposerFrame = React.memo(function ComposerFrame({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        'rounded-3xl bg-field px-3.5 py-2.5 ring-1 ring-field-edge transition-[box-shadow] duration-100 focus-within:ring-outline',
+        'rounded-3xl bg-field px-3.5 py-2.5 ring-1 ring-field-edge transition-[box-shadow] duration-100 [contain:layout_style] focus-within:ring-outline',
         className
       )}
       {...props}
     />
   )
-}
+})
 
-export function ComposerHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export const ComposerHeader = React.memo(function ComposerHeader({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
@@ -277,7 +370,7 @@ export function ComposerHeader({ className, ...props }: React.HTMLAttributes<HTM
       {...props}
     />
   )
-}
+})
 
 export interface ComposerAttachmentsProps {
   label?: string
@@ -285,41 +378,107 @@ export interface ComposerAttachmentsProps {
   className?: string
 }
 
-export function ComposerAttachments({
+export const ComposerAttachments = React.memo(function ComposerAttachments({
   label = 'Attachments',
   max = 4,
   className,
 }: ComposerAttachmentsProps) {
-  const { state, actions } = useComposer()
+  const attachments = React.useContext(ComposerAttachmentsContext)
+  const actions = React.useContext(ComposerActionsContext)
+  if (!attachments || !actions) {
+    throw new Error('Composer.Attachments must be rendered inside <Composer.Provider>.')
+  }
+  const items = React.useMemo(
+    () =>
+      attachments.map((att) => ({
+        id: att.id,
+        label: att.name,
+        icon: att.icon ?? 'description',
+        variant: att.variant ?? 'tonal',
+      })),
+    [attachments]
+  )
   return (
     <ChipGroup
       label={label}
       max={max}
       className={cn('mb-2 px-1', className)}
-      items={state.attachments.map((att) => ({
-        id: att.id,
-        label: att.name,
-        icon: att.icon ?? 'description',
-        variant: att.variant ?? 'tonal',
-      }))}
+      items={items}
       onRemove={actions.removeAttachment}
     />
   )
-}
+})
 
 /* -------------------------------------------------------------------------- */
-/* Input                                                                       */
+/* Input — zero forced layout & zero React re-renders with draftStore          */
 /* -------------------------------------------------------------------------- */
 
 export interface ComposerInputProps
   extends Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange'> {
-  /** Keyboard submit behavior. Default `'mod-enter'` (Ctrl/Cmd + Enter). */
   submitOn?: 'mod-enter' | 'enter' | 'none'
-  /** Max auto-grow height in px (default 180). */
   maxHeight?: number
 }
 
-export function ComposerInput({
+function createAutoGrow(maxHeight: number) {
+  let prevLen = -1
+  let expanded = false
+  let lastHeight = 0
+  let singleLineChars = 0
+
+  return (el: HTMLTextAreaElement, text: string) => {
+    const firstRun = prevLen === -1
+    const prev = firstRun ? 0 : prevLen
+    prevLen = text.length
+
+    if (text.length === 0) {
+      if (expanded || el.style.height) {
+        el.style.height = ''
+        expanded = false
+        lastHeight = 0
+      }
+      // Preserve exact wrapped placeholder height on initial mount (e.g. mobile composers).
+      if (firstRun && el.placeholder.length > 26) {
+        const sh = el.scrollHeight
+        if (sh > 36) {
+          const target = Math.min(maxHeight, sh)
+          el.style.height = `${target}px`
+          lastHeight = target
+        }
+      }
+      return
+    }
+
+    const hasNewline = text.includes('\n')
+    const shrinking = text.length < prev
+
+    if (!hasNewline && !shrinking && !expanded) {
+      if (singleLineChars === 0) {
+        const w = el.clientWidth
+        if (w > 0) singleLineChars = Math.max(24, Math.floor((w - 16) / 8.5))
+      }
+      if (text.length < singleLineChars) return
+    }
+
+    if (shrinking && expanded) {
+      el.style.height = 'auto'
+      const h = Math.min(maxHeight, el.scrollHeight)
+      el.style.height = `${h}px`
+      lastHeight = h
+      if (h <= 40 && !hasNewline) expanded = false
+      return
+    }
+
+    const sh = el.scrollHeight
+    const target = Math.min(maxHeight, sh)
+    if (target > lastHeight) {
+      el.style.height = `${target}px`
+      lastHeight = target
+      if (target > 40) expanded = true
+    }
+  }
+}
+
+export const ComposerInput = React.memo(function ComposerInput({
   submitOn = 'mod-enter',
   maxHeight = 180,
   rows = 1,
@@ -327,25 +486,46 @@ export function ComposerInput({
   onKeyDown,
   ...props
 }: ComposerInputProps) {
-  const { state, actions, meta } = useComposer()
+  const value = React.useContext(ComposerValueContext)
+  const submit = React.useContext(ComposerSubmitContext)
+  const actions = React.useContext(ComposerActionsContext)
+  const meta = React.useContext(ComposerMetaContext)
+  if (value === null || !submit || !actions || !meta) {
+    throw new Error('Composer.Input must be rendered inside <Composer.Provider>.')
+  }
 
-  // Keep textarea height synced when value is cleared or updated externally (e.g. insertText).
+  const draftStore = meta.draftStore
+  const growRef = React.useRef<((el: HTMLTextAreaElement, text: string) => void) | null>(null)
+  if (!growRef.current) growRef.current = createAutoGrow(maxHeight)
+
   React.useLayoutEffect(() => {
+    if (draftStore) return
     const el = meta.inputRef.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${Math.min(maxHeight, el.scrollHeight)}px`
-  }, [state.value, maxHeight, meta.inputRef])
+    if (el) growRef.current?.(el, value)
+  }, [draftStore, value, meta.inputRef])
+
+  const handleChange: React.ChangeEventHandler<HTMLTextAreaElement> = (e) => {
+    const next = e.target.value
+    if (draftStore) {
+      draftStore.setFromInput(next)
+      growRef.current?.(e.target, next)
+    } else {
+      actions.setValue(next)
+    }
+  }
 
   const handleKeyDown: React.KeyboardEventHandler<HTMLTextAreaElement> = (e) => {
     onKeyDown?.(e)
-    if (e.defaultPrevented || state.disabled || state.submitting) return
+    if (e.defaultPrevented || submit.disabled || submit.submitting) return
+    const canSubmit = draftStore
+      ? draftStore.getHasText() || submit.hasAttachments
+      : submit.hasContent
     if (submitOn === 'mod-enter' && (e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault()
-      if (state.value.trim() || state.attachments.length > 0) actions.submit()
+      if (canSubmit) actions.submit()
     } else if (submitOn === 'enter' && e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault()
-      if (state.value.trim() || state.attachments.length > 0) actions.submit()
+      if (canSubmit) actions.submit()
     }
   }
 
@@ -353,9 +533,9 @@ export function ComposerInput({
     <textarea
       ref={meta.inputRef}
       rows={rows}
-      value={state.value}
-      disabled={state.disabled}
-      onChange={(e) => actions.setValue(e.target.value)}
+      {...(draftStore ? { defaultValue: draftStore.getValue() } : { value })}
+      disabled={submit.disabled}
+      onChange={handleChange}
       onKeyDown={handleKeyDown}
       style={{ maxHeight }}
       className={cn(
@@ -365,24 +545,30 @@ export function ComposerInput({
       {...props}
     />
   )
-}
+})
 
 /* -------------------------------------------------------------------------- */
 /* Footer & composable action primitives                                       */
 /* -------------------------------------------------------------------------- */
 
-export function ComposerFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export const ComposerFooter = React.memo(function ComposerFooter({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn('mt-1.5 flex flex-wrap items-center justify-between gap-2', className)}
       {...props}
     />
   )
-}
+})
 
-export function ComposerActionsGroup({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export const ComposerActionsGroup = React.memo(function ComposerActionsGroup({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
   return <div className={cn('flex flex-wrap items-center gap-1', className)} {...props} />
-}
+})
 
 export interface ComposerActionProps extends Omit<ButtonProps, 'children'> {
   icon: string
@@ -390,10 +576,6 @@ export interface ComposerActionProps extends Omit<ButtonProps, 'children'> {
   active?: boolean
 }
 
-/**
- * Atomic toolbar action button. Compose distinct JSX actions directly instead
- * of maintaining a config array full of `{ isMenu, hidden, divider }` flags.
- */
 export const ComposerAction = React.forwardRef<HTMLButtonElement, ComposerActionProps>(
   ({ icon, label, active, className, ...props }, ref) => (
     <Tooltip content={label}>
@@ -424,35 +606,35 @@ const FORMAT_PRESETS = {
 
 export type ComposerFormatKind = keyof typeof FORMAT_PRESETS
 
-export function ComposerFormatAction({
+export const ComposerFormatAction = React.memo(function ComposerFormatAction({
   format,
   className,
 }: {
   format: ComposerFormatKind
   className?: string
 }) {
-  const { state, actions } = useComposer()
+  const submit = React.useContext(ComposerSubmitContext)
+  const actions = React.useContext(ComposerActionsContext)
+  if (!submit || !actions) throw new Error('Composer.FormatAction must be rendered inside <Composer.Provider>.')
   const preset = FORMAT_PRESETS[format]
   return (
     <ComposerAction
       icon={preset.icon}
       label={preset.label}
-      disabled={state.disabled}
+      disabled={submit.disabled}
       className={className}
       onClick={() =>
         actions.insertText?.(preset.snippet, 'wrap' in preset ? preset.wrap : undefined)
       }
     />
   )
-}
+})
 
-/**
- * Convenience bundle of the common formatting/insert actions shared across
- * Channel & Thread composers. Never takes mode booleans — if a composer needs
- * only a subset (like Edit Message), render individual `<Composer.FormatAction />`
- * primitives in JSX instead.
- */
-export function ComposerCommonActions({ className }: { className?: string }) {
+export const ComposerCommonActions = React.memo(function ComposerCommonActions({
+  className,
+}: {
+  className?: string
+}) {
   return (
     <span className={cn('inline-flex items-center gap-0.5', className)}>
       <ComposerFormatAction format="bold" />
@@ -461,15 +643,27 @@ export function ComposerCommonActions({ className }: { className?: string }) {
       <ComposerFormatAction format="emoji" />
     </span>
   )
-}
+})
 
 /* -------------------------------------------------------------------------- */
 /* Meta & Submit controls (work both inside Frame and outside when lifted)     */
 /* -------------------------------------------------------------------------- */
 
-export function ComposerCharCount({ className }: { className?: string }) {
-  const { state, meta } = useComposer()
-  const len = state.value.length
+const NOOP_SUB = () => () => {}
+
+export const ComposerCharCount = React.memo(function ComposerCharCount({
+  className,
+}: {
+  className?: string
+}) {
+  const value = React.useContext(ComposerValueContext)
+  const meta = React.useContext(ComposerMetaContext)
+  if (value === null || !meta) throw new Error('Composer.CharCount must be rendered inside <Composer.Provider>.')
+  const storeValue = React.useSyncExternalStore(
+    meta.draftStore ? meta.draftStore.subscribeValue : NOOP_SUB,
+    meta.draftStore ? meta.draftStore.getValue : () => value
+  )
+  const len = storeValue.length
   const over = meta.charLimit !== undefined && len > meta.charLimit
   return (
     <span
@@ -482,9 +676,9 @@ export function ComposerCharCount({ className }: { className?: string }) {
       {meta.charLimit !== undefined ? `${len}/${meta.charLimit}` : `${len} chars`}
     </span>
   )
-}
+})
 
-export function ComposerShortcutHint({
+export const ComposerShortcutHint = React.memo(function ComposerShortcutHint({
   children = 'Ctrl + Enter',
   className,
 }: {
@@ -501,16 +695,15 @@ export function ComposerShortcutHint({
       {children}
     </span>
   )
-}
+})
 
 export interface ComposerSubmitProps extends Omit<ButtonProps, 'onClick'> {
-  /** Allow submitting with an empty textarea (e.g. forwarding a message with an optional note). */
   allowEmpty?: boolean
   stopLabel?: string
   icon?: string
 }
 
-export function ComposerSubmit({
+export const ComposerSubmit = React.memo(function ComposerSubmit({
   allowEmpty = false,
   stopLabel = 'Stop',
   icon = 'keyboard_return',
@@ -519,9 +712,17 @@ export function ComposerSubmit({
   disabled,
   ...props
 }: ComposerSubmitProps) {
-  const { state, actions, meta } = useComposer()
+  const submit = React.useContext(ComposerSubmitContext)
+  const actions = React.useContext(ComposerActionsContext)
+  const meta = React.useContext(ComposerMetaContext)
+  if (!submit || !actions || !meta) throw new Error('Composer.Submit must be rendered inside <Composer.Provider>.')
 
-  if (state.submitting && actions.stop) {
+  const storeHasText = React.useSyncExternalStore(
+    meta.draftStore ? meta.draftStore.subscribeHasText : NOOP_SUB,
+    meta.draftStore ? meta.draftStore.getHasText : () => submit.hasContent
+  )
+
+  if (submit.submitting && actions.stop) {
     return (
       <Button type="button" variant="danger" size={size} onClick={actions.stop} {...props}>
         <Icon name="stop" size={16} filled />
@@ -530,15 +731,15 @@ export function ComposerSubmit({
     )
   }
 
-  const overLimit = meta.charLimit !== undefined && state.value.length > meta.charLimit
-  const isEmpty = !allowEmpty && !state.value.trim() && state.attachments.length === 0
+  const hasContent = meta.draftStore ? storeHasText || submit.hasAttachments : submit.hasContent
+  const isEmpty = !allowEmpty && !hasContent
 
   return (
     <Button
       type="button"
       variant="filled"
       size={size}
-      disabled={disabled || state.disabled || isEmpty || overLimit}
+      disabled={disabled || submit.disabled || isEmpty || submit.overLimit}
       onClick={actions.submit}
       {...props}
     >
@@ -546,7 +747,7 @@ export function ComposerSubmit({
       {icon && <Icon name={icon} size={16} />}
     </Button>
   )
-}
+})
 
 export const Composer = {
   Provider: ComposerProvider,

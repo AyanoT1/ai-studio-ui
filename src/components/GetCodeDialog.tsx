@@ -9,25 +9,22 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
-import type { ChatTurnData, RunSettings } from '@/types/studio'
+import { DEFAULT_RUN_SETTINGS, SAVED_PROMPTS } from '@/data/presets'
+import { getChatSnapshot } from '@/components/chat-store'
 
 interface GetCodeDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  settings: RunSettings
-  systemInstruction: string
-  turns: ChatTurnData[]
 }
 
-export function GetCodeDialog({
-  open,
-  onOpenChange,
-  settings,
-  systemInstruction,
-  turns,
-}: GetCodeDialogProps) {
+export function GetCodeDialog({ open, onOpenChange }: GetCodeDialogProps) {
   const [tab, setTab] = useState('ts')
   const [copied, setCopied] = useState(false)
+
+  const snap = getChatSnapshot()
+  const settings = snap?.settings ?? DEFAULT_RUN_SETTINGS
+  const systemInstruction = snap?.systemInstruction ?? SAVED_PROMPTS[0].systemInstruction
+  const turns = snap?.turns ?? SAVED_PROMPTS[0].turns
 
   const lastUserPrompt =
     [...turns].reverse().find((t) => t.role === 'user')?.content ??

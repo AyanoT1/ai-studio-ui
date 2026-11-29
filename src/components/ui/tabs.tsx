@@ -11,13 +11,19 @@ interface PillRect {
   h: number
 }
 
+function reducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 export const TabsList = React.forwardRef<
   React.ComponentRef<typeof TabsPrimitive.List>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.List>
 >(({ className, children, ...props }, forwardedRef) => {
   const localRef = React.useRef<HTMLDivElement | null>(null)
+  const pillRef = React.useRef<HTMLSpanElement | null>(null)
+  const prevRectRef = React.useRef<PillRect | null>(null)
+  const animRef = React.useRef<Animation | null>(null)
   const [pill, setPill] = React.useState<PillRect | null>(null)
-  const animateRef = React.useRef(false)
 
   const setRefs = React.useCallback(
     (node: HTMLDivElement | null) => {
@@ -28,7 +34,7 @@ export const TabsList = React.forwardRef<
     [forwardedRef]
   )
 
-  const measure = React.useCallback(() => {
+  const syncPill = React.useCallback((animate: boolean) => {
     const list = localRef.current
     if (!list) return
     const active = list.querySelector<HTMLElement>('[role="tab"][data-state="active"]')
@@ -39,34 +45,55 @@ export const TabsList = React.forwardRef<
       w: active.offsetWidth,
       h: active.offsetHeight,
     }
-    setPill((prev) =>
-      prev && prev.x === next.x && prev.y === next.y && prev.w === next.w && prev.h === next.h
-        ? prev
-        : next
-    )
+    const prev = prevRectRef.current
+    if (prev && prev.x === next.x && prev.y === next.y && prev.w === next.w && prev.h === next.h) {
+      return
+    }
+    prevRectRef.current = next
+    setPill(next)
+
+    const node = pillRef.current
+    if (
+      animate &&
+      prev &&
+      node &&
+      typeof node.animate === 'function' &&
+      !reducedMotion() &&
+      next.w > 0 &&
+      next.h > 0
+    ) {
+      animRef.current?.cancel()
+      const dx = prev.x - next.x
+      const dy = prev.y - next.y
+      const sw = prev.w / next.w
+      const sh = prev.h / next.h
+      animRef.current = node.animate(
+        [
+          { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sw}, ${sh})` },
+          { transform: 'translate3d(0, 0, 0) scale(1, 1)' },
+        ],
+        { duration: 220, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+      )
+    }
   }, [])
 
   React.useLayoutEffect(() => {
-    measure()
+    syncPill(false)
     const list = localRef.current
     if (!list) return
 
-    const rafId = requestAnimationFrame(() => {
-      animateRef.current = true
-    })
-
-    const mo = new MutationObserver(measure)
+    const mo = new MutationObserver(() => syncPill(true))
     mo.observe(list, { subtree: true, attributes: true, attributeFilter: ['data-state'], childList: true })
 
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => syncPill(false)) : null
     ro?.observe(list)
 
     return () => {
-      cancelAnimationFrame(rafId)
+      animRef.current?.cancel()
       mo.disconnect()
       ro?.disconnect()
     }
-  }, [measure])
+  }, [syncPill])
 
   return (
     <TabsPrimitive.List
@@ -79,17 +106,16 @@ export const TabsList = React.forwardRef<
     >
       {pill && (
         <span
+          ref={pillRef}
           aria-hidden="true"
           style={{
-            transform: `translate3d(${pill.x}px, ${pill.y}px, 0)`,
+            left: pill.x,
+            top: pill.y,
             width: pill.w,
             height: pill.h,
+            transformOrigin: '0 0',
           }}
-          className={cn(
-            'pointer-events-none absolute left-0 top-0 z-0 rounded-full bg-primary-container',
-            animateRef.current &&
-              'transition-[transform,width,height] duration-220 ease-[cubic-bezier(0.2,0,0,1)]'
-          )}
+          className="pointer-events-none absolute z-0 rounded-full bg-primary-container will-change-transform"
         />
       )}
       {children}

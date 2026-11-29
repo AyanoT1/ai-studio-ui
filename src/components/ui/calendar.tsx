@@ -1,4 +1,5 @@
 import { DayPicker, type DayPickerProps } from '@daypicker/react'
+import '@/styles/calendar.css'
 import { cn } from '@/lib/utils'
 import { Icon } from './icon'
 

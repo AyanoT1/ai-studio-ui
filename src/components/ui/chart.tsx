@@ -37,21 +37,44 @@ function readTheme(): SignalChartTheme {
   }
 }
 
-/** Live Signal tokens; updates when the theme/accent/density on <html> changes. */
+/* Single shared MutationObserver across all charts so theme switches read getComputedStyle once. */
+let cachedTheme: SignalChartTheme | null = null
+const themeListeners = new Set<() => void>()
+let themeObserver: MutationObserver | null = null
+
+function getChartThemeSnapshot(): SignalChartTheme {
+  return (cachedTheme ??= readTheme())
+}
+
+function subscribeChartTheme(listener: () => void): () => void {
+  themeListeners.add(listener)
+  if (!themeObserver && typeof MutationObserver !== 'undefined') {
+    themeObserver = new MutationObserver(() => {
+      cachedTheme = readTheme()
+      for (const fn of themeListeners) fn()
+    })
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-accent'],
+    })
+  }
+  return () => {
+    themeListeners.delete(listener)
+    if (themeListeners.size === 0 && themeObserver) {
+      themeObserver.disconnect()
+      themeObserver = null
+    }
+  }
+}
+
+/** Live Signal tokens; updates when the theme/accent on <html> changes. */
 export function useChartTheme(): SignalChartTheme {
-  const [theme, setTheme] = React.useState(readTheme)
-  React.useEffect(() => {
-    const observer = new MutationObserver(() => setTheme(readTheme()))
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-accent'] })
-    return () => observer.disconnect()
-  }, [])
-  return theme
+  return React.useSyncExternalStore(subscribeChartTheme, getChartThemeSnapshot)
 }
 
 export interface ChartProps {
   option: EChartsCoreOption
   height?: number | string
-  /** Describes the chart for screen readers (ECharts aria also adds a summary). */
   ariaLabel: string
   className?: string
 }
