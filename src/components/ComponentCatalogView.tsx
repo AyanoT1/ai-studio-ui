@@ -55,7 +55,7 @@ const CatalogCard = memo(function CatalogCard({ item, ctx }: { item: CatalogItem
   return (
     <section
       className={cn(
-        'flex flex-col rounded-3xl bg-surface-container p-5 transition-colors duration-100',
+        'flex flex-col rounded-3xl bg-surface-container p-5 ring-1 ring-outline-variant/70 transition-colors duration-100',
         wide && 'lg:col-span-2'
       )}
     >
@@ -81,7 +81,7 @@ const CatalogCard = memo(function CatalogCard({ item, ctx }: { item: CatalogItem
         </Button>
       </div>
 
-      <div className="flex-1 rounded-2xl bg-surface p-4 ring-1 ring-outline-variant/80">
+      <div className="flex-1 rounded-2xl bg-surface-container-low p-4 ring-1 ring-outline-variant/80">
         <DeferredMount>
           <Suspense fallback={<div style={{ minHeight: 160 }} />}>{item.render(ctx)}</Suspense>
         </DeferredMount>

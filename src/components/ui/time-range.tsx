@@ -255,8 +255,8 @@ export function TimeRangeInput({
         aria-describedby={aria['aria-describedby']}
         aria-invalid={isInvalid || undefined}
         className={cn(
-          'flex h-(--control-h) w-full min-w-0 items-center gap-1.5 rounded-xl bg-surface-container-high pl-3 pr-1.5 transition-[box-shadow,background-color] duration-100',
-          'hover:bg-surface-container-highest/75 focus-within:bg-surface-container-highest focus-within:ring-2 focus-within:ring-primary-ink',
+          'flex h-(--control-h) w-full min-w-0 items-center gap-1.5 rounded-xl bg-field inset-ring inset-ring-field-edge pl-3 pr-1.5 transition-[box-shadow,background-color] duration-100',
+          'hover:bg-field-hover focus-within:bg-field focus-within:ring-2 focus-within:ring-primary-ink focus-within:inset-ring-0',
           open && 'ring-2 ring-primary-ink',
           isInvalid && 'ring-[1.5px] ring-danger focus-within:ring-danger',
           disabled && 'pointer-events-none opacity-45 grayscale',
@@ -353,7 +353,7 @@ export function TimeRangeInput({
           align="end"
           sideOffset={6}
           collisionPadding={8}
-          className="m3-pop z-50 w-[min(92vw,310px)] space-y-3 rounded-2xl bg-surface-container-high p-3 text-on-surface shadow-xl ring-1 ring-outline-variant outline-none"
+          className="m3-pop z-50 w-[min(92vw,310px)] space-y-3 rounded-2xl bg-surface-floating p-3 text-on-surface shadow-xl ring-1 ring-outline-variant outline-none"
         >
           {/* Quick presets */}
           {presets.length > 0 && (
@@ -473,8 +473,8 @@ export function RangeInput({
       aria-label={aria['aria-label'] ?? 'Range'}
       aria-describedby={aria['aria-describedby']}
       className={cn(
-        'flex h-(--control-h) w-full min-w-0 items-center gap-1.5 rounded-xl bg-surface-container-high px-3 transition-[box-shadow,background-color] duration-100',
-        'hover:bg-surface-container-highest/75 focus-within:bg-surface-container-highest focus-within:ring-2 focus-within:ring-primary-ink',
+        'flex h-(--control-h) w-full min-w-0 items-center gap-1.5 rounded-xl bg-field inset-ring inset-ring-field-edge px-3 transition-[box-shadow,background-color] duration-100',
+        'hover:bg-field-hover focus-within:bg-field focus-within:ring-2 focus-within:ring-primary-ink focus-within:inset-ring-0',
         invalid && 'ring-[1.5px] ring-danger focus-within:ring-danger',
         disabled && 'pointer-events-none opacity-45 grayscale',
         className
@@ -632,8 +632,8 @@ export function SelectRangeInput<T extends string = string>({
         aria-describedby={aria['aria-describedby']}
         aria-invalid={isInvalid || undefined}
         className={cn(
-          'flex h-(--control-h) w-full min-w-0 items-center gap-1.5 rounded-xl bg-surface-container-high pl-3 pr-1.5 transition-[box-shadow,background-color] duration-100',
-          'hover:bg-surface-container-highest/75 focus-within:bg-surface-container-highest focus-within:ring-2 focus-within:ring-primary-ink',
+          'flex h-(--control-h) w-full min-w-0 items-center gap-1.5 rounded-xl bg-field inset-ring inset-ring-field-edge pl-3 pr-1.5 transition-[box-shadow,background-color] duration-100',
+          'hover:bg-field-hover focus-within:bg-field focus-within:ring-2 focus-within:ring-primary-ink focus-within:inset-ring-0',
           open && 'ring-2 ring-primary-ink',
           isInvalid && 'ring-[1.5px] ring-danger focus-within:ring-danger',
           disabled && 'pointer-events-none opacity-45 grayscale',
@@ -711,7 +711,7 @@ export function SelectRangeInput<T extends string = string>({
           align="end"
           sideOffset={6}
           collisionPadding={8}
-          className="m3-pop z-50 w-[min(92vw,310px)] rounded-2xl bg-surface-container-high p-3 text-on-surface shadow-xl ring-1 ring-outline-variant outline-none"
+          className="m3-pop z-50 w-[min(92vw,310px)] rounded-2xl bg-surface-floating p-3 text-on-surface shadow-xl ring-1 ring-outline-variant outline-none"
         >
           <div className="grid grid-cols-2 gap-2">
             {(

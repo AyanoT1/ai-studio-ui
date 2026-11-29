@@ -140,8 +140,8 @@ export function ColorPicker({
           type="button"
           {...aria}
           className={cn(
-            'inline-flex h-(--control-h) w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl bg-surface-container-high px-3 text-left text-[13px] text-on-surface transition-[box-shadow,background-color] duration-100 outline-none',
-            'hover:bg-surface-container-highest/75 focus-visible:ring-2 focus-visible:ring-primary-ink',
+            'inline-flex h-(--control-h) w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl bg-field inset-ring inset-ring-field-edge px-3 text-left text-[13px] text-on-surface transition-[box-shadow,background-color] duration-100 outline-none',
+            'hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-primary-ink focus-visible:inset-ring-0',
             open && 'ring-2 ring-primary-ink',
             invalid && 'ring-[1.5px] ring-danger',
             'disabled:cursor-not-allowed disabled:opacity-45',
@@ -163,7 +163,7 @@ export function ColorPicker({
         <PopoverPrimitive.Content
           align="start"
           sideOffset={6}
-          className="m3-pop z-50 w-64 space-y-3 rounded-2xl bg-surface-container-high p-3 text-on-surface shadow-xl ring-1 ring-outline-variant focus:outline-none"
+          className="m3-pop z-50 w-64 space-y-3 rounded-2xl bg-surface-floating p-3 text-on-surface shadow-xl ring-1 ring-outline-variant focus:outline-none"
         >
           {/* 2D Saturation / Value plane */}
           <div

@@ -19,26 +19,31 @@
  * The cobalt (white + blue) accent is archived in styles/archive/cobalt.css.
  */
 :root {
-  --surface-dim: #e2e4e1;
-  --surface: #f7f7f5;
-  --surface-container-low: #f1f2ef;
-  --surface-container: #eaebe8;
-  --surface-container-high: #e0e2de;
-  --surface-container-highest: #d3d6d2;
+  --surface-dim: #e4e6e2;
+  --surface: #f1f2ef;
+  --surface-container-low: #f7f8f6;
+  --surface-container: #ffffff;
+  --surface-container-high: #ebede9;
+  --surface-container-highest: #dfe2de;
+  --surface-floating: #ffffff;
+
+  --field: #ffffff;
+  --field-hover: #fafbf9;
+  --field-edge: #d2d6d1;
 
   --on-surface: #1b1f20;
   --on-surface-variant: #3d4446;
-  --on-surface-muted: #6b6e69;
+  --on-surface-muted: #656a66;
 
-  --outline-variant: #d4d7d3;
+  --outline-variant: #dcdfdb;
   --outline: #a0aaa9;
 
   --primary: #f8f546;
   --primary-hover: #fff96a;
   --on-primary: #17190f;
-  --primary-container: rgba(248, 245, 70, 0.62);
-  --primary-container-hover: rgba(248, 245, 70, 0.8);
-  --primary-container-edge: transparent;
+  --primary-container: #f7f47c;
+  --primary-container-hover: #faf658;
+  --primary-container-edge: rgba(49, 55, 57, 0.12);
   --on-primary-container: #17190f;
   --primary-ink: #313739;
 
@@ -132,6 +137,11 @@
   --surface-container: #dadfd9;
   --surface-container-high: #cfd4ce;
   --surface-container-highest: #c2c8c1;
+  --surface-floating: #f5f6f3;
+
+  --field: #f3f5f1;
+  --field-hover: #f9faf8;
+  --field-edge: #c0c6bf;
 
   --on-surface: #15191b;
   --on-surface-variant: #31383a;
@@ -197,6 +207,11 @@
   --surface-container: #32383b;
   --surface-container-high: #3b4244;
   --surface-container-highest: #464e51;
+  --surface-floating: #3b4244;
+
+  --field: #32383b;
+  --field-hover: #3b4244;
+  --field-edge: transparent;
 
   --on-surface: #eceeea;
   --on-surface-variant: #b4bcba;
@@ -265,6 +280,11 @@
   --surface-container: #1f2325;
   --surface-container-high: #292e30;
   --surface-container-highest: #343a3c;
+  --surface-floating: #343a3c;
+
+  --field: #292e30;
+  --field-hover: #32383a;
+  --field-edge: transparent;
 
   --on-surface: #eceeea;
   --on-surface-variant: #a0aaa9;
@@ -415,6 +435,11 @@
   --color-surface-container: var(--surface-container);
   --color-surface-container-high: var(--surface-container-high);
   --color-surface-container-highest: var(--surface-container-highest);
+  --color-surface-floating: var(--surface-floating);
+
+  --color-field: var(--field);
+  --color-field-hover: var(--field-hover);
+  --color-field-edge: var(--field-edge);
 
   --color-on-surface: var(--on-surface);
   --color-on-surface-variant: var(--on-surface-variant);

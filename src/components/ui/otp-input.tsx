@@ -130,10 +130,10 @@ export const OtpInput = React.forwardRef<HTMLInputElement, OtpInputProps>(functi
                 data-active={isCaret || isSelected ? '' : undefined}
                 data-filled={ch ? '' : undefined}
                 className={cn(
-                  'relative inline-flex h-11 w-10 items-center justify-center rounded-xl bg-surface-container-high font-mono text-[16px] font-semibold tabular-nums text-on-surface transition-[box-shadow,background-color] duration-100',
+                  'relative inline-flex h-11 w-10 items-center justify-center rounded-xl bg-field inset-ring inset-ring-field-edge font-mono text-[16px] font-semibold tabular-nums text-on-surface transition-[box-shadow,background-color] duration-100',
                   ch && 'ring-1 ring-outline-variant',
-                  isSelected && 'bg-primary-container text-on-primary-container ring-2 ring-primary-ink',
-                  isCaret && 'bg-surface-container-highest ring-2 ring-primary-ink',
+                  isSelected && 'bg-primary-container text-on-primary-container ring-2 ring-primary-ink inset-ring-0',
+                  isCaret && 'bg-field ring-2 ring-primary-ink inset-ring-0',
                   invalid && 'ring-[1.5px] ring-danger'
                 )}
               >

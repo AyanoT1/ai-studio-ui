@@ -132,8 +132,8 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     return (
       <div
         className={cn(
-          'flex h-(--control-h) w-full min-w-0 items-center overflow-hidden rounded-xl bg-surface-container-high transition-[box-shadow,background-color] duration-100',
-          'hover:bg-surface-container-highest/75 focus-within:bg-surface-container-highest focus-within:ring-2 focus-within:ring-primary-ink',
+          'flex h-(--control-h) w-full min-w-0 items-center overflow-hidden rounded-xl bg-field inset-ring inset-ring-field-edge transition-[box-shadow,background-color] duration-100',
+          'hover:bg-field-hover focus-within:bg-field focus-within:ring-2 focus-within:ring-primary-ink focus-within:inset-ring-0',
           invalid && 'ring-[1.5px] ring-danger focus-within:ring-danger',
           disabled && 'pointer-events-none opacity-45 grayscale',
           className

@@ -218,7 +218,7 @@ export function DateIntervalPicker({
                 sideOffset={6}
                 collisionPadding={8}
                 onMouseLeave={() => setHovered(undefined)}
-                className="m3-pop z-50 flex flex-col items-center rounded-2xl bg-surface-container-high p-3 text-on-surface shadow-xl ring-1 ring-outline-variant outline-none"
+                className="m3-pop z-50 flex flex-col items-center rounded-2xl bg-surface-floating p-3 text-on-surface shadow-xl ring-1 ring-outline-variant outline-none"
               >
                 <Calendar
                   mode="range"

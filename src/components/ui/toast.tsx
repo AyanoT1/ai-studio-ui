@@ -84,7 +84,7 @@ function ToastCard({
             'm3-toast pointer-events-auto flex touch-pan-y items-center gap-3 rounded-2xl px-4 py-3 text-[13px] shadow-2xl ring-1 ring-outline-variant select-none',
             toast.variant === 'danger'
               ? 'bg-danger-container text-on-danger-container'
-              : 'bg-surface-container-highest text-on-surface'
+              : 'bg-surface-floating text-on-surface'
           )}
         >
           <Icon

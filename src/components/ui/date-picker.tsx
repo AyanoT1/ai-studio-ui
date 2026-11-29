@@ -33,8 +33,8 @@ const TriggerButton = React.forwardRef<
       type="button"
       {...props}
       className={cn(
-        'flex h-(--control-h) w-full cursor-pointer items-center gap-2 rounded-xl bg-surface-container-high px-3 text-left text-[13.5px] tabular-nums text-on-surface transition-[box-shadow,background-color] duration-100 outline-none',
-        'hover:bg-surface-container-highest/75 focus-visible:ring-2 focus-visible:ring-primary-ink',
+        'flex h-(--control-h) w-full cursor-pointer items-center gap-2 rounded-xl bg-field inset-ring inset-ring-field-edge px-3 text-left text-[13.5px] tabular-nums text-on-surface transition-[box-shadow,background-color] duration-100 outline-none',
+        'hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-primary-ink focus-visible:inset-ring-0',
         open && 'ring-2 ring-primary-ink',
         invalid && 'ring-[1.5px] ring-danger',
         'disabled:cursor-not-allowed disabled:opacity-45 disabled:grayscale',
@@ -48,7 +48,7 @@ const TriggerButton = React.forwardRef<
 })
 
 const PANEL =
-  'm3-pop z-50 rounded-2xl bg-surface-container-high p-3 text-on-surface shadow-xl ring-1 ring-outline-variant outline-none'
+  'm3-pop z-50 rounded-2xl bg-surface-floating p-3 text-on-surface shadow-xl ring-1 ring-outline-variant outline-none'
 
 export interface DatePickerProps {
   value: Date | undefined

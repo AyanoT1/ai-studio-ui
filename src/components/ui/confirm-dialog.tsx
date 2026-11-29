@@ -66,7 +66,7 @@ export function ConfirmDialog({
         <AlertDialog.Overlay className="m3-overlay fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px]" />
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
           <AlertDialog.Content
-            className="m3-dialog pointer-events-auto grid w-[min(92vw,440px)] gap-4 rounded-3xl bg-surface-container p-6 text-on-surface shadow-2xl ring-1 ring-outline-variant focus:outline-none"
+            className="m3-dialog pointer-events-auto grid w-[min(92vw,440px)] gap-4 rounded-3xl bg-surface-floating p-6 text-on-surface shadow-2xl ring-1 ring-outline-variant focus:outline-none"
           >
             <div className="flex items-start gap-3">
               {tone === 'danger' && (

@@ -259,7 +259,7 @@ export function ComposerFrame({ className, ...props }: React.HTMLAttributes<HTML
   return (
     <div
       className={cn(
-        'rounded-3xl bg-surface-container-high px-3.5 py-2.5 ring-1 ring-outline-variant transition-[box-shadow] duration-100 focus-within:ring-outline',
+        'rounded-3xl bg-field px-3.5 py-2.5 ring-1 ring-field-edge transition-[box-shadow] duration-100 focus-within:ring-outline',
         className
       )}
       {...props}

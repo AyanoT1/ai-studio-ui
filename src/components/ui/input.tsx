@@ -30,13 +30,13 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <input
           ref={ref}
           className={cn(
-            'block h-(--control-h) w-full bg-surface-container-high px-3.5 text-[13.5px] text-on-surface placeholder:text-on-surface-muted transition-[box-shadow,background-color] duration-100 outline-none',
+            'block h-(--control-h) w-full bg-field px-3.5 text-[13.5px] text-on-surface placeholder:text-on-surface-muted transition-[box-shadow,background-color] duration-100 outline-none',
             pill ? 'rounded-full' : 'rounded-xl',
             leadingIcon && 'pl-9.5',
             trailingIcon && 'pr-9.5',
             error
               ? 'ring-[1.5px] ring-danger focus:ring-2 focus:ring-danger'
-              : 'hover:bg-surface-container-highest/75 focus:bg-surface-container-high focus:ring-2 focus:ring-primary-ink',
+              : 'inset-ring inset-ring-field-edge hover:bg-field-hover focus:bg-field focus:ring-2 focus:ring-primary-ink focus:inset-ring-0',
             'disabled:cursor-not-allowed disabled:opacity-45 disabled:grayscale',
             className
           )}

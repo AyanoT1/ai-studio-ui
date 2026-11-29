@@ -14,7 +14,7 @@ export const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      'flex w-full items-center justify-between gap-2 rounded-xl text-left bg-surface-container-high px-3 py-1.5 min-h-(--control-h) text-[13px] text-on-surface transition-colors duration-100 hover:bg-surface-container-highest focus:outline-none focus:ring-2 focus:ring-primary-ink disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale cursor-pointer',
+      'flex w-full items-center justify-between gap-2 rounded-xl text-left bg-field inset-ring inset-ring-field-edge px-3 py-1.5 min-h-(--control-h) text-[13px] text-on-surface transition-[box-shadow,background-color] duration-100 hover:bg-field-hover focus:outline-none focus:ring-2 focus:ring-primary-ink focus:inset-ring-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:grayscale cursor-pointer',
       className
     )}
     {...props}
@@ -37,7 +37,7 @@ export const SelectContent = React.forwardRef<
       position={position}
       sideOffset={6}
       className={cn(
-        'm3-pop z-50 max-h-96 min-w-[14rem] overflow-hidden rounded-2xl bg-surface-container-high p-1.5 text-on-surface shadow-xl ring-1 ring-outline-variant',
+        'm3-pop z-50 max-h-96 min-w-[14rem] overflow-hidden rounded-2xl bg-surface-floating p-1.5 text-on-surface shadow-xl ring-1 ring-outline-variant',
         position === 'popper' && 'w-[var(--radix-select-trigger-width)]',
         className
       )}
