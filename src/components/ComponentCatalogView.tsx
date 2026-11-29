@@ -84,15 +84,14 @@ function CodeDrawer({ itemId }: { itemId: string }) {
 }
 
 /**
- * Memoized on (item, ctx), both stable. Off-screen cards keep only their
- * landmark `<section>` + `<h2>` and cached height (3 DOM nodes total, zero
- * scroll jump), mounting full card chrome and code-split demo body as they
- * approach the viewport and evicting heavy subtrees when scrolled far away.
+ * Memoized on (item, ctx), both stable. Above-the-fold cards mount synchronously
+ * on first paint; remaining cards warm in idle slices (or immediately on scroll
+ * approach) and stay mounted so fast scrolling never shows skeletons or jumps.
  */
 const CatalogCard = memo(function CatalogCard({ item, ctx }: { item: CatalogItem; ctx: CatalogItemContext }) {
   const { id, title, file, description, wide = false } = item
   const sectionRef = useRef<HTMLElement | null>(null)
-  const { active, minHeight } = useViewportWindow(sectionRef, id, wide ? 320 : 250)
+  const { active, minHeight } = useViewportWindow(sectionRef, id, wide ? 340 : 280)
   const [showCode, setShowCode] = useState(false)
 
   if (!active) {
@@ -102,7 +101,7 @@ const CatalogCard = memo(function CatalogCard({ item, ctx }: { item: CatalogItem
         style={{ minHeight }}
         className={cn(
           'catalog-card flex flex-col rounded-3xl bg-surface-container p-5 ring-1 ring-outline-variant/70',
-          wide && 'lg:col-span-2'
+          wide && 'catalog-card-wide lg:col-span-2'
         )}
       >
         <h2 className="text-[15px] font-medium tracking-[-0.01em] text-on-surface">{title}</h2>
@@ -115,7 +114,7 @@ const CatalogCard = memo(function CatalogCard({ item, ctx }: { item: CatalogItem
       ref={sectionRef}
       className={cn(
         'catalog-card flex flex-col rounded-3xl bg-surface-container p-5 ring-1 ring-outline-variant/70 transition-colors duration-100',
-        wide && 'lg:col-span-2'
+        wide && 'catalog-card-wide lg:col-span-2'
       )}
     >
       <div className="mb-4 flex items-start justify-between gap-3">

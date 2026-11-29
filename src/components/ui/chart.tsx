@@ -93,10 +93,21 @@ export function Chart({ option, height = 280, ariaLabel, className }: ChartProps
     let ro: ResizeObserver | undefined
     loadEngine().then(({ echarts }) => {
       if (disposed || !ref.current) return
-      instance = echarts.init(ref.current, undefined, { renderer: 'canvas' })
-      ro = new ResizeObserver(() => instance?.resize())
-      ro.observe(ref.current)
-      setChart(instance)
+      const el = ref.current
+      const initIfSized = () => {
+        if (disposed || instance || el.clientWidth === 0 || el.clientHeight === 0) return
+        instance = echarts.init(el, undefined, { renderer: 'canvas' })
+        setChart(instance)
+      }
+      ro = new ResizeObserver(() => {
+        if (instance) {
+          if (el.clientWidth > 0 && el.clientHeight > 0) instance.resize()
+        } else {
+          initIfSized()
+        }
+      })
+      ro.observe(el)
+      initIfSized()
     })
     return () => {
       disposed = true

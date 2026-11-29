@@ -95,6 +95,12 @@ export const Sidebar = memo(function Sidebar({
   const menuOpen = Boolean(openMenu && subMenus[openMenu])
   const pad = collapsed ? 'justify-center px-0' : 'gap-3 px-3.5'
 
+  // Animate expanded labels only when expanding from collapsed (never on first paint).
+  const prevCollapsedRef = useRef(collapsed)
+  const justExpanded = prevCollapsedRef.current && !collapsed
+  prevCollapsedRef.current = collapsed
+  const reveal = justExpanded ? 'sidebar-label-in' : undefined
+
   const withTooltip = (key: string, label: string, node: ReactNode) =>
     collapsed ? (
       <Tooltip key={key} content={label} side="right">
@@ -107,7 +113,7 @@ export const Sidebar = memo(function Sidebar({
   return (
     <aside
       className={cn(
-        'hybrid-dark flex h-full shrink-0 flex-col bg-surface-dim px-2.5 py-2.5 text-on-surface transition-[width] duration-200 ease-[cubic-bezier(0.2,0,0,1)] select-none',
+        'hybrid-dark flex h-full shrink-0 flex-col bg-surface-dim px-2.5 py-2.5 text-on-surface [contain:layout_style] select-none',
         inDrawer ? 'w-full pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))]' : collapsed ? 'w-[64px]' : 'w-[232px]'
       )}
     >
@@ -117,7 +123,7 @@ export const Sidebar = memo(function Sidebar({
           <button
             type="button"
             onClick={() => onSelectSection('chat')}
-            className="flex cursor-pointer items-center gap-2 rounded-full py-1 pr-2 text-left focus:outline-none"
+            className={cn('flex cursor-pointer items-center gap-2 rounded-full py-1 pr-2 text-left focus:outline-none', reveal)}
           >
             <BrandMark className="h-5 w-5 shrink-0 text-primary-ink" />
             <span className="type-display text-[14px] uppercase text-on-surface">
@@ -151,7 +157,7 @@ export const Sidebar = memo(function Sidebar({
             )}
           >
             <Icon name="add" size={20} />
-            {!collapsed && <span>Create prompt</span>}
+            {!collapsed && <span className={reveal}>Create prompt</span>}
           </button>
         </Tooltip>
       </div>
@@ -187,7 +193,7 @@ export const Sidebar = memo(function Sidebar({
                 />
                 {!collapsed && (
                   <>
-                    <span className="flex-1 text-left">{item.label}</span>
+                    <span className={cn('flex-1 text-left', reveal)}>{item.label}</span>
                     {item.badge && (
                       <span
                         className={cn(
@@ -312,7 +318,7 @@ export const Sidebar = memo(function Sidebar({
       </div>
 
       {/* Bottom panel: decor, theme switch, repo link and the account row live together */}
-      <div className="mt-auto pt-2">
+      <div className={cn('mt-auto pt-2', reveal)}>
         <div className={cn('flex flex-col gap-0.5 rounded-2xl bg-surface-container/70 ring-1 ring-outline-variant/70', collapsed ? 'items-center p-1' : 'p-1.5')}>
           {!collapsed && <HudRailDecor className="mx-2 mb-1.5 mt-1 w-[calc(100%-1rem)] text-on-surface-muted/50" />}
 

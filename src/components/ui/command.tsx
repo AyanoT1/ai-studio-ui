@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { cn } from '@/lib/utils'
-import { overlayBlurRef } from '@/lib/overlay'
 import { Icon } from './icon'
 
 export interface CommandItemSpec {
@@ -77,7 +76,7 @@ export function CommandPalette({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay ref={overlayBlurRef} className="m3-overlay fixed inset-0 z-50 bg-black/55" />
+        <DialogPrimitive.Overlay className="m3-overlay fixed inset-0 z-50 bg-black/55" />
         <div className="pointer-events-none fixed inset-0 z-50 flex items-start justify-center p-4 pt-[15vh]">
           <DialogPrimitive.Content
             onKeyDown={handleKeyDown}

@@ -81,10 +81,10 @@ function ToastCard({
               : undefined
           }
           className={cn(
-            'm3-toast pointer-events-auto flex touch-pan-y items-center gap-3 rounded-2xl px-4 py-3 text-[13px] shadow-2xl ring-1 ring-outline-variant select-none',
+            'm3-toast pointer-events-auto flex touch-pan-y items-center gap-3 rounded-2xl px-4 py-3 text-[13px] shadow-2xl ring-1 select-none',
             toast.variant === 'danger'
-              ? 'bg-danger-container text-on-danger-container'
-              : 'bg-surface-floating text-on-surface'
+              ? 'bg-surface-danger-floating text-on-danger-container ring-danger/35'
+              : 'bg-surface-floating text-on-surface ring-outline-variant'
           )}
         >
           <Icon
@@ -108,7 +108,14 @@ function ToastCard({
           <div className="min-w-0 flex-1">
             <div className="font-medium leading-snug">{toast.title}</div>
             {toast.description && (
-              <div className="mt-0.5 text-xs text-on-surface-variant">{toast.description}</div>
+              <div
+                className={cn(
+                  'mt-0.5 text-xs',
+                  toast.variant === 'danger' ? 'text-on-danger-container/80' : 'text-on-surface-variant'
+                )}
+              >
+                {toast.description}
+              </div>
             )}
           </div>
           {toast.actionLabel && toast.onAction && (
@@ -127,7 +134,12 @@ function ToastCard({
             type="button"
             onClick={() => onDismiss(toast.id)}
             aria-label="Dismiss notification"
-            className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container-high hover:text-on-surface"
+            className={cn(
+              'inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors',
+              toast.variant === 'danger'
+                ? 'text-on-danger-container/75 hover:bg-danger/15 hover:text-on-danger-container'
+                : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
+            )}
           >
             <Icon name="close" size={16} />
           </button>

@@ -1,7 +1,6 @@
 import * as React from 'react'
 import * as AlertDialog from '@radix-ui/react-alert-dialog'
 import { cn } from '@/lib/utils'
-import { overlayBlurRef } from '@/lib/overlay'
 import { Button } from './button'
 import { Icon } from './icon'
 
@@ -64,7 +63,7 @@ export function ConfirmDialog({
     <AlertDialog.Root open={isOpen} onOpenChange={setOpen}>
       {trigger && <AlertDialog.Trigger asChild>{trigger}</AlertDialog.Trigger>}
       <AlertDialog.Portal>
-        <AlertDialog.Overlay ref={overlayBlurRef} className="m3-overlay fixed inset-0 z-50 bg-black/55" />
+        <AlertDialog.Overlay className="m3-overlay fixed inset-0 z-50 bg-black/55" />
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
           <AlertDialog.Content
             className="m3-dialog pointer-events-auto grid w-[min(92vw,440px)] gap-4 rounded-3xl bg-surface-floating p-6 text-on-surface shadow-2xl ring-1 ring-outline-variant focus:outline-none"
