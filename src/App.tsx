@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   CATALOG_SUBNAV,
   LIBRARY_CATEGORY_COUNTS,
@@ -229,12 +229,21 @@ export default function App() {
   const commandOpened = useOpenedOnce(commandOpen)
   const toastsOpened = useOpenedOnce(toasts.length > 0)
 
-  useEffect(() => {
+  const appliedPalette = useRef<string | null>(null)
+  useLayoutEffect(() => {
     const root = document.documentElement
+    const palette = `${theme}:${accent}`
+    const swapping = appliedPalette.current !== null && appliedPalette.current !== palette
+    appliedPalette.current = palette
+    if (swapping) root.classList.add('palette-swap')
     root.classList.toggle('dark', theme === 'dark')
     root.classList.toggle('hybrid', theme === 'hybrid')
     root.dataset.accent = accent
     root.dataset.density = density
+    if (swapping) {
+      void getComputedStyle(root).color
+      root.classList.remove('palette-swap')
+    }
     localStorage.setItem(STORAGE_KEY_THEME, theme)
     localStorage.setItem(STORAGE_KEY_ACCENT, accent)
     localStorage.setItem(STORAGE_KEY_DENSITY, density)

@@ -3,7 +3,7 @@
  * Repeatable headless-Chromium + CDP benchmark for ai-studio-ui.
  *
  *   node scripts/bench.mjs perf    --dist base=dist-base --dist opt=dist --runs 5 --out bench-out
- *   node scripts/bench.mjs shots   --dist base=dist-base --dist opt=dist --out bench-out
+ *   node scripts/bench.mjs shots   --dist base=dist-base --dist opt=dist --out bench-out  [--only desktop-hybrid,…]
  *   node scripts/bench.mjs compare --out bench-out            (pixel diff base vs opt screenshots)
  *   node scripts/bench.mjs bundle  --dist base=dist-base --dist opt=dist --out bench-out
  *
@@ -320,6 +320,24 @@ async function perfSession(browser, base, profileName) {
       ix.navDrawerClose = await measure(page, cdp, () => page.keyboard.press('Escape'), 450)
     }
 
+    // Theme mode cycle Dark → Hybrid → Light → Dark (whole-document restyle).
+    // On mobile the switch lives in the nav drawer, opened outside the measurement.
+    if (isMobile) {
+      await page.getByRole('button', { name: 'Open navigation' }).click()
+      await sleep(500)
+    }
+    const themeGroup = page.getByRole('radiogroup', { name: 'Theme mode' }).first()
+    ix.themeSwitch = await measure(page, cdp, async () => {
+      for (const name of ['Hybrid', 'Light', 'Dark']) {
+        await themeGroup.getByRole('radio', { name }).click()
+        await sleep(350)
+      }
+    }, 400)
+    if (isMobile) {
+      await page.keyboard.press('Escape')
+      await sleep(500)
+    }
+
     // Segmented control & tabs sliding pills
     const flash = main.getByRole('radio', { name: 'Flash' }).first()
     await reveal(page, 'Segmented Control & Badges', flash)
@@ -530,6 +548,8 @@ const SHOTS = [
   { name: 'desktop-light', profile: 'desktop', theme: 'light' },
   { name: 'mobile-dark', profile: 'mobile', theme: 'dark' },
   { name: 'mobile-light', profile: 'mobile', theme: 'light' },
+  { name: 'desktop-hybrid', profile: 'desktop', theme: 'hybrid' },
+  { name: 'mobile-hybrid', profile: 'mobile', theme: 'hybrid' },
 ]
 
 async function settleForShot(page) {
@@ -545,7 +565,7 @@ async function cmdShots() {
     const { server, url } = await serve(d.dir)
     const dir = join(OUT, 'shots', d.label)
     mkdirSync(dir, { recursive: true })
-    for (const shot of SHOTS) {
+    for (const shot of SHOTS.filter((x) => !opts.only || opts.only.includes(x.name))) {
       const s = await newSession(browser, url, shot.profile, shot.theme)
       const { page } = s
       await page.goto(url, { waitUntil: 'load' })
@@ -579,9 +599,11 @@ async function cmdShots() {
       await sleep(600)
       await snap('command-palette')
       await page.keyboard.press('Escape')
+      const overflowX = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+      if (overflowX) console.log(`${d.label} ${shot.name} horizontal overflow!`)
       if (s.errors.length) console.log(`${d.label} ${shot.name} errors:`, s.errors)
       await s.context.close()
-      console.log(`shots ${d.label} ${shot.name} done`)
+      console.log(`shots ${d.label} ${shot.name} done (errors=${s.errors.length}, overflowX=${overflowX})`)
     }
     server.close()
   }

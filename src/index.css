@@ -1,4 +1,9 @@
-@import "tailwindcss";
+/*
+ * Scan only the app's sources for utility candidates (not README/AGENTS.md,
+ * scripts/ or build output), so the stylesheet ships only classes the UI uses.
+ */
+@import "tailwindcss" source(".");
+@source "../index.html";
 
 /*
  * Signal Token System — derived from the Endfield palette:
@@ -553,6 +558,15 @@ body,
 
 .material-symbols-outlined.filled {
   font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 20;
+}
+
+/* Theme/accent swap: suspend CSS transitions for one style pass (see App.tsx)
+   so palette changes land in one frame instead of firing ~1k transition events. */
+.palette-swap,
+.palette-swap *,
+.palette-swap *::before,
+.palette-swap *::after {
+  transition: none !important;
 }
 
 /* Isolate catalog card style recalculation during scroll and sidebar resize. */
