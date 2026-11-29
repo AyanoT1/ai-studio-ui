@@ -183,8 +183,11 @@ export const Sidebar = memo(function Sidebar({
   collapsedRef.current = collapsed
   const animsRef = useRef<Animation[]>([])
 
-  // Keep the last sub-menu mounted while it slides back out.
-  const lastMenuRef = useRef<NavSection | null>(openMenu)
+  // Keep a sub-menu mounted from initial render (inert & offscreen when closed) so
+  // even the very first click glides an already-promoted GPU compositor layer.
+  const lastMenuRef = useRef<NavSection | null>(
+    openMenu ?? (Object.keys(subMenus)[0] as NavSection | undefined) ?? null
+  )
   if (openMenu) lastMenuRef.current = openMenu
   const shownMenuId = lastMenuRef.current
   const shownMenu = shownMenuId ? subMenus[shownMenuId] : undefined
@@ -192,41 +195,171 @@ export const Sidebar = memo(function Sidebar({
 
   const morphing = Boolean(morph && !inDrawer)
 
-  // Vertical WAAPI FLIP for the active category pill inside the submenu (My Library / UI Catalog):
-  // when switching categories, the graphite + topo active plate glides smoothly on the GPU.
+  // Unified, interruptible GPU-compositor WAAPI slide for Main nav ⇄ Submenu nav.
+  // Eliminates CSS transition-vs-keyframes collisions, staggered child layer churn,
+  // and forced layout reads so open & close feel like one continuous physical glide.
+  const mainNavRef = useRef<HTMLElement | null>(null)
   const subNavRef = useRef<HTMLElement | null>(null)
-  const prevSubActiveRef = useRef<{ menuId: NavSection | null; activeId: string; top: number } | null>(null)
+  const prevMenuOpenRef = useRef<boolean>(menuOpen)
+  const menuSlideRef = useRef<{
+    dir: 'open' | 'close'
+    mainFromX: number
+    mainFromOp: number
+    subFromX: number
+    subFromOp: number
+    mainAnim: Animation | null
+    subAnim: Animation | null
+  } | null>(null)
 
   useLayoutEffect(() => {
+    const prevOpen = prevMenuOpenRef.current
+    prevMenuOpenRef.current = menuOpen
+    if (prevOpen === menuOpen) return
+
+    const mainEl = mainNavRef.current
+    const subEl = subNavRef.current
+    const prev = menuSlideRef.current
+
+    // Compute live interpolated start state directly from WAAPI progress (ZERO layout/style flush!).
+    let mainStartX = prevOpen ? -32 : 0
+    let mainStartOp = prevOpen ? 0 : 1
+    let subStartX = prevOpen ? 0 : 100
+    let subStartOp = prevOpen ? 1 : 0
+
+    if (prev) {
+      const pRaw =
+        prev.subAnim?.effect?.getComputedTiming().progress ??
+        prev.mainAnim?.effect?.getComputedTiming().progress
+      const p = typeof pRaw === 'number' ? pRaw : 1
+      const prevMainTargetX = prev.dir === 'open' ? -32 : 0
+      const prevMainTargetOp = prev.dir === 'open' ? 0 : 1
+      const prevSubTargetX = prev.dir === 'open' ? 0 : 100
+      const prevSubTargetOp = prev.dir === 'open' ? 1 : 0
+      mainStartX = prev.mainFromX + (prevMainTargetX - prev.mainFromX) * p
+      mainStartOp = prev.mainFromOp + (prevMainTargetOp - prev.mainFromOp) * p
+      subStartX = prev.subFromX + (prevSubTargetX - prev.subFromX) * p
+      subStartOp = prev.subFromOp + (prevSubTargetOp - prev.subFromOp) * p
+      try { prev.mainAnim?.cancel() } catch { /* ignore */ }
+      try { prev.subAnim?.cancel() } catch { /* ignore */ }
+      menuSlideRef.current = null
+    }
+
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+
+    const dir: 'open' | 'close' = menuOpen ? 'open' : 'close'
+    const mainEndX = menuOpen ? -32 : 0
+    const mainEndOp = menuOpen ? 0 : 1
+    const subEndX = menuOpen ? 0 : 100
+    const subEndOp = menuOpen ? 1 : 0
+
+    const opts: KeyframeAnimationOptions = {
+      duration: 320,
+      easing: MORPH_EASE,
+      fill: 'both',
+    }
+
+    const mainAnim =
+      mainEl && typeof mainEl.animate === 'function'
+        ? mainEl.animate(
+            [
+              { transform: `translate3d(${mainStartX}%, 0, 0)`, opacity: mainStartOp },
+              { transform: `translate3d(${mainEndX}%, 0, 0)`, opacity: mainEndOp },
+            ],
+            opts
+          )
+        : null
+
+    const subAnim =
+      subEl && typeof subEl.animate === 'function'
+        ? subEl.animate(
+            [
+              { transform: `translate3d(${subStartX}%, 0, 0)`, opacity: subStartOp },
+              { transform: `translate3d(${subEndX}%, 0, 0)`, opacity: subEndOp },
+            ],
+            opts
+          )
+        : null
+
+    const record = {
+      dir,
+      mainFromX: mainStartX,
+      mainFromOp: mainStartOp,
+      subFromX: subStartX,
+      subFromOp: subStartOp,
+      mainAnim,
+      subAnim,
+    }
+    menuSlideRef.current = record
+
+    const primary = subAnim ?? mainAnim
+    if (primary) {
+      primary.onfinish = () => {
+        if (menuSlideRef.current !== record) return
+        menuSlideRef.current = null
+        try { mainAnim?.cancel() } catch { /* ignore */ }
+        try { subAnim?.cancel() } catch { /* ignore */ }
+      }
+    }
+  }, [menuOpen])
+
+  useEffect(
+    () => () => {
+      const cur = menuSlideRef.current
+      if (!cur) return
+      try { cur.mainAnim?.cancel() } catch { /* ignore */ }
+      try { cur.subAnim?.cancel() } catch { /* ignore */ }
+      menuSlideRef.current = null
+    },
+    []
+  )
+
+  // Vertical WAAPI FLIP for the active category pill inside the submenu (My Library / UI Catalog):
+  // captures the previous top right inside the click handler so opening/closing the submenu
+  // NEVER triggers a forced layout flush.
+  const pendingSubFlipRef = useRef<{ menuId: NavSection | null; fromActiveId: string; top: number } | null>(null)
+
+  const captureSubActiveTop = () => {
     const nav = subNavRef.current
-    if (!nav || !menuOpen || !shownMenu || morphing) {
-      prevSubActiveRef.current = null
+    if (!nav || !shownMenu || morphing) return
+    const activePlate = nav.querySelector<HTMLElement>('[data-submenu-active-plate]')
+    if (!activePlate) return
+    const top = activePlate.getBoundingClientRect().top - nav.getBoundingClientRect().top
+    pendingSubFlipRef.current = { menuId: shownMenuId, fromActiveId: shownMenu.activeId, top }
+  }
+
+  useLayoutEffect(() => {
+    const pending = pendingSubFlipRef.current
+    pendingSubFlipRef.current = null
+    const nav = subNavRef.current
+    if (
+      !pending ||
+      !nav ||
+      !menuOpen ||
+      !shownMenu ||
+      morphing ||
+      pending.menuId !== shownMenuId ||
+      pending.fromActiveId === shownMenu.activeId
+    ) {
+      return
+    }
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return
     }
     const activePlate = nav.querySelector<HTMLElement>('[data-submenu-active-plate]')
-    if (!activePlate) return
-    const navTop = nav.getBoundingClientRect().top
-    const top = activePlate.getBoundingClientRect().top - navTop
-    const prev = prevSubActiveRef.current
-    prevSubActiveRef.current = { menuId: shownMenuId, activeId: shownMenu.activeId, top }
-
-    if (
-      prev &&
-      prev.menuId === shownMenuId &&
-      prev.activeId !== shownMenu.activeId &&
-      typeof activePlate.animate === 'function' &&
-      !(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-    ) {
-      const dy = prev.top - top
-      if (Math.abs(dy) >= 1) {
-        activePlate.animate(
-          [
-            { transform: `translate3d(0, ${dy}px, 0)` },
-            { transform: 'translate3d(0, 0, 0)' },
-          ],
-          { duration: 240, easing: MORPH_EASE }
-        )
-      }
+    if (!activePlate || typeof activePlate.animate !== 'function') return
+    const top = activePlate.getBoundingClientRect().top - nav.getBoundingClientRect().top
+    const dy = pending.top - top
+    if (Math.abs(dy) >= 1) {
+      activePlate.animate(
+        [
+          { transform: `translate3d(0, ${dy}px, 0)` },
+          { transform: 'translate3d(0, 0, 0)' },
+        ],
+        { duration: 240, easing: MORPH_EASE }
+      )
     }
   }, [menuOpen, morphing, shownMenu, shownMenuId])
 
@@ -635,11 +768,12 @@ export const Sidebar = memo(function Sidebar({
                 )}
               >
                 <nav
+                  ref={mainNavRef}
                   aria-label="Main"
                   inert={menuOpen}
                   className={cn(
-                    'flex min-w-0 flex-col gap-0.5 [contain:layout_style] will-change-[transform,opacity] transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] [grid-area:1/1]',
-                    menuOpen ? 'pointer-events-none -translate-x-[35%] opacity-0' : 'translate-x-0 opacity-100'
+                    'flex min-w-0 flex-col gap-0.5 [contain:layout_style] will-change-[transform,opacity] [grid-area:1/1]',
+                    menuOpen ? 'pointer-events-none -translate-x-[32%] opacity-0' : 'translate-x-0 opacity-100'
                   )}
                 >
                   {NAV_ITEMS.map((item) => {
@@ -722,12 +856,11 @@ export const Sidebar = memo(function Sidebar({
                 {shownMenu && (
                   <nav
                     ref={subNavRef}
-                    key={shownMenuId}
                     aria-label={shownMenu.title}
                     inert={!menuOpen}
                     className={cn(
-                      'flex min-w-0 flex-col gap-0.5 [contain:layout_style] will-change-[transform,opacity] transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] [grid-area:1/1]',
-                      menuOpen ? 'submenu-slide-in translate-x-0 opacity-100' : 'pointer-events-none translate-x-full opacity-0'
+                      'flex min-w-0 flex-col gap-0.5 [contain:layout_style] will-change-[transform,opacity] [grid-area:1/1]',
+                      menuOpen ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-full opacity-0'
                     )}
                   >
                     {withTooltip(
@@ -760,21 +893,22 @@ export const Sidebar = memo(function Sidebar({
                       Browse
                     </span>
 
-                    {shownMenu.items.map((sub, i) => {
+                    {shownMenu.items.map((sub) => {
                       const active = shownMenu.activeId === sub.id
                       return withTooltip(
                         sub.id,
                         sub.label,
                         <button
                           type="button"
-                          onClick={() => shownMenu.onSelect(sub.id)}
+                          onClick={() => {
+                            captureSubActiveTop()
+                            shownMenu.onSelect(sub.id)
+                          }}
                           aria-label={collapsed ? sub.label : undefined}
                           aria-current={active ? 'true' : undefined}
-                          style={menuOpen ? { animationDelay: `${45 + i * 24}ms` } : undefined}
                           className={cn(
                             active ? cn(ROW_BASE, 'text-on-nav-active') : rowIdleClass,
-                            'overflow-visible',
-                            menuOpen && 'submenu-item-in'
+                            'overflow-visible'
                           )}
                         >
                           {active &&

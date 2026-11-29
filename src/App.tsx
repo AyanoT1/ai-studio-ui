@@ -152,6 +152,9 @@ function AppShell() {
   }, [isPhone, morphActions])
 
   const [activeSection, setActiveSection] = useState<NavSection>('catalog')
+  const [navSection, setNavSection] = useState<NavSection>('catalog')
+  const activeSectionRef = useRef<NavSection>(activeSection)
+  activeSectionRef.current = activeSection
   const visitedSections = useRef(new Set<NavSection>())
   const isFirstVisit = !visitedSections.current.has(activeSection)
   useEffect(() => {
@@ -164,29 +167,38 @@ function AppShell() {
   const [pendingChatAction, setPendingChatAction] = useState<PendingChatAction | null>(null)
   const chatActionSeqRef = useRef(0)
 
-  const navRafRef = useRef<number | null>(null)
-  useEffect(() => () => {
-    if (navRafRef.current !== null) cancelAnimationFrame(navRafRef.current)
+  const navTimerRef = useRef<number | null>(null)
+  const cancelPendingNav = useCallback(() => {
+    if (navTimerRef.current !== null) {
+      window.clearTimeout(navTimerRef.current)
+      navTimerRef.current = null
+    }
   }, [])
+  useEffect(() => cancelPendingNav, [cancelPendingNav])
 
-  const navigate = useCallback((section: NavSection) => {
-    const hasSubmenu = SUBMENU_SECTIONS.includes(section)
-    setSidebarMenu(hasSubmenu ? section : null)
-    if (navRafRef.current !== null) {
-      cancelAnimationFrame(navRafRef.current)
-      navRafRef.current = null
-    }
-    if (hasSubmenu) {
-      // Let Frame 0 hand the GPU-composited sidebar submenu slide to Chromium's
-      // compositor thread BEFORE React tears down/mounts the heavy <main> view.
-      navRafRef.current = requestAnimationFrame(() => {
-        navRafRef.current = null
+  const navigate = useCallback(
+    (section: NavSection) => {
+      const hasSubmenu = SUBMENU_SECTIONS.includes(section)
+      setSidebarMenu(hasSubmenu ? section : null)
+      setNavSection(section)
+      cancelPendingNav()
+      if (section === activeSectionRef.current) return
+      if (hasSubmenu) {
+        // Keep the entire fast-motion window (0–180ms, ~91% of MORPH_EASE) of the
+        // GPU-composited sidebar slide 100% free of heavy <main> teardown/mount
+        // work (e.g. unmounting/mounting the 37-card Catalog). Because Sidebar
+        // reads `navSection` (already updated above), it never re-renders when
+        // `activeSection` commits as the slide settles.
+        navTimerRef.current = window.setTimeout(() => {
+          navTimerRef.current = null
+          startTransition(() => setActiveSection(section))
+        }, 180)
+      } else {
         startTransition(() => setActiveSection(section))
-      })
-    } else {
-      startTransition(() => setActiveSection(section))
-    }
-  }, [])
+      }
+    },
+    [cancelPendingNav]
+  )
 
   const subMenus = useMemo<Partial<Record<NavSection, SidebarSubMenu>>>(
     () => ({
@@ -195,6 +207,8 @@ function AppShell() {
         items: CATALOG_SUBNAV,
         activeId: catalogCategory,
         onSelect: (id) => {
+          cancelPendingNav()
+          setNavSection('catalog')
           setActiveSection('catalog')
           setCatalogCategory(id as CatalogCategory)
           setNavOpen(false)
@@ -208,13 +222,15 @@ function AppShell() {
         })),
         activeId: libraryCategory,
         onSelect: (id) => {
+          cancelPendingNav()
+          setNavSection('library')
           setActiveSection('library')
           setLibraryCategory(id as LibraryCategory)
           setNavOpen(false)
         },
       },
     }),
-    [catalogCategory, libraryCategory]
+    [cancelPendingNav, catalogCategory, libraryCategory]
   )
 
   const [commandOpen, setCommandOpen] = useState(false)
@@ -438,7 +454,7 @@ function AppShell() {
                 onOpenChange={setNavOpen}
                 onClose={closeNav}
                 onSelectSection={navigateFromDrawer}
-                activeSection={activeSection}
+                activeSection={navSection}
                 subMenus={subMenus}
                 openMenu={sidebarMenu}
                 onCloseMenu={closeSidebarMenu}
@@ -456,7 +472,7 @@ function AppShell() {
             collapsed={sidebarCollapsed}
             onToggleCollapse={toggleSidebar}
             onSelectSection={navigate}
-            activeSection={activeSection}
+            activeSection={navSection}
             subMenus={subMenus}
             openMenu={sidebarMenu}
             onCloseMenu={closeSidebarMenu}
