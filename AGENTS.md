@@ -26,6 +26,12 @@ When building or extending UI components (especially multi-variant surfaces like
   - Inline turn edit: `src/components/ChatTurn.tsx` (local state, no `DropZone`, no `Attachments`, custom `Cancel`/`Save`)
   - Interactive showcases: `src/components/catalog/composer-demo.tsx` (Channel, Thread reply, Edit message, Forward modal with lifted provider) and `src/components/catalog/file-upload-demo.tsx` (Dropzone + list, status-only indicator, compact bar + chips, avatar picker)
 
+## Modals & State Machines
+
+1. **One modal at a time, by construction.** Every modal root (`Dialog`, `Sheet`, `Drawer`, `ConfirmDialog`, `CommandPalette`) claims the modal layer (`src/components/ui/modal-layer.tsx`). Opening a modal closes the current one first (close-then-open). The only allowed stack is a `ConfirmDialog` over a generic modal. Popovers, menus, selects, tooltips and hover cards are not modals and work freely on top of any modal. App-level overlays are a single `Overlay | null` (`src/lib/use-overlay.ts`), never parallel `xOpen` booleans.
+2. **Swap the body only when the user is moving forward.** A step the user goes through and then finishes or continues from (sign-in → 2FA, wizard steps) swaps content inside the same modal. A step the user expects to back out of (a confirm, "discard changes?") opens as a `ConfirmDialog` over the modal, so cancelling returns them to exactly where they were.
+3. **Make invalid states unrepresentable.** Model a component's states as a discriminated union where each state carries only its own data (`UploadPhase`, `AuthFlow`, `RangeDraft`), drive multi-event flows with a pure reducer that ignores events that don't apply, and tie timers to the state that owns them so leaving that state cancels them. Validate raw input once at the boundary into a value type (`parseEmail` → `Email`) rather than casting with `as`. Test state machines by their transitions, not by the markup they render.
+
 ## Performance Budget (potato-PC first)
 
 The app must stay fast on low-end desktops and phones. These rules keep it that way:
