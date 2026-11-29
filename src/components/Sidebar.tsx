@@ -487,7 +487,8 @@ export const Sidebar = memo(function Sidebar({
   // Absolute-positioned label slot inside each pill so labels glide & fade without
   // pushing the collapsed 44px circle wider or flickering ellipsis mid-glide.
   const labelSlot = cn(
-    'pointer-events-none absolute inset-y-0 left-[44px] z-10 flex w-[156px] items-center gap-2 whitespace-nowrap transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]',
+    'pointer-events-none absolute inset-y-0 left-[44px] z-10 flex items-center gap-2 whitespace-nowrap transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]',
+    inDrawer ? 'right-3.5' : 'w-[156px]',
     collapsed
       ? '-translate-x-2 opacity-0 duration-180'
       : 'translate-x-0 opacity-100 delay-[70ms] duration-[280ms]'
@@ -783,11 +784,10 @@ export const Sidebar = memo(function Sidebar({
                               <span
                                 aria-hidden="true"
                                 data-submenu-active-plate=""
-                                className={cn(
-                                  'pointer-events-none absolute inset-0 z-0 rounded-full will-change-transform',
-                                  ROW_ACTIVE_PLATE
-                                )}
-                              />
+                                className="pointer-events-none absolute inset-0 z-0 will-change-transform"
+                              >
+                                <span className={cn('block h-full w-full rounded-full', ROW_ACTIVE_PLATE)} />
+                              </span>
                             ))}
                           <span className={ICON_SLOT}>
                             <Icon
