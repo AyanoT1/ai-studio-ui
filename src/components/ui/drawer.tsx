@@ -95,7 +95,7 @@ export const DrawerContent = React.forwardRef<
           }),
         }}
         className={cn(
-          'm3-drawer-bottom fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88dvh] w-full max-w-xl flex-col rounded-t-3xl bg-surface-floating text-on-surface shadow-2xl ring-1 ring-outline-variant focus:outline-none',
+          'm3-drawer-bottom fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88dvh] w-full max-w-xl flex-col rounded-t-3xl bg-surface-dialog text-on-surface shadow-2xl ring-1 ring-outline-variant focus:outline-none',
           'pb-[max(1rem,env(safe-area-inset-bottom))]',
           className
         )}

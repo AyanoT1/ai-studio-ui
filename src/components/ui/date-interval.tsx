@@ -478,8 +478,8 @@ export function DateSpanCalendar({
 }: DateSpanCalendarProps) {
   const { formatDate } = useLocale()
   const narrow = useMediaQuery(MEDIA.phone)
-  const [picking, setPicking] = React.useState<'start' | 'end'>(() =>
-    value?.from && !value?.to ? 'end' : 'start'
+  const [picking, setPicking] = React.useState<'start' | 'end' | null>(() =>
+    value?.from && value?.to ? null : value?.from ? 'end' : 'start'
   )
   const [hovered, setHovered] = React.useState<Date | undefined>(undefined)
 
@@ -489,28 +489,42 @@ export function DateSpanCalendar({
     const clicked = startOfDay(day)
     if (minDate && clicked.getTime() < startOfDay(minDate).getTime()) return
 
-    if (picking === 'start' || !value?.from) {
-      if (value?.to && clicked.getTime() <= startOfDay(value.to).getTime() && picking === 'start' && value.from) {
-        // User explicitly tapped Start pill to adjust start date before existing end date.
-        onValueChange({ from: clicked, to: value.to })
-        setPicking('end')
-        return
-      }
+    // Settled complete range: clicking any day starts a fresh span from that day.
+    if (picking === null) {
       onValueChange({ from: clicked, to: undefined })
       setPicking('end')
       return
     }
 
-    // Picking end date
+    if (picking === 'start') {
+      if (value?.to && clicked.getTime() <= startOfDay(value.to).getTime()) {
+        // Refining Outbound before existing Inbound -> complete and unfocus.
+        onValueChange({ from: clicked, to: value.to })
+        setPicking(null)
+        setHovered(undefined)
+        return
+      }
+      // New Outbound after old Inbound (or no Inbound yet) -> pick Inbound next.
+      onValueChange({ from: clicked, to: undefined })
+      setPicking('end')
+      return
+    }
+
+    // picking === 'end'
+    if (!value?.from) {
+      onValueChange({ from: undefined, to: clicked })
+      setPicking('start')
+      return
+    }
     const fromTime = startOfDay(value.from).getTime()
     if (clicked.getTime() < fromTime) {
-      // Clicked earlier than start -> cleanly restart from this new start date.
+      // Clicked earlier than Outbound -> restart cleanly from this new Outbound date.
       onValueChange({ from: clicked, to: undefined })
       setPicking('end')
       return
     }
     onValueChange({ from: value.from, to: clicked })
-    setPicking('start')
+    setPicking(null)
     setHovered(undefined)
   }
 
@@ -542,17 +556,29 @@ export function DateSpanCalendar({
     d ? formatDate(d, { weekday: 'short', month: 'short', day: 'numeric' }) : 'Select date'
 
   return (
-    <div className={cn('min-w-0 space-y-3', className)}>
+    <div
+      className={cn('min-w-0 space-y-3', className)}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && picking !== null) {
+          setPicking(null)
+          setHovered(undefined)
+        }
+      }}
+    >
       {/* Outbound -> Inbound endpoint bar */}
       <div className="flex flex-wrap items-center gap-2">
         <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
           <button
             type="button"
-            onClick={() => setPicking('start')}
+            aria-pressed={picking === 'start'}
+            onClick={() => {
+              setHovered(undefined)
+              setPicking((cur) => (cur === 'start' ? null : 'start'))
+            }}
             className={cn(
-              'flex min-w-0 cursor-pointer flex-col rounded-xl bg-surface-container-high px-3 py-2 text-left transition-all outline-none',
-              'hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-primary-ink',
-              picking === 'start' ? 'ring-2 ring-primary-ink' : 'ring-1 ring-outline-variant/70'
+              'flex min-w-0 cursor-pointer flex-col rounded-xl bg-field px-3 py-2 text-left transition-all outline-none',
+              'hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-primary-ink',
+              picking === 'start' ? 'ring-2 ring-primary-ink' : 'ring-1 ring-outline-variant/80'
             )}
           >
             <span className="type-label text-on-surface-muted">{startLabel}</span>
@@ -567,11 +593,15 @@ export function DateSpanCalendar({
 
           <button
             type="button"
-            onClick={() => setPicking(value?.from ? 'end' : 'start')}
+            aria-pressed={picking === 'end'}
+            onClick={() => {
+              setHovered(undefined)
+              setPicking((cur) => (cur === 'end' ? null : 'end'))
+            }}
             className={cn(
-              'flex min-w-0 cursor-pointer flex-col rounded-xl bg-surface-container-high px-3 py-2 text-left transition-all outline-none',
-              'hover:bg-surface-container-highest focus-visible:ring-2 focus-visible:ring-primary-ink',
-              picking === 'end' ? 'ring-2 ring-primary-ink' : 'ring-1 ring-outline-variant/70'
+              'flex min-w-0 cursor-pointer flex-col rounded-xl bg-field px-3 py-2 text-left transition-all outline-none',
+              'hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-primary-ink',
+              picking === 'end' ? 'ring-2 ring-primary-ink' : 'ring-1 ring-outline-variant/80'
             )}
           >
             <span className="type-label text-on-surface-muted">{endLabel}</span>

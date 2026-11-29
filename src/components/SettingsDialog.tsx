@@ -28,7 +28,7 @@ function Section({ label, children }: { label: string; children: React.ReactNode
   return (
     <section className="flex flex-col gap-1.5">
       <h3 className="type-label px-1 text-on-surface-muted">{label}</h3>
-      <div className="flex flex-col gap-1 rounded-2xl bg-surface-container-high p-2">{children}</div>
+      <div className="flex flex-col gap-1 rounded-2xl bg-surface-dialog-card p-2 ring-1 ring-outline-variant/60">{children}</div>
     </section>
   )
 }
@@ -46,7 +46,7 @@ export function ThemeSwitch({
   return (
     <div className="mb-1 flex items-center justify-between gap-2 px-3.5 py-1">
       <span className="type-label text-on-surface-muted">Theme</span>
-      <div role="radiogroup" aria-label="Theme" className="flex items-center rounded-full bg-surface-container p-0.5">
+      <div role="radiogroup" aria-label="Theme" className="flex items-center rounded-full bg-surface-dialog p-0.5 ring-1 ring-outline-variant/60">
         {THEME_OPTIONS.map((opt) => {
           const archived = ARCHIVED_ACCENTS.includes(opt.accent)
           const selected = opt.mode === mode && opt.accent === accent
@@ -62,7 +62,7 @@ export function ThemeSwitch({
                 'inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-[12px] font-medium transition-colors duration-100',
                 archived ? 'cursor-not-allowed opacity-35' : 'cursor-pointer',
                 selected
-                  ? 'bg-surface-container-highest text-on-surface'
+                  ? 'bg-surface-floating text-on-surface shadow-xs'
                   : 'text-on-surface-muted hover:text-on-surface'
               )}
             >
@@ -96,7 +96,7 @@ export function DensitySwitch({ density, onChange }: { density: Density; onChang
   return (
     <div className="mb-1 flex items-center justify-between gap-2 px-3.5 py-1">
       <span className="type-label text-on-surface-muted">Density</span>
-      <div role="radiogroup" aria-label="Density" className="flex rounded-full bg-surface-container p-0.5">
+      <div role="radiogroup" aria-label="Density" className="flex rounded-full bg-surface-dialog p-0.5 ring-1 ring-outline-variant/60">
         {(
           [
             ['comfortable', 'density_medium', 'Comfortable'],
@@ -112,7 +112,7 @@ export function DensitySwitch({ density, onChange }: { density: Density; onChang
               onClick={() => onChange(value)}
               className={cn(
                 'inline-flex h-6 w-8 cursor-pointer items-center justify-center rounded-full transition-colors duration-100',
-                density === value ? 'bg-surface-container-highest text-on-surface' : 'text-on-surface-muted hover:text-on-surface'
+                density === value ? 'bg-surface-floating text-on-surface shadow-xs' : 'text-on-surface-muted hover:text-on-surface'
               )}
             >
               <Icon name={icon} size={15} />

@@ -53,7 +53,7 @@ export function DialogSheetDemo() {
         </DialogTrigger>
         <DialogContent className="w-[min(94vw,680px)] gap-0 overflow-hidden p-0">
           <div className="grid min-h-[380px] grid-cols-1 sm:grid-cols-[195px_1fr]">
-            <div className="flex flex-col gap-1 border-b border-outline-variant bg-surface-dim/60 p-3.5 sm:border-b-0 sm:border-r">
+            <div className="flex flex-col gap-1 border-b border-outline-variant bg-surface-dim/70 p-3.5 sm:border-b-0 sm:border-r">
               <div className="mb-2 px-2.5 pt-1 text-[14px] font-medium text-on-surface">
                 Settings
               </div>
@@ -64,22 +64,30 @@ export function DialogSheetDemo() {
                   { id: 'models', label: 'Model defaults', icon: 'auto_awesome' },
                   { id: 'shortcuts', label: 'Shortcuts', icon: 'keyboard' },
                 ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setSettingsTab(item.id)}
-                  className={cn(
-                    'flex h-9 cursor-pointer items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors duration-100',
-                    settingsTab === item.id
-                      ? 'bg-primary-container inset-ring inset-ring-primary-container-edge text-on-primary-container'
-                      : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
-                  )}
-                >
-                  <Icon name={item.icon} size={17} />
-                  <span>{item.label}</span>
-                </button>
-              ))}
+              ).map((item) => {
+                const active = settingsTab === item.id
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSettingsTab(item.id)}
+                    className={cn(
+                      'flex h-9 cursor-pointer items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors duration-100',
+                      active
+                        ? 'bg-nav-active text-on-nav-active'
+                        : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
+                    )}
+                  >
+                    <Icon
+                      name={item.icon}
+                      size={17}
+                      filled={active}
+                      className={active ? 'text-nav-active-icon' : undefined}
+                    />
+                    <span>{item.label}</span>
+                  </button>
+                )
+              })}
             </div>
 
             <div className="flex flex-col p-6">
@@ -90,10 +98,10 @@ export function DialogSheetDemo() {
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="flex-1 space-y-4">
+              <div className="flex-1 space-y-3">
                 {settingsTab === 'general' && (
                   <>
-                    <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high p-3.5">
+                    <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-dialog-card p-3.5 ring-1 ring-outline-variant/60">
                       <div>
                         <div className="text-[13.5px] font-medium">Auto-save prompts</div>
                         <div className="text-xs text-on-surface-variant">
@@ -102,7 +110,7 @@ export function DialogSheetDemo() {
                       </div>
                       <Switch checked={autoSave} onCheckedChange={setAutoSave} />
                     </div>
-                    <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high p-3.5">
+                    <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-dialog-card p-3.5 ring-1 ring-outline-variant/60">
                       <div>
                         <div className="text-[13.5px] font-medium">Stream token output</div>
                         <div className="text-xs text-on-surface-variant">
@@ -116,7 +124,7 @@ export function DialogSheetDemo() {
 
                 {settingsTab === 'appearance' && (
                   <>
-                    <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high p-3.5">
+                    <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-dialog-card p-3.5 ring-1 ring-outline-variant/60">
                       <div>
                         <div className="text-[13.5px] font-medium">Color theme</div>
                         <div className="text-xs text-on-surface-variant">
@@ -128,7 +136,7 @@ export function DialogSheetDemo() {
                         {THEME_LABELS[nextThemeMode(theme)]}
                       </Button>
                     </div>
-                    <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-container-high p-3.5">
+                    <div className="flex items-center justify-between gap-3 rounded-2xl bg-surface-dialog-card p-3.5 ring-1 ring-outline-variant/60">
                       <div>
                         <div className="text-[13.5px] font-medium">Compact density</div>
                         <div className="text-xs text-on-surface-variant">
@@ -141,12 +149,12 @@ export function DialogSheetDemo() {
                 )}
 
                 {settingsTab === 'models' && (
-                  <div className="space-y-3 rounded-2xl bg-surface-container-high p-4">
+                  <div className="space-y-3 rounded-2xl bg-surface-dialog-card p-4 ring-1 ring-outline-variant/60">
                     <div className="text-xs font-medium text-on-surface-variant">
                       Default playground model
                     </div>
                     <Select value={selectVal} onValueChange={setSelectVal}>
-                      <SelectTrigger className="bg-surface-container">
+                      <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -167,10 +175,10 @@ export function DialogSheetDemo() {
                     ].map(([label, keys]) => (
                       <div
                         key={label}
-                        className="flex items-center justify-between rounded-xl bg-surface-container-high px-3.5 py-2.5"
+                        className="flex items-center justify-between rounded-xl bg-surface-dialog-card px-3.5 py-2.5 ring-1 ring-outline-variant/60"
                       >
                         <span>{label}</span>
-                        <kbd className="rounded-md bg-surface-container px-2 py-0.5 font-mono text-[11px] text-on-surface-variant">
+                        <kbd className="rounded-md bg-surface-dialog px-2 py-0.5 font-mono text-[11px] text-on-surface-variant ring-1 ring-outline-variant/60">
                           {keys}
                         </kbd>
                       </div>

@@ -91,6 +91,7 @@ export function Chart({ option, height = 280, ariaLabel, className }: ChartProps
     let disposed = false
     let instance: EChartsType | undefined
     let ro: ResizeObserver | undefined
+    let resizeTimer: number | null = null
     loadEngine().then(({ echarts }) => {
       if (disposed || !ref.current) return
       const el = ref.current
@@ -100,17 +101,25 @@ export function Chart({ option, height = 280, ariaLabel, className }: ChartProps
         setChart(instance)
       }
       ro = new ResizeObserver(() => {
-        if (instance) {
-          if (el.clientWidth > 0 && el.clientHeight > 0) instance.resize()
-        } else {
+        if (!instance) {
           initIfSized()
+          return
         }
+        if (el.clientWidth === 0 || el.clientHeight === 0) return
+        if (resizeTimer !== null) window.clearTimeout(resizeTimer)
+        resizeTimer = window.setTimeout(() => {
+          resizeTimer = null
+          if (!disposed && instance && el.clientWidth > 0 && el.clientHeight > 0) {
+            instance.resize()
+          }
+        }, 120)
       })
       ro.observe(el)
       initIfSized()
     })
     return () => {
       disposed = true
+      if (resizeTimer !== null) window.clearTimeout(resizeTimer)
       ro?.disconnect()
       instance?.dispose()
     }

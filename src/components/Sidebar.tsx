@@ -55,7 +55,8 @@ const NAV_ITEMS: Array<{
 ]
 
 const ROW =
-  'flex h-(--nav-row-h) w-full cursor-pointer items-center rounded-full text-[13.5px] font-medium transition-colors duration-100'
+  'flex h-(--nav-row-h) w-full cursor-pointer items-center overflow-hidden whitespace-nowrap rounded-full text-[13.5px] font-medium transition-colors duration-100'
+const ICON_SLOT = 'inline-flex h-full w-[44px] shrink-0 items-center justify-center'
 const ROW_IDLE = 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
 /** Active rows: graphite plate (light) / raised graphite (dark) with terrain lines. */
 const ROW_ACTIVE = 'topo topo-inverse bg-nav-active text-on-nav-active [--topo-size:420px]'
@@ -93,9 +94,13 @@ export const Sidebar = memo(function Sidebar({
   const shownMenuId = lastMenuRef.current
   const shownMenu = shownMenuId ? subMenus[shownMenuId] : undefined
   const menuOpen = Boolean(openMenu && subMenus[openMenu])
-  const pad = collapsed ? 'justify-center px-0' : 'gap-3 px-3.5'
 
-  // Animate expanded labels only when expanding from collapsed (never on first paint).
+  const labelVis = cn(
+    'flex min-w-0 items-center gap-2 overflow-hidden transition-opacity duration-150',
+    collapsed ? 'pointer-events-none w-0 pr-0 opacity-0' : 'flex-1 pr-3 opacity-100'
+  )
+
+  // Animate expanded footer swap only when expanding from collapsed (never on first paint).
   const prevCollapsedRef = useRef(collapsed)
   const justExpanded = prevCollapsedRef.current && !collapsed
   prevCollapsedRef.current = collapsed
@@ -113,31 +118,34 @@ export const Sidebar = memo(function Sidebar({
   return (
     <aside
       className={cn(
-        'hybrid-dark flex h-full shrink-0 flex-col bg-surface-dim px-2.5 py-2.5 text-on-surface [contain:layout_style] select-none',
+        'hybrid-dark flex h-full shrink-0 flex-col overflow-hidden bg-surface-dim px-2.5 py-2.5 text-on-surface [contain:layout_style] transition-[width] duration-250 ease-[cubic-bezier(0.2,0,0,1)] select-none',
         inDrawer ? 'w-full pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))]' : collapsed ? 'w-[64px]' : 'w-[232px]'
       )}
     >
       {/* Top brand + collapse toggle */}
-      <div className={cn('mb-3 flex items-center', collapsed ? 'justify-center' : 'justify-between px-1.5')}>
-        {!collapsed && (
-          <button
-            type="button"
-            onClick={() => onSelectSection('chat')}
-            className={cn('flex cursor-pointer items-center gap-2 rounded-full py-1 pr-2 text-left focus:outline-none', reveal)}
-          >
-            <BrandMark className="h-5 w-5 shrink-0 text-primary-ink" />
-            <span className="type-display text-[14px] uppercase text-on-surface">
-              Tonal<span className="text-on-surface-muted">/</span>Studio
-            </span>
-          </button>
-        )}
+      <div className="mb-3 flex items-center justify-between overflow-hidden px-1.5">
+        <button
+          type="button"
+          tabIndex={collapsed ? -1 : undefined}
+          aria-hidden={collapsed || undefined}
+          onClick={() => onSelectSection('chat')}
+          className={cn(
+            'flex min-w-0 cursor-pointer items-center gap-2 overflow-hidden whitespace-nowrap rounded-full py-1 text-left transition-opacity duration-150 focus:outline-none',
+            collapsed ? 'pointer-events-none w-0 opacity-0' : 'pr-2 opacity-100'
+          )}
+        >
+          <BrandMark className="h-5 w-5 shrink-0 text-primary-ink" />
+          <span className="type-display text-[14px] uppercase text-on-surface">
+            Tonal<span className="text-on-surface-muted">/</span>Studio
+          </span>
+        </button>
 
         <Tooltip content={inDrawer ? 'Close navigation' : collapsed ? 'Expand navigation' : 'Collapse navigation'} side="right">
           <button
             type="button"
             onClick={onToggleCollapse}
             aria-label={inDrawer ? 'Close navigation' : 'Toggle sidebar'}
-            className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors duration-100 hover:bg-surface-container-high hover:text-on-surface"
+            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors duration-100 hover:bg-surface-container-high hover:text-on-surface"
           >
             <Icon name={inDrawer ? 'close' : collapsed ? 'dock_to_right' : 'dock_to_left'} size={18} />
           </button>
@@ -151,13 +159,20 @@ export const Sidebar = memo(function Sidebar({
             type="button"
             onClick={onNewPrompt}
             aria-label={collapsed ? 'Create prompt' : undefined}
-            className={cn(
-              'flex h-10 w-full cursor-pointer items-center rounded-full bg-primary-container inset-ring inset-ring-primary-container-edge text-[13.5px] font-medium text-on-primary-container transition-colors duration-100 hover:bg-primary-container-hover',
-              collapsed ? 'justify-center px-0' : 'gap-2.5 px-4'
-            )}
+            className="flex h-10 w-full cursor-pointer items-center overflow-hidden whitespace-nowrap rounded-full bg-primary-container inset-ring inset-ring-primary-container-edge text-[13.5px] font-medium text-on-primary-container transition-colors duration-100 hover:bg-primary-container-hover"
           >
-            <Icon name="add" size={20} />
-            {!collapsed && <span className={reveal}>Create prompt</span>}
+            <span className={ICON_SLOT}>
+              <Icon name="add" size={20} />
+            </span>
+            <span
+              aria-hidden={collapsed || undefined}
+              className={cn(
+                'overflow-hidden transition-opacity duration-150',
+                collapsed ? 'pointer-events-none w-0 pr-0 opacity-0' : 'pr-4 opacity-100'
+              )}
+            >
+              Create prompt
+            </span>
           </button>
         </Tooltip>
       </div>
@@ -168,7 +183,7 @@ export const Sidebar = memo(function Sidebar({
           aria-label="Main"
           inert={menuOpen}
           className={cn(
-            'flex flex-col gap-0.5 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] [grid-area:1/1]',
+            'flex min-w-0 flex-col gap-0.5 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] [grid-area:1/1]',
             menuOpen ? 'pointer-events-none -translate-x-[35%] opacity-0' : 'translate-x-0 opacity-100'
           )}
         >
@@ -183,39 +198,39 @@ export const Sidebar = memo(function Sidebar({
                 onClick={() => onSelectSection(item.id)}
                 aria-label={collapsed ? item.label : undefined}
                 aria-current={active ? 'page' : undefined}
-                className={cn(ROW, pad, active ? ROW_ACTIVE : ROW_IDLE)}
+                className={cn(ROW, active ? ROW_ACTIVE : ROW_IDLE)}
               >
-                <Icon
-                  name={item.icon}
-                  size={19}
-                  filled={active}
-                  className={active ? 'text-nav-active-icon' : undefined}
-                />
-                {!collapsed && (
-                  <>
-                    <span className={cn('flex-1 text-left', reveal)}>{item.label}</span>
-                    {item.badge && (
-                      <span
-                        className={cn(
-                          'rounded-full px-2 py-0.5 text-[10px] font-medium',
-                          active
-                            ? 'bg-primary text-on-primary'
-                            : 'bg-surface-container-high text-on-surface-variant'
-                        )}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                    {item.notify && !active && <NotifyDot />}
-                    {hasSub && (
-                      <Icon
-                        name="chevron_right"
-                        size={16}
-                        className={cn('-mr-1.5', active ? 'text-on-nav-active/80' : 'text-on-surface-muted')}
-                      />
-                    )}
-                  </>
-                )}
+                <span className={ICON_SLOT}>
+                  <Icon
+                    name={item.icon}
+                    size={19}
+                    filled={active}
+                    className={active ? 'text-nav-active-icon' : undefined}
+                  />
+                </span>
+                <span aria-hidden={collapsed || undefined} className={labelVis}>
+                  <span className="flex-1 truncate text-left">{item.label}</span>
+                  {item.badge && (
+                    <span
+                      className={cn(
+                        'rounded-full px-2 py-0.5 text-[10px] font-medium',
+                        active
+                          ? 'bg-primary text-on-primary'
+                          : 'bg-surface-container-high text-on-surface-variant'
+                      )}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                  {item.notify && !active && <NotifyDot />}
+                  {hasSub && (
+                    <Icon
+                      name="chevron_right"
+                      size={16}
+                      className={cn('-mr-1', active ? 'text-on-nav-active/80' : 'text-on-surface-muted')}
+                    />
+                  )}
+                </span>
               </button>
             )
           })}
@@ -223,16 +238,16 @@ export const Sidebar = memo(function Sidebar({
           <div className="my-2.5 h-px bg-outline-variant/70" />
 
           <Tooltip content={hasApiKey ? 'API key connected' : 'Get / set API key'} side="right">
-            <button type="button" onClick={onOpenApiKeys} aria-label={collapsed ? 'Get API key' : undefined} className={cn(ROW, pad, ROW_IDLE)}>
-              <Icon name="key" size={19} className={hasApiKey ? 'text-tertiary' : undefined} />
-              {!collapsed && (
-                <>
-                  <span className="flex-1 text-left">Get API key</span>
-                  {hasApiKey && (
-                    <span className="h-2 w-2 rounded-full bg-tertiary" title="Live API enabled" />
-                  )}
-                </>
-              )}
+            <button type="button" onClick={onOpenApiKeys} aria-label={collapsed ? 'Get API key' : undefined} className={cn(ROW, ROW_IDLE)}>
+              <span className={ICON_SLOT}>
+                <Icon name="key" size={19} className={hasApiKey ? 'text-tertiary' : undefined} />
+              </span>
+              <span aria-hidden={collapsed || undefined} className={labelVis}>
+                <span className="flex-1 truncate text-left">Get API key</span>
+                {hasApiKey && (
+                  <span className="h-2 w-2 rounded-full bg-tertiary" title="Live API enabled" />
+                )}
+              </span>
             </button>
           </Tooltip>
         </nav>
@@ -242,7 +257,7 @@ export const Sidebar = memo(function Sidebar({
             aria-label={shownMenu.title}
             inert={!menuOpen}
             className={cn(
-              'flex flex-col gap-0.5 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] [grid-area:1/1]',
+              'flex min-w-0 flex-col gap-0.5 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] [grid-area:1/1]',
               menuOpen ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-full opacity-0'
             )}
           >
@@ -253,14 +268,16 @@ export const Sidebar = memo(function Sidebar({
                   type="button"
                   onClick={onCloseMenu}
                   aria-label={collapsed ? 'Back to main menu' : undefined}
-                  className={cn(ROW, collapsed ? 'justify-center px-0' : 'gap-2 px-2.5', 'mb-1', ROW_IDLE)}
+                  className={cn(ROW, 'mb-1', ROW_IDLE)}
                 >
-                  <Icon name="arrow_back" size={19} />
-                  {!collapsed && (
+                  <span className={ICON_SLOT}>
+                    <Icon name="arrow_back" size={19} />
+                  </span>
+                  <span aria-hidden={collapsed || undefined} className={labelVis}>
                     <span className="flex-1 truncate text-left text-[14px] text-on-surface">
                       {shownMenu.title}
                     </span>
-                  )}
+                  </span>
                 </button>
               )}
 
@@ -283,33 +300,32 @@ export const Sidebar = memo(function Sidebar({
                     style={{ transitionDelay: menuOpen ? `${60 + i * 25}ms` : '0ms' }}
                     className={cn(
                       ROW,
-                      pad,
                       'transition-[background-color,color,transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)]',
                       menuOpen ? 'translate-x-0 opacity-100' : 'translate-x-3 opacity-0',
                       active ? ROW_ACTIVE : ROW_IDLE
                     )}
                   >
-                    <Icon
-                      name={sub.icon}
-                      size={18}
-                      filled={active}
-                      className={active ? 'text-nav-active-icon' : undefined}
-                    />
-                    {!collapsed && (
-                      <>
-                        <span className="flex-1 truncate text-left">{sub.label}</span>
-                        {sub.count !== undefined && (
-                          <span
-                            className={cn(
-                              'font-mono text-[11px] tabular-nums',
-                              active ? 'text-on-nav-active/70' : 'text-on-surface-muted'
-                            )}
-                          >
-                            {sub.count}
-                          </span>
-                        )}
-                      </>
-                    )}
+                    <span className={ICON_SLOT}>
+                      <Icon
+                        name={sub.icon}
+                        size={18}
+                        filled={active}
+                        className={active ? 'text-nav-active-icon' : undefined}
+                      />
+                    </span>
+                    <span aria-hidden={collapsed || undefined} className={labelVis}>
+                      <span className="flex-1 truncate text-left">{sub.label}</span>
+                      {sub.count !== undefined && (
+                        <span
+                          className={cn(
+                            'font-mono text-[11px] tabular-nums',
+                            active ? 'text-on-nav-active/70' : 'text-on-surface-muted'
+                          )}
+                        >
+                          {sub.count}
+                        </span>
+                      )}
+                    </span>
                   </button>
                 )
               })}

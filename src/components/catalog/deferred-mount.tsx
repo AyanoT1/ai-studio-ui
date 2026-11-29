@@ -1,23 +1,26 @@
-import { startTransition, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
 /**
  * Progressive, never-evicting catalog preloader:
  *
- *  - Visible in viewport on first commit → mounts synchronously in layout effect
- *    so first paint stays tiny and instantaneous.
- *  - Within 1200px of viewport on scroll → mounts immediately via transition
+ *  - Above-the-fold cards on first commit → mount synchronously so first paint
+ *    commits immediately (~20ms) without waiting on off-screen lazy chunks.
+ *  - On user scroll → anything within 1200px of the viewport mounts immediately
  *    (no fling-blocking, no blank skeletons while scrolling fast).
- *  - After a brief 180ms first-paint grace window → quietly trickles through
- *    all remaining unmounted cards in idle slices (`requestIdleCallback`) until
- *    the entire catalog is warm.
- *  - Never evicts mounted cards back to skeletons; CSS `content-visibility: auto`
- *    on `.catalog-card` skips off-screen paint/layout while preserving real heights.
+ *  - After a short grace period so above-the-fold Suspense resolves cleanly →
+ *    an idle drainer mounts the remaining cards one per idle slice until the
+ *    entire catalog is warm. Uses independent updates (not entangled transitions)
+ *    so off-screen lazy chunks never delay visible Suspense boundaries.
+ *  - Never evicts mounted cards; CSS `content-visibility: auto` on `.catalog-card`
+ *    skips off-screen layout/paint while preserving real heights.
  */
 
 interface Registry {
   root: Element
   approach: IntersectionObserver
   entries: Map<Element, () => void>
+  scrolled: boolean
+  onScroll: () => void
 }
 
 const registries = new WeakMap<Element, Registry>()
@@ -28,24 +31,17 @@ let idleScheduled = false
 let idleWarmupStarted = false
 let idleWarmupTimer: number | null = null
 
-const IDLE_GRACE_MS = 180
+const IDLE_GRACE_MS = 320
 
-function runIdleSlice(deadline?: IdleDeadline) {
+function runIdleSlice() {
   idleScheduled = false
   if (idleQueue.size === 0) return
 
-  // Mount one card per slice (or two if we have generous idle budget) so input
-  // and scroll frames stay locked at 60/120 FPS while warming the catalog fast.
-  let mounted = 0
-  while (idleQueue.size > 0 && mounted < 2) {
-    if (mounted > 0 && deadline && deadline.timeRemaining() < 12) break
-    const next = idleQueue.values().next()
-    if (next.done) break
-    const fn = next.value
-    idleQueue.delete(fn)
-    fn()
-    mounted += 1
-  }
+  const next = idleQueue.values().next()
+  if (next.done) return
+  const fn = next.value
+  idleQueue.delete(fn)
+  fn()
 
   if (idleQueue.size > 0) scheduleIdleDrain()
 }
@@ -66,7 +62,7 @@ function scheduleIdleDrain() {
   if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
     window.requestIdleCallback(runIdleSlice, { timeout: 120 })
   } else {
-    setTimeout(() => runIdleSlice(), 16)
+    setTimeout(runIdleSlice, 16)
   }
 }
 
@@ -76,6 +72,7 @@ function registryFor(root: Element): Registry {
     const entries = new Map<Element, () => void>()
     const approach = new IntersectionObserver(
       (list) => {
+        if (!reg!.scrolled) return
         for (const e of list) {
           if (!e.isIntersecting) continue
           const mount = entries.get(e.target)
@@ -88,7 +85,24 @@ function registryFor(root: Element): Registry {
       },
       { root, rootMargin: '1200px 0px' }
     )
-    reg = { root, approach, entries }
+    const onScroll = () => {
+      if (!reg || reg.scrolled) return
+      if (root.scrollTop > 0) {
+        reg.scrolled = true
+        // Re-check any elements already inside the 1200px lookahead band.
+        const r = root.getBoundingClientRect()
+        for (const [el, mount] of Array.from(entries.entries())) {
+          const b = el.getBoundingClientRect()
+          if (b.bottom >= r.top - 1200 && b.top <= r.bottom + 1200) {
+            entries.delete(el)
+            approach.unobserve(el)
+            mount()
+          }
+        }
+      }
+    }
+    root.addEventListener('scroll', onScroll, { passive: true })
+    reg = { root, approach, entries, scrolled: root.scrollTop > 0, onScroll }
     registries.set(root, reg)
   }
   return reg
@@ -139,7 +153,7 @@ export function useViewportWindow(
       if (activeRef.current) return
       mountedIds.add(id)
       activeRef.current = true
-      startTransition(() => setActive(true))
+      setActive(true)
     }
 
     queuedFn = mountNow

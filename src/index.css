@@ -31,6 +31,8 @@
   --surface-container-high: #ebede9;
   --surface-container-highest: #dfe2de;
   --surface-floating: #ffffff;
+  --surface-dialog: #f1f2ef;
+  --surface-dialog-card: #ffffff;
   --surface-danger-floating: #fce4e4;
 
   --field: #ffffff;
@@ -144,6 +146,8 @@
   --surface-container-high: #cfd4ce;
   --surface-container-highest: #c2c8c1;
   --surface-floating: #f5f6f3;
+  --surface-dialog: #e5e8e4;
+  --surface-dialog-card: #f4f6f3;
   --surface-danger-floating: #f8dede;
 
   --field: #f3f5f1;
@@ -289,6 +293,8 @@
   --surface-container-high: #292e30;
   --surface-container-highest: #343a3c;
   --surface-floating: #343a3c;
+  --surface-dialog: #1f2325;
+  --surface-dialog-card: #292e30;
   --surface-danger-floating: #3c2526;
 
   --field: #292e30;
@@ -445,6 +451,8 @@
   --color-surface-container-high: var(--surface-container-high);
   --color-surface-container-highest: var(--surface-container-highest);
   --color-surface-floating: var(--surface-floating);
+  --color-surface-dialog: var(--surface-dialog);
+  --color-surface-dialog-card: var(--surface-dialog-card);
   --color-surface-danger-floating: var(--surface-danger-floating);
 
   --color-field: var(--field);
