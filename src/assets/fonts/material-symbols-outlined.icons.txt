@@ -1,5 +1,6 @@
 ac_unit
 add
+add_alert
 add_circle
 agriculture
 alternate_email
@@ -33,6 +34,7 @@ code
 compare_arrows
 content_copy
 contrast
+credit_card_off
 css
 csv
 dark_mode
@@ -48,8 +50,11 @@ description
 dock_to_left
 dock_to_right
 done
+done_all
 download
 draft
+drafts
+drive_file_move
 edit
 edit_note
 email
@@ -76,6 +81,7 @@ image
 inbox
 info
 inventory_2
+keep
 key
 keyboard
 keyboard_return
@@ -88,6 +94,7 @@ location_on
 lock
 login
 mail
+mark_email_unread
 menu
 menu_open
 mic
@@ -96,6 +103,8 @@ mood
 more_vert
 notes
 notifications
+notifications_off
+open_in_new
 orbit
 palette
 password
@@ -113,7 +122,9 @@ psychology
 radio
 refresh
 remove
+replay
 restart_alt
+rocket_launch
 schedule
 science
 search
@@ -130,6 +141,7 @@ step
 stop
 stop_circle
 stream
+summarize
 swap_vert
 tab
 table
@@ -137,7 +149,9 @@ table_chart
 table_rows
 tag
 task_alt
+terminal
 title
+transform
 travel_explore
 trending_down
 trending_flat
@@ -156,3 +170,4 @@ visibility_off
 warehouse
 warning
 widgets
+workspace_premium

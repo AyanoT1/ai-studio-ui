@@ -15,6 +15,7 @@ import { Icon } from './icon'
 import { Input } from './input'
 import { OtpInput } from './otp-input'
 import { SegmentedControl } from './segmented-control'
+import { Spinner } from './spinner'
 
 /* -------------------------------------------------------------------------- */
 /* Brand SSO SVG marks (inline, crisp at any DPI, light & dark safe)           */
@@ -102,7 +103,7 @@ export function AuthSocialButton({
       )}
     >
       {busy ? (
-        <Icon name="progress_activity" size={18} className="animate-spin text-primary-ink" />
+        <Spinner size={18} className="text-primary-ink" />
       ) : (
         <Mark className="h-[18px] w-[18px] shrink-0" />
       )}
@@ -490,7 +491,7 @@ export function AuthDialog({
                 className="w-full"
               >
                 {busyProvider === 'email' && (
-                  <Icon name="progress_activity" size={16} className="animate-spin" />
+                  <Spinner />
                 )}
                 {mode === 'login'
                   ? requireTwoFactor

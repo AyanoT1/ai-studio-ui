@@ -172,4 +172,54 @@ export const CATALOG_CODES: Record<string, string> = {
   selectedId={id}
   onSelect={(node) => setId(node.id)}
 />`,
+  'tag-input': `<Field label="Labels">
+  <TagInput
+    value={labels}
+    onValueChange={setLabels}
+    max={8}
+    validate={(tag) => (tag.length > 24 ? 'Too long' : null)}
+    onReject={(tag, reason) => toast(\`\${tag}: \${reason}\`)}
+  />
+</Field>`,
+  'context-menu': `<ContextMenu>
+  <ContextMenuTrigger asChild><li>{file.name}</li></ContextMenuTrigger>
+  <ContextMenuContent>
+    <ContextMenuItem onSelect={open}>Open<ContextMenuShortcut>↵</ContextMenuShortcut></ContextMenuItem>
+    <ContextMenuSub>
+      <ContextMenuSubTrigger>Move to</ContextMenuSubTrigger>
+      <ContextMenuSubContent>…</ContextMenuSubContent>
+    </ContextMenuSub>
+    <ContextMenuSeparator />
+    <ContextMenuItem destructive onSelect={remove}>Delete</ContextMenuItem>
+  </ContextMenuContent>
+</ContextMenu>`,
+  'hover-card': `<HoverCard>
+  <HoverCardTrigger asChild><a href="/u/perlica">@Perlica</a></HoverCardTrigger>
+  <HoverCardContent>…profile…</HoverCardContent>
+</HoverCard>`,
+  'banner-spinner': `<Banner.Root tone="warning" open={open} onOpenChange={setOpen}>
+  <Banner.Icon />
+  <Banner.Content title="Maintenance tonight.">Writes pause 02:00–02:30 UTC.</Banner.Content>
+  <Banner.Actions><Button size="sm" variant="neutral">Details</Button></Banner.Actions>
+  <Banner.Dismiss />
+</Banner.Root>
+
+<Button disabled={busy}>{busy && <Spinner />} Generate</Button>`,
+  inbox: `const inbox = useLocalInbox(seed, openItem) // or any hook returning { state, actions }
+
+<Inbox.Provider state={inbox.state} actions={inbox.actions}>
+  <Inbox.Popover>
+    <Inbox.Trigger />
+    <Inbox.Panel>
+      <Inbox.Header><Inbox.MarkAllRead /></Inbox.Header>
+      <Inbox.Filter />
+      <Inbox.List />
+    </Inbox.Panel>
+  </Inbox.Popover>
+</Inbox.Provider>`,
+  resizable: `<ResizablePanelGroup orientation="horizontal">
+  <ResizablePanel id="nav" defaultSize="26" minSize="140px" collapsible />
+  <ResizableHandle><ResizableGrip /></ResizableHandle>
+  <ResizablePanel id="main" minSize="30" />
+</ResizablePanelGroup>`,
 }

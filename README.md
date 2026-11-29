@@ -69,6 +69,20 @@ Built on the same proven packages shadcn/ui uses, styled with Signal tokens:
 | `color-picker.tsx` · `rating.tsx` · `copy-button.tsx` | Radix Popover + Field | 2D HSV/Hex color picker with Signal swatches, keyboard star rating, and one-click clipboard copy controls |
 | `empty-state.tsx` · `pagination.tsx` | — | HUD-framed empty screens; fixed-width page window with rows-per-page |
 
+### Everyday app components (Tier 2)
+
+| Component | Built on | What it covers |
+| --- | --- | --- |
+| `context-menu.tsx` · `menu-styles.ts` | Radix Context Menu | Right-click / long-press menu with labels, shortcuts, submenus, checkbox & radio items, destructive rows; shares its surface and rows with `DropdownMenu` |
+| `hover-card.tsx` | Radix Hover Card | Rich previews for mentions, links and record IDs on hover or keyboard focus; touch skips it, so triggers must work on their own |
+| `resizable.tsx` | react-resizable-panels v4 | `ResizablePanelGroup` / `ResizablePanel` / `ResizableHandle` (+ optional `ResizableGrip`): px or % bounds, collapsible and nested panels, keyboard resize, `useDefaultLayout` persistence |
+| `tag-input.tsx` | `Chip` + `usePresence` + Field | Free-text tags: Enter / comma / Tab add, pasted lists split, Backspace twice removes the last, blur commits; `normalize`, `validate`, `max`, `onReject` |
+| `inbox.tsx` | React Context + Popover | Notification inbox (`Inbox.Provider` with `{ state, actions, meta }`, `Popover`, `Trigger`, `UnreadBadge`, `Panel`, `Header`, `Filter`, `MarkAllRead`, `List`, `Item`, `Empty`, `Footer`); `useLocalInbox` for ephemeral state, any hook with the same shape for a server feed |
+| `banner.tsx` | — | Page/app banner (`Banner.Root`, `Icon`, `Content`, `Actions`, `Dismiss`); render only the parts a message needs. Shares `STATUS_TONES` with `Alert` |
+| `spinner.tsx` | — | Compositor-only busy glyph; `label` makes it a `role="status"` |
+
+Bottom drawer, stepper/wizard, timeline, file upload, tree view and number input (also Tier 2) are listed above.
+
 **Chart color rules** (validated with a colorblind-safety checker, not eyeballed): one series uses the control color; 2–5 series use `--chart-1…5` in Endfield's rarity order gold › blue › green › purple › coral, with neutral gray for "Other" (each hue near full saturation so charts match the rest of Signal's energy; worst adjacent colorblind ΔE ≥ 26.6 in both modes; dark steps sit deliberately above the usual lightness band so gold reads as gold, not ochre). Gold is a warm data gold, not Signal yellow, so a series never looks "selected". Gold, green and coral are indistinguishable for red-green colorblind readers, so blue and purple always sit between them, and donuts show at most four slices plus "Other". The yellow/cyan/magenta stripe is a brand mark and is never used for data. No dual axes; legends for ≥ 2 series; every chart offers a table view.
 
 **Density:** the sidebar switch sets `data-density` on `<html>`; every control sizes from tokens (`--control-h`, `--btn-sm/md/lg`, `--tab-h`, `--nav-row-h`, `--menu-item-py`, `--row-h`, `--cell-px`). On touch screens (`pointer: coarse`) targets grow toward 44px and compact is ignored.

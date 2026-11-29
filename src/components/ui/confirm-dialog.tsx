@@ -3,6 +3,7 @@ import * as AlertDialog from '@radix-ui/react-alert-dialog'
 import { cn } from '@/lib/utils'
 import { Button } from './button'
 import { Icon } from './icon'
+import { Spinner } from './spinner'
 
 export interface ConfirmDialogProps {
   open?: boolean
@@ -97,7 +98,7 @@ export function ConfirmDialog({
                   disabled={busy}
                   className={cn(tone === 'danger' && 'bg-danger text-surface hover:opacity-90')}
                 >
-                  {busy && <Icon name="progress_activity" size={16} className="animate-spin" />}
+                  {busy && <Spinner />}
                   {confirmLabel}
                 </Button>
               </AlertDialog.Action>

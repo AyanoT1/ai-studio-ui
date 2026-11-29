@@ -2,6 +2,17 @@ import * as React from 'react'
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
 import { cn } from '@/lib/utils'
 import { Icon } from './icon'
+import {
+  MENU_CHECK_ITEM,
+  MENU_CHECK_SLOT,
+  MENU_CONTENT,
+  MENU_ITEM,
+  MENU_ITEM_DEFAULT,
+  MENU_ITEM_DESTRUCTIVE,
+  MENU_LABEL,
+  MENU_SEPARATOR,
+  MENU_SHORTCUT,
+} from './menu-styles'
 
 export const DropdownMenu = DropdownMenuPrimitive.Root
 export const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger
@@ -15,10 +26,7 @@ export const DropdownMenuContent = React.forwardRef<
     <DropdownMenuPrimitive.Content
       ref={ref}
       sideOffset={sideOffset}
-      className={cn(
-        'm3-pop z-50 min-w-[200px] overflow-hidden rounded-2xl bg-surface-floating p-1.5 text-on-surface shadow-xl ring-1 ring-outline-variant',
-        className
-      )}
+      className={cn(MENU_CONTENT, className)}
       {...props}
     />
   </DropdownMenuPrimitive.Portal>
@@ -33,13 +41,7 @@ export const DropdownMenuItem = React.forwardRef<
 >(({ className, destructive, ...props }, ref) => (
   <DropdownMenuPrimitive.Item
     ref={ref}
-    className={cn(
-      'relative flex cursor-pointer select-none items-center gap-2.5 rounded-xl px-3 py-(--menu-item-py) text-[13px] outline-none transition-colors duration-75 data-[disabled]:pointer-events-none data-[disabled]:opacity-45',
-      destructive
-        ? 'text-danger focus:bg-danger-container focus:text-on-danger-container'
-        : 'text-on-surface focus:bg-surface-container-highest',
-      className
-    )}
+    className={cn(MENU_ITEM, destructive ? MENU_ITEM_DESTRUCTIVE : MENU_ITEM_DEFAULT, className)}
     {...props}
   />
 ))
@@ -52,13 +54,10 @@ export const DropdownMenuCheckboxItem = React.forwardRef<
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
     checked={checked}
-    className={cn(
-      'relative flex cursor-pointer select-none items-center rounded-xl py-(--menu-item-py) pl-8 pr-3 text-[13px] text-on-surface outline-none transition-colors duration-75 focus:bg-surface-container-highest',
-      className
-    )}
+    className={cn(MENU_CHECK_ITEM, className)}
     {...props}
   >
-    <span className="absolute left-2.5 flex h-4 w-4 items-center justify-center">
+    <span className={MENU_CHECK_SLOT}>
       <DropdownMenuPrimitive.ItemIndicator>
         <Icon name="check" size={16} className="text-primary-ink" />
       </DropdownMenuPrimitive.ItemIndicator>
@@ -72,11 +71,7 @@ export const DropdownMenuLabel = React.forwardRef<
   React.ComponentRef<typeof DropdownMenuPrimitive.Label>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Label>
 >(({ className, ...props }, ref) => (
-  <DropdownMenuPrimitive.Label
-    ref={ref}
-    className={cn('px-3 py-1.5 type-label text-on-surface-muted', className)}
-    {...props}
-  />
+  <DropdownMenuPrimitive.Label ref={ref} className={cn(MENU_LABEL, className)} {...props} />
 ))
 DropdownMenuLabel.displayName = 'DropdownMenuLabel'
 
@@ -84,19 +79,10 @@ export const DropdownMenuSeparator = React.forwardRef<
   React.ComponentRef<typeof DropdownMenuPrimitive.Separator>,
   React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Separator>
 >(({ className, ...props }, ref) => (
-  <DropdownMenuPrimitive.Separator
-    ref={ref}
-    className={cn('my-1 h-px bg-outline-variant', className)}
-    {...props}
-  />
+  <DropdownMenuPrimitive.Separator ref={ref} className={cn(MENU_SEPARATOR, className)} {...props} />
 ))
 DropdownMenuSeparator.displayName = 'DropdownMenuSeparator'
 
 export function DropdownMenuShortcut({ className, ...props }: React.HTMLAttributes<HTMLSpanElement>) {
-  return (
-    <span
-      className={cn('ml-auto font-mono text-[11px] text-on-surface-muted', className)}
-      {...props}
-    />
-  )
+  return <span className={cn(MENU_SHORTCUT, className)} {...props} />
 }

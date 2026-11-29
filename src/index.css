@@ -853,6 +853,10 @@ body,
 .m3-pop[data-state="closed"] {
   animation: m3-pop-out 110ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
+.banner[data-state="closed"] {
+  animation: m3-pop-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
 .m3-accordion-content[data-state="open"] {
   animation: m3-accordion-down 200ms cubic-bezier(0.2, 0, 0, 1);
 }

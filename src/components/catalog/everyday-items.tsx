@@ -11,6 +11,14 @@ const BottomDrawerDemo = lazyNamed(() => import('@/components/catalog/everyday-d
 const layoutDemos = () => import('@/components/catalog/everyday-layout-demos')
 const StepperTimelineDemo = lazyNamed(layoutDemos, 'StepperTimelineDemo')
 const TreeViewDemo = lazyNamed(layoutDemos, 'TreeViewDemo')
+const menuDemos = () => import('@/components/catalog/everyday-menu-demos')
+const ContextMenuDemo = lazyNamed(menuDemos, 'ContextMenuDemo')
+const HoverCardDemo = lazyNamed(menuDemos, 'HoverCardDemo')
+const feedbackDemos = () => import('@/components/catalog/everyday-feedback-demos')
+const BannerSpinnerDemo = lazyNamed(feedbackDemos, 'BannerSpinnerDemo')
+const InboxDemo = lazyNamed(feedbackDemos, 'InboxDemo')
+const TagInputDemo = lazyNamed(() => import('@/components/catalog/everyday-tag-input-demo'), 'TagInputDemo')
+const ResizableDemo = lazyNamed(() => import('@/components/catalog/everyday-resizable-demo'), 'ResizableDemo')
 
 export const EVERYDAY_ITEMS: CatalogItem[] = [
   {
@@ -96,5 +104,69 @@ export const EVERYDAY_ITEMS: CatalogItem[] = [
     description:
       'WAI-ARIA keyboard-navigable TreeView (ArrowUp/Down move, Right expands, Left collapses/jumps to parent, Home/End).',
     render: () => <TreeViewDemo />,
+  },
+  {
+    id: 'tag-input',
+    title: 'Tag Input',
+    category: 'Inputs & Forms',
+    keywords: 'tag input tags labels chips free text email list paste token multi value',
+    file: 'ui/tag-input.tsx',
+    description:
+      'Free-text tags in one field: Enter, comma or Tab adds, pasting a list adds each entry, Backspace twice removes the last. Dedupes, normalises and validates before a tag lands.',
+    wide: true,
+    render: (ctx) => <TagInputDemo {...ctx} />,
+  },
+  {
+    id: 'context-menu',
+    title: 'Context Menu',
+    category: 'Overlays & Modals',
+    keywords: 'context menu right click long press submenu shortcut checkbox destructive actions row',
+    file: 'ui/context-menu.tsx · ui/menu-styles.ts',
+    description:
+      'Right-click (long-press on touch) menu with labels, shortcuts, submenus, checkbox items and destructive rows. Shares its surface and rows with DropdownMenu.',
+    render: (ctx) => <ContextMenuDemo {...ctx} />,
+  },
+  {
+    id: 'hover-card',
+    title: 'Hover Card',
+    category: 'Overlays & Modals',
+    keywords: 'hover card preview mention profile popover link record id',
+    file: 'ui/hover-card.tsx',
+    description:
+      'Rich preview for mentions, links and record IDs on hover or keyboard focus. Touch skips it, so the trigger always works on its own.',
+    render: () => <HoverCardDemo />,
+  },
+  {
+    id: 'banner-spinner',
+    title: 'Banner & Spinner',
+    category: 'Feedback & Status',
+    keywords: 'banner announcement maintenance trial offline dismiss spinner loading busy progress activity',
+    file: 'ui/banner.tsx · ui/spinner.tsx',
+    description:
+      'Composable page/app Banner (Icon, Content, Actions, Dismiss: include only what the message needs) and a compositor-only Spinner for busy buttons and inline loading.',
+    wide: true,
+    render: (ctx) => <BannerSpinnerDemo {...ctx} />,
+  },
+  {
+    id: 'inbox',
+    title: 'Notification Inbox',
+    category: 'Feedback & Status',
+    keywords: 'notification inbox bell unread badge mark read all dismiss feed popover center',
+    file: 'ui/inbox.tsx',
+    description:
+      'Inbox.Provider ({ state, actions, meta }) with a bell Trigger, unread badge, All/Unread filter, grouped list, mark read/unread, dismiss and empty state. One provider can feed a popover and an inline panel at once.',
+    wide: true,
+    render: (ctx) => <InboxDemo {...ctx} />,
+  },
+  {
+    id: 'resizable',
+    title: 'Resizable Split Panes',
+    category: 'Data & Layout',
+    keywords: 'resizable split pane panel divider drag collapse layout editor ide',
+    file: 'ui/resizable.tsx',
+    description:
+      'Split panes on react-resizable-panels: px or % bounds, collapsible panels, nested groups, keyboard resize, double-click reset and optional saved layouts.',
+    wide: true,
+    render: () => <ResizableDemo />,
   },
 ]
