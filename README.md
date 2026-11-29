@@ -74,7 +74,7 @@ Built on the same proven packages shadcn/ui uses, styled with Signal tokens:
 | Component | Built on | What it covers |
 | --- | --- | --- |
 | `context-menu.tsx` · `menu-styles.ts` | Radix Context Menu | Right-click / long-press menu with labels, shortcuts, submenus, checkbox & radio items, destructive rows; shares its surface and rows with `DropdownMenu` |
-| `hover-card.tsx` | Radix Hover Card | Rich previews for mentions, links and record IDs on hover or keyboard focus; touch skips it, so triggers must work on their own |
+| `hover-card.tsx` | Radix Popover + hover state machine | Rich previews for mentions, links and record IDs; opens on whichever comes first, mouse hover (after a delay) or a press (click, tap, Enter), and a press pins it open. Touch is the press path of the same machine |
 | `resizable.tsx` | react-resizable-panels v4 | `ResizablePanelGroup` / `ResizablePanel` / `ResizableHandle` (+ optional `ResizableGrip`): px or % bounds, collapsible and nested panels, keyboard resize, `useDefaultLayout` persistence |
 | `tag-input.tsx` | `Chip` + `usePresence` + Field | Free-text tags: Enter / comma / Tab add, pasted lists split, Backspace twice removes the last, blur commits; `normalize`, `validate`, `max`, `onReject` |
 | `inbox.tsx` | React Context + Popover | Notification inbox (`Inbox.Provider` with `{ state, actions, meta }`, `Popover`, `Trigger`, `UnreadBadge`, `Panel`, `Header`, `Filter`, `MarkAllRead`, `List`, `Item`, `Empty`, `Footer`); `useLocalInbox` for ephemeral state, any hook with the same shape for a server feed |

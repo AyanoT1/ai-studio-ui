@@ -194,8 +194,11 @@ export const CATALOG_CODES: Record<string, string> = {
   </ContextMenuContent>
 </ContextMenu>`,
   'hover-card': `<HoverCard>
-  <HoverCardTrigger asChild><a href="/u/perlica">@Perlica</a></HoverCardTrigger>
-  <HoverCardContent>…profile…</HoverCardContent>
+  <HoverCardTrigger asChild><button type="button">@Perlica</button></HoverCardTrigger>
+  <HoverCardContent>
+    …profile…
+    <a href="/u/perlica">View profile</a>
+  </HoverCardContent>
 </HoverCard>`,
   'banner-spinner': `<Banner.Root tone="warning" open={open} onOpenChange={setOpen}>
   <Banner.Icon />

@@ -7,6 +7,7 @@ import { pickRangeDay, hoverRangeDay, IDLE_DRAFT, rangeDraftPreview } from '@/co
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { modalLayerTransition, type ModalHolder, type ModalLayer } from '@/components/ui/modal-layer'
 import { FileUpload, useFileUpload } from '@/components/ui/file-upload'
+import { HoverCard, HoverCardContent, HoverCardTrigger, hoverCardTransition, type HoverCardEvent, type HoverCardState } from '@/components/ui/hover-card'
 import { overlayTransition } from '@/lib/use-overlay'
 
 describe('App overlay: one at a time, close-then-open', () => {
@@ -211,5 +212,73 @@ describe('FileUpload phases', () => {
     fireEvent.click(screen.getByText('fail'))
     expect(entry()).toMatchObject({ status: 'error', error: 'Network lost' })
     expect(entry()).not.toHaveProperty('progress')
+  })
+})
+
+describe('HoverCard: hover or press, whichever comes first', () => {
+  const run = (events: HoverCardEvent[], from: HoverCardState = 'closed') => events.reduce(hoverCardTransition, from)
+
+  it('hover opens after the delay and closes after leaving; a press pins it', () => {
+    expect(run(['enter', 'elapsed'])).toBe('hovered')
+    expect(run(['enter', 'leave'])).toBe('closed')
+    expect(run(['enter', 'elapsed', 'leave', 'enter'])).toBe('hovered')
+    expect(run(['enter', 'elapsed', 'leave', 'elapsed'])).toBe('closed')
+    expect(run(['enter', 'press', 'leave', 'elapsed'])).toBe('pinned')
+    expect(run(['press'])).toBe('pinned')
+    expect(run(['press', 'press'])).toBe('closed')
+    expect(run(['enter', 'elapsed', 'dismiss'])).toBe('closed')
+  })
+
+  function pointer(el: Element, type: 'pointerover' | 'pointerout', pointerType: string) {
+    const ev = new MouseEvent(type, { bubbles: true, relatedTarget: type === 'pointerout' ? document.body : null })
+    Object.defineProperty(ev, 'pointerType', { value: pointerType })
+    fireEvent(el, ev)
+  }
+
+  function Card() {
+    return (
+      <HoverCard openDelay={300} closeDelay={100}>
+        <HoverCardTrigger asChild>
+          <button type="button">@Perlica</button>
+        </HoverCardTrigger>
+        <HoverCardContent aria-label="Profile">Perlica Vance</HoverCardContent>
+      </HoverCard>
+    )
+  }
+
+  it('mouse: opens after the delay, a click during the wait opens at once and survives leaving', () => {
+    vi.useFakeTimers()
+    render(<Card />)
+    const trigger = screen.getByRole('button', { name: '@Perlica' })
+    pointer(trigger, 'pointerover', 'mouse')
+    act(() => vi.advanceTimersByTime(200))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    act(() => vi.advanceTimersByTime(150))
+    expect(screen.getByRole('dialog', { name: 'Profile' })).toBeInTheDocument()
+    pointer(trigger, 'pointerout', 'mouse')
+    act(() => vi.advanceTimersByTime(150))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    pointer(trigger, 'pointerover', 'mouse')
+    fireEvent.click(trigger)
+    expect(screen.getByRole('dialog', { name: 'Profile' })).toBeInTheDocument()
+    pointer(trigger, 'pointerout', 'mouse')
+    act(() => vi.advanceTimersByTime(1000))
+    expect(screen.getByRole('dialog', { name: 'Profile' })).toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
+  it('touch: the pointer never counts as hover; a tap opens and a second tap closes', () => {
+    vi.useFakeTimers()
+    render(<Card />)
+    const trigger = screen.getByRole('button', { name: '@Perlica' })
+    pointer(trigger, 'pointerover', 'touch')
+    act(() => vi.advanceTimersByTime(1000))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    fireEvent.click(trigger)
+    expect(screen.getByRole('dialog', { name: 'Profile' })).toBeInTheDocument()
+    fireEvent.click(trigger)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    vi.useRealTimers()
   })
 })

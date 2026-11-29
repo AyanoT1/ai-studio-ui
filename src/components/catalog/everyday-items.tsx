@@ -133,7 +133,7 @@ export const EVERYDAY_ITEMS: CatalogItem[] = [
     keywords: 'hover card preview mention profile popover link record id',
     file: 'ui/hover-card.tsx',
     description:
-      'Rich preview for mentions, links and record IDs on hover or keyboard focus. Touch skips it, so the trigger always works on its own.',
+      'Rich preview for mentions, links and record IDs. Opens on whichever comes first, hover or press (click, tap, Enter); a press pins it open. Touch is just the press path, so mobile needs no special case.',
     render: () => <HoverCardDemo />,
   },
   {

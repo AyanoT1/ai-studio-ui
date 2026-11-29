@@ -42,6 +42,11 @@ function walk(dir) {
   })
 }
 
+// String literals that happen to match an icon name but are never rendered as one.
+const NOT_ICONS = new Set([
+  'mouse', // PointerEvent.pointerType
+])
+
 function usedLiterals() {
   const set = new Set()
   for (const file of walk(SRC)) {
@@ -54,7 +59,7 @@ async function iconNames() {
   const res = await fetch(CODEPOINTS)
   if (!res.ok) throw new Error(`codepoints: HTTP ${res.status}`)
   const all = new Set((await res.text()).split('\n').map((l) => l.split(' ')[0]).filter(Boolean))
-  return [...usedLiterals()].filter((n) => all.has(n)).sort()
+  return [...usedLiterals()].filter((n) => all.has(n) && !NOT_ICONS.has(n)).sort()
 }
 
 const names = await iconNames()

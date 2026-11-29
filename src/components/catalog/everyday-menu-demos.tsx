@@ -112,13 +112,12 @@ function PersonCard({ id }: { id: keyof typeof PEOPLE }) {
   return (
     <HoverCard>
       <HoverCardTrigger asChild>
-        <a
-          href={`#user-${id}`}
-          onClick={(e) => e.preventDefault()}
-          className="rounded font-medium text-primary-ink underline decoration-primary-ink/40 underline-offset-2 hover:decoration-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink"
+        <button
+          type="button"
+          className="cursor-pointer rounded font-medium text-primary-ink underline decoration-primary-ink/40 underline-offset-2 hover:decoration-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink"
         >
           @{p.name.split(' ')[0]}
-        </a>
+        </button>
       </HoverCardTrigger>
       <HoverCardContent>
         <div className="flex gap-3">
@@ -151,18 +150,17 @@ function PersonCard({ id }: { id: keyof typeof PEOPLE }) {
 export function HoverCardDemo() {
   return (
     <div className="space-y-3">
-      <p className="text-xs text-on-surface-variant">Hover or focus a mention or record ID. Touch skips the card; the link still works.</p>
+      <p className="text-xs text-on-surface-variant">Hover or press a mention or record ID, whichever comes first. A press pins the card until you press again, tap outside or hit Escape.</p>
       <p className="rounded-2xl bg-surface-container-high px-4 py-3 text-[13px] leading-relaxed text-on-surface">
         <PersonCard id="perlica" /> approved the coolant swap on{' '}
         <HoverCard>
           <HoverCardTrigger asChild>
-            <a
-              href="#wo-4471"
-              onClick={(e) => e.preventDefault()}
-              className="rounded font-mono text-[12px] text-primary-ink underline decoration-primary-ink/40 underline-offset-2 hover:decoration-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink"
+            <button
+              type="button"
+              className="cursor-pointer rounded font-mono text-[12px] text-primary-ink underline decoration-primary-ink/40 underline-offset-2 hover:decoration-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink"
             >
               WO-4471
-            </a>
+            </button>
           </HoverCardTrigger>
           <HoverCardContent className="w-64">
             <p className="type-label text-on-surface-muted">Work order</p>
