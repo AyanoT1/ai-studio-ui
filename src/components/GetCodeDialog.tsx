@@ -17,8 +17,12 @@ interface GetCodeDialogProps {
   onOpenChange: (open: boolean) => void
 }
 
+const CODE_TABS = ['ts', 'py', 'curl'] as const
+type CodeTab = (typeof CODE_TABS)[number]
+const isCodeTab = (v: string): v is CodeTab => (CODE_TABS as readonly string[]).includes(v)
+
 export function GetCodeDialog({ open, onOpenChange }: GetCodeDialogProps) {
-  const [tab, setTab] = useState('ts')
+  const [tab, setTab] = useState<CodeTab>('ts')
   const [copied, setCopied] = useState(false)
 
   const snap = getChatSnapshot()
@@ -122,7 +126,7 @@ for chunk in client.models.generate_content_stream(
     return { ts, py, curl }
   }, [lastUserPrompt, settings, systemInstruction])
 
-  const activeCode = snippets[tab as keyof typeof snippets]
+  const activeCode = snippets[tab]
 
   const handleCopy = async () => {
     try {
@@ -144,7 +148,7 @@ for chunk in client.models.generate_content_stream(
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs value={tab} onValueChange={setTab} className="space-y-3">
+        <Tabs value={tab} onValueChange={(v) => isCodeTab(v) && setTab(v)} className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <TabsList>
               <TabsTrigger value="ts">TypeScript</TabsTrigger>

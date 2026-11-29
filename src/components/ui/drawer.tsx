@@ -1,6 +1,7 @@
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { cn } from '@/lib/utils'
+import { useModalLayer } from './modal-layer'
 
 const DrawerCloseContext = React.createContext<(() => void) | null>(null)
 
@@ -30,6 +31,7 @@ export function DrawerRoot({ open, defaultOpen, onOpenChange, children }: Drawer
   )
 
   const close = React.useCallback(() => handleOpenChange(false), [handleOpenChange])
+  useModalLayer(resolvedOpen, close)
 
   return (
     <DrawerCloseContext.Provider value={close}>

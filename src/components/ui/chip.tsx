@@ -13,8 +13,13 @@ export interface PresenceEntry<T> {
   state: PresenceState
 }
 
-interface InternalEntry<T> extends PresenceEntry<T> {
-  exitAt?: number
+/** Only a leaving entry has an exit time. */
+type InternalEntry<T> =
+  | (PresenceEntry<T> & { state: 'present' | 'enter' })
+  | (PresenceEntry<T> & { state: 'exit'; exitAt: number })
+
+function exitTime<T>(e: InternalEntry<T>): number | null {
+  return e.state === 'exit' ? e.exitAt : null
 }
 
 const EXIT_MS = 180
@@ -54,8 +59,7 @@ export function usePresence<T>(items: T[], getKey: (item: T) => string): Presenc
       const merged: InternalEntry<T>[] = items.map((item) => {
         const key = keyFn.current(item)
         const before = prevByKey.get(key)
-        const state: PresenceState =
-          before && before.state !== 'exit' ? before.state : reduced ? 'present' : 'enter'
+        const state = before && before.state !== 'exit' ? before.state : reduced ? 'present' : 'enter'
         return { key, item, state }
       })
       // Re-insert leaving items at their previous index so the row doesn't jump.
@@ -63,9 +67,10 @@ export function usePresence<T>(items: T[], getKey: (item: T) => string): Presenc
         prev.forEach((e, i) => {
           if (!nextKeys.has(e.key)) {
             merged.splice(Math.min(i, merged.length), 0, {
-              ...e,
+              key: e.key,
+              item: e.item,
               state: 'exit',
-              exitAt: e.exitAt ?? now,
+              exitAt: exitTime(e) ?? now,
             })
           }
         })
@@ -76,7 +81,7 @@ export function usePresence<T>(items: T[], getKey: (item: T) => string): Presenc
           (e, i) =>
             e.key === prev[i].key &&
             e.state === prev[i].state &&
-            e.exitAt === prev[i].exitAt &&
+            exitTime(e) === exitTime(prev[i]) &&
             sameValue(e.item, prev[i].item)
         )
       ) {
@@ -89,15 +94,13 @@ export function usePresence<T>(items: T[], getKey: (item: T) => string): Presenc
   React.useEffect(() => {
     let earliest = Infinity
     for (const e of entries) {
-      if (e.state === 'exit' && e.exitAt !== undefined) {
-        earliest = Math.min(earliest, e.exitAt + EXIT_MS)
-      }
+      if (e.state === 'exit') earliest = Math.min(earliest, e.exitAt + EXIT_MS)
     }
     if (earliest === Infinity) return
     const wait = Math.max(0, earliest - Date.now())
     const t = window.setTimeout(() => {
       const cutoff = Date.now() + 8
-      setEntries((prev) => prev.filter((e) => e.state !== 'exit' || (e.exitAt ?? 0) + EXIT_MS > cutoff))
+      setEntries((prev) => prev.filter((e) => e.state !== 'exit' || e.exitAt + EXIT_MS > cutoff))
     }, wait)
     return () => window.clearTimeout(t)
   }, [entries])

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { cn } from '@/lib/utils'
+import { useModalLayer } from './modal-layer'
 import { Icon } from './icon'
 
 export interface CommandItemSpec {
@@ -46,6 +47,8 @@ export function CommandPalette({
   useEffect(() => {
     if (!open) setQuery('')
   }, [open])
+
+  useModalLayer(open, () => onOpenChange(false))
 
   const groups = useMemo(() => {
     const map = new Map<string, CommandItemSpec[]>()

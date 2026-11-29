@@ -164,6 +164,39 @@ export function formatRange(range: DateRange | undefined) {
   return `${fmtShort.format(from)} – ${fmtDay.format(to)}`
 }
 
+/* -------------------------------------------------------------------------- */
+/* Range draft: the two-click "pick start, then end" machine                   */
+/* -------------------------------------------------------------------------- */
+
+/** While picking the end, the start always exists; a hover preview only exists then. */
+export type RangeDraft = { phase: 'idle' } | { phase: 'pickingEnd'; from: Date; hovered: Date | null }
+
+export const IDLE_DRAFT: RangeDraft = { phase: 'idle' }
+
+export type RangePick =
+  | { kind: 'started'; draft: RangeDraft; range: DateRange }
+  | { kind: 'completed'; range: { from: Date; to: Date } }
+
+/** A click either starts (or restarts, when before the start) a draft, or completes the range. */
+export function pickRangeDay(draft: RangeDraft, day: Date): RangePick {
+  const clicked = startOfDay(day)
+  if (draft.phase === 'idle' || clicked.getTime() < draft.from.getTime()) {
+    return { kind: 'started', draft: { phase: 'pickingEnd', from: clicked, hovered: null }, range: { from: clicked, to: undefined } }
+  }
+  return { kind: 'completed', range: { from: draft.from, to: clicked } }
+}
+
+export function hoverRangeDay(draft: RangeDraft, day: Date | null): RangeDraft {
+  return draft.phase === 'pickingEnd' ? { ...draft, hovered: day && startOfDay(day) } : draft
+}
+
+/** What the calendar shows: the committed value, or the draft with its hover preview. */
+export function rangeDraftPreview(draft: RangeDraft, value: DateRange | undefined): DateRange | undefined {
+  if (draft.phase === 'idle') return value
+  const { from, hovered } = draft
+  return { from, to: hovered && hovered.getTime() >= from.getTime() ? hovered : undefined }
+}
+
 /**
  * Range picker: presets on the left (what ERP users reach for first),
  * two months on the right. Picks apply immediately; the panel stays open
@@ -179,9 +212,7 @@ export function DateRangePicker({
   ...rest
 }: DateRangePickerProps) {
   const [open, setOpen] = React.useState(false)
-  const [picking, setPicking] = React.useState<'start' | 'end'>('start')
-  const [draftFrom, setDraftFrom] = React.useState<Date | undefined>(undefined)
-  const [hovered, setHovered] = React.useState<Date | undefined>(undefined)
+  const [draft, setDraft] = React.useState<RangeDraft>(IDLE_DRAFT)
   const { invalid, ...aria } = useFieldControl({ id: rest.id, 'aria-describedby': rest['aria-describedby'] })
   const activePreset = presets.find((p) => sameRange(value, p.range()))
   // Phones: one month, presets as a scrollable chip row above it.
@@ -189,37 +220,20 @@ export function DateRangePicker({
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next)
-    setPicking('start')
-    setDraftFrom(undefined)
-    setHovered(undefined)
+    setDraft(IDLE_DRAFT)
   }
 
   const handleDayClick = (day: Date) => {
-    const clicked = startOfDay(day)
-    if (picking === 'start' || !draftFrom) {
-      setDraftFrom(clicked)
-      setPicking('end')
-      onValueChange({ from: clicked, to: undefined })
+    const pick = pickRangeDay(draft, day)
+    onValueChange(pick.range)
+    if (pick.kind === 'started') {
+      setDraft(pick.draft)
       return
     }
-    if (clicked.getTime() < draftFrom.getTime()) {
-      setDraftFrom(clicked)
-      onValueChange({ from: clicked, to: undefined })
-      return
-    }
-    onValueChange({ from: draftFrom, to: clicked })
-    setDraftFrom(undefined)
-    setHovered(undefined)
-    setPicking('start')
-    setOpen(false)
+    handleOpenChange(false)
   }
 
-  const displayedRange: DateRange | undefined =
-    picking === 'end' && draftFrom
-      ? hovered && startOfDay(hovered).getTime() >= draftFrom.getTime()
-        ? { from: draftFrom, to: startOfDay(hovered) }
-        : { from: draftFrom, to: undefined }
-      : value
+  const displayedRange = rangeDraftPreview(draft, value)
 
   return (
     <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange}>
@@ -265,7 +279,7 @@ export function DateRangePicker({
             })}
           </div>
           <div
-            onMouseLeave={() => setHovered(undefined)}
+            onMouseLeave={() => setDraft((d) => hoverRangeDay(d, null))}
             className={cn('p-1', narrow && 'flex flex-col items-center')}
           >
             <Calendar
@@ -275,14 +289,12 @@ export function DateRangePicker({
               onSelect={NOOP_RANGE_SELECT}
               defaultMonth={value?.from ? new Date(value.from.getFullYear(), value.from.getMonth() - (!narrow && (!value.to || value.to.getMonth() === value.from.getMonth()) ? 1 : 0), 1) : undefined}
               onDayClick={handleDayClick}
-              onDayMouseEnter={(day) => {
-                if (picking === 'end' && draftFrom) setHovered(day)
-              }}
+              onDayMouseEnter={(day) => setDraft((d) => hoverRangeDay(d, day))}
               autoFocus
             />
-            {picking === 'end' && draftFrom && (
+            {draft.phase === 'pickingEnd' && (
               <p className="mt-2 text-center text-[11.5px] text-on-surface-muted">
-                Start: <span className="font-medium text-on-surface">{fmtShort.format(draftFrom)}</span> · select an end date
+                Start: <span className="font-medium text-on-surface">{fmtShort.format(draft.from)}</span> · select an end date
               </p>
             )}
           </div>

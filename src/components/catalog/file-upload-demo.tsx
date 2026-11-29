@@ -39,7 +39,7 @@ function simulateUpload(accepted: UploadEntry[], actions: FileUploadActions) {
       pct = Math.min(100, pct + 22 + idx * 7)
       if (pct >= 100) {
         window.clearInterval(timer)
-        actions.updateFile(entry.id, { status: 'done', progress: 100 })
+        actions.updateFile(entry.id, { status: 'done' })
       } else {
         actions.updateFile(entry.id, { status: 'uploading', progress: pct })
       }

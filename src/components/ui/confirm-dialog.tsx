@@ -3,6 +3,7 @@ import * as AlertDialog from '@radix-ui/react-alert-dialog'
 import { cn } from '@/lib/utils'
 import { Button } from './button'
 import { Icon } from './icon'
+import { useModalLayer } from './modal-layer'
 import { Spinner } from './spinner'
 
 export interface ConfirmDialogProps {
@@ -39,24 +40,43 @@ export function ConfirmDialog({
   children,
 }: ConfirmDialogProps) {
   const [internalOpen, setInternalOpen] = React.useState(false)
-  const [busy, setBusy] = React.useState(false)
   const isOpen = open ?? internalOpen
+  // `confirming` holds the attempt in flight. A close (forced by the modal layer or
+  // by a controlling parent) clears it, so a late resolution can't close a reopened dialog.
+  const [confirming, setConfirming] = React.useState<symbol | null>(null)
+  const confirmingRef = React.useRef(confirming)
+  confirmingRef.current = confirming
+  const busy = confirming !== null
+
+  const applyOpen = React.useCallback(
+    (next: boolean) => {
+      if (!next) setConfirming(null)
+      if (open === undefined) setInternalOpen(next)
+      onOpenChange?.(next)
+    },
+    [open, onOpenChange]
+  )
+  // Escape / Cancel are ignored while confirming; the modal layer can still force a close.
   const setOpen = (next: boolean) => {
-    if (busy) return
-    setInternalOpen(next)
-    onOpenChange?.(next)
+    if (busy || next === isOpen) return
+    applyOpen(next)
   }
+  useModalLayer(isOpen, () => applyOpen(false), 'confirm')
+  React.useEffect(() => {
+    if (!isOpen) setConfirming(null)
+  }, [isOpen])
 
   const handleConfirm = async (event: React.MouseEvent) => {
     event.preventDefault()
+    if (busy) return
+    const attempt = Symbol('confirm')
+    setConfirming(attempt)
+    confirmingRef.current = attempt
     try {
-      setBusy(true)
       await onConfirm()
-      setBusy(false)
-      setInternalOpen(false)
-      onOpenChange?.(false)
+      if (confirmingRef.current === attempt) applyOpen(false)
     } catch {
-      setBusy(false)
+      if (confirmingRef.current === attempt) setConfirming(null)
     }
   }
 

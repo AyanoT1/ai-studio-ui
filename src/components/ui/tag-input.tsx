@@ -53,7 +53,12 @@ export const TagInput = React.forwardRef<HTMLInputElement, TagInputProps>(
     const { invalid, ...inputProps } = useFieldControl(rest)
     const isInvalid = error ?? invalid
     const [draft, setDraft] = React.useState('')
-    const [armed, setArmed] = React.useState(false)
+    // The tag the first Backspace selected. Derived against the current list, so it can't
+    // point at a tag that was removed or is no longer last.
+    const [armedTag, setArmedTag] = React.useState<string | null>(null)
+    const lastTag = value.length > 0 ? value[value.length - 1] : null
+    const armed = armedTag !== null && armedTag === lastTag
+    const setArmed = (on: boolean) => setArmedTag(on ? lastTag : null)
     const full = max !== undefined && value.length >= max
 
     const commit = (raws: string[]) => {

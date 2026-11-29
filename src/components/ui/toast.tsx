@@ -11,11 +11,10 @@ export interface ToastItem {
   onAction?: () => void
 }
 
-interface ToastEntry {
-  item: ToastItem
-  state: 'enter' | 'exit'
-  exitAt?: number
-}
+/** Only a leaving toast has an exit time. */
+type ToastEntry = { item: ToastItem; state: 'enter' } | { item: ToastItem; state: 'exit'; exitAt: number }
+
+const exitTime = (e: ToastEntry) => (e.state === 'exit' ? e.exitAt : null)
 
 const EXIT_MS = 220
 
@@ -180,9 +179,9 @@ export function ToastViewport({
         prev.forEach((e, i) => {
           if (!nextIds.has(e.item.id)) {
             merged.splice(Math.min(i, merged.length), 0, {
-              ...e,
+              item: e.item,
               state: 'exit',
-              exitAt: e.exitAt ?? now,
+              exitAt: exitTime(e) ?? now,
             })
           }
         })
@@ -194,7 +193,7 @@ export function ToastViewport({
           (e, i) =>
             e.item.id === prev[i].item.id &&
             e.state === prev[i].state &&
-            e.exitAt === prev[i].exitAt &&
+            exitTime(e) === exitTime(prev[i]) &&
             e.item === prev[i].item
         )
       ) {
@@ -207,16 +206,14 @@ export function ToastViewport({
   React.useEffect(() => {
     let earliest = Infinity
     for (const e of entries) {
-      if (e.state === 'exit' && e.exitAt !== undefined) {
-        earliest = Math.min(earliest, e.exitAt + EXIT_MS)
-      }
+      if (e.state === 'exit') earliest = Math.min(earliest, e.exitAt + EXIT_MS)
     }
     if (earliest === Infinity) return
     const wait = Math.max(0, earliest - Date.now())
     const timer = window.setTimeout(() => {
       const cutoff = Date.now() + 8
       setEntries((prev) =>
-        prev.filter((e) => e.state !== 'exit' || (e.exitAt ?? 0) + EXIT_MS > cutoff)
+        prev.filter((e) => e.state !== 'exit' || e.exitAt + EXIT_MS > cutoff)
       )
     }, wait)
     return () => window.clearTimeout(timer)

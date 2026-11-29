@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Badge } from './badge'
 import { Button } from './button'
 import { Calendar } from './calendar'
-import { formatRange } from './date-picker'
+import { formatRange, hoverRangeDay, IDLE_DRAFT, pickRangeDay, rangeDraftPreview, type RangeDraft } from './date-picker'
 import { Icon } from './icon'
 import { useLocale } from './locale'
 import { NumberInput } from './number-input'
@@ -130,42 +130,28 @@ export function DateIntervalPicker({
   className,
 }: DateIntervalPickerProps) {
   const [open, setOpen] = React.useState(false)
-  const [picking, setPicking] = React.useState<'start' | 'end'>('start')
-  const [draftFrom, setDraftFrom] = React.useState<Date | undefined>(undefined)
-  const [hovered, setHovered] = React.useState<Date | undefined>(undefined)
+  const [draft, setDraft] = React.useState<RangeDraft>(IDLE_DRAFT)
   const narrow = useMediaQuery(MEDIA.phone)
   const today = startOfDay(new Date())
   const activeWindow = detectWindow(value)
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next)
-    setPicking('start')
-    setDraftFrom(undefined)
-    setHovered(undefined)
+    setDraft(IDLE_DRAFT)
   }
 
   const handlePopoverDayClick = (day: Date) => {
-    const clicked = startOfDay(day)
-    if (disableFuture && clicked.getTime() > today.getTime()) return
-    if (picking === 'start' || !draftFrom) {
-      setDraftFrom(clicked)
-      setPicking('end')
+    if (disableFuture && startOfDay(day).getTime() > today.getTime()) return
+    const pick = pickRangeDay(draft, day)
+    if (pick.kind === 'started') {
+      setDraft(pick.draft)
       return
     }
-    if (clicked.getTime() < draftFrom.getTime()) {
-      setDraftFrom(clicked)
-      return
-    }
-    onValueChange({ from: draftFrom, to: clicked })
+    onValueChange(pick.range)
     handleOpenChange(false)
   }
 
-  const popoverSelected: DateRange =
-    picking === 'end' && draftFrom
-      ? hovered && startOfDay(hovered).getTime() >= draftFrom.getTime()
-        ? { from: draftFrom, to: startOfDay(hovered) }
-        : { from: draftFrom, to: undefined }
-      : value
+  const popoverSelected = rangeDraftPreview(draft, value) ?? value
 
   const canStepForward = React.useMemo(() => {
     if (!disableFuture || !value.from) return true
@@ -224,7 +210,7 @@ export function DateIntervalPicker({
                 align={narrow ? 'center' : 'start'}
                 sideOffset={6}
                 collisionPadding={8}
-                onMouseLeave={() => setHovered(undefined)}
+                onMouseLeave={() => setDraft((d) => hoverRangeDay(d, null))}
                 className="m3-pop z-50 flex flex-col items-center rounded-2xl bg-surface-floating p-3 text-on-surface shadow-xl ring-1 ring-outline-variant outline-none"
               >
                 <Calendar
@@ -235,12 +221,10 @@ export function DateIntervalPicker({
                   defaultMonth={value.from}
                   disabled={disableFuture ? { after: today } : undefined}
                   onDayClick={handlePopoverDayClick}
-                  onDayMouseEnter={(day) => {
-                    if (picking === 'end' && draftFrom) setHovered(day)
-                  }}
+                  onDayMouseEnter={(day) => setDraft((d) => hoverRangeDay(d, day))}
                   autoFocus
                 />
-                {picking === 'end' && draftFrom && (
+                {draft.phase === 'pickingEnd' && (
                   <p className="mt-2 text-center text-[11.5px] text-on-surface-muted">
                     Start selected · pick an end date
                   </p>

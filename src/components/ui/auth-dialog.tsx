@@ -203,6 +203,71 @@ export function AuthPasswordStrength({ password }: { password: string }) {
 
 export type AuthMode = 'login' | 'register'
 
+/** Value object: an address that passed the boundary check. Only `parseEmail` makes one. */
+export type Email = string & { readonly __brand: 'Email' }
+
+const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export function parseEmail(raw: string): Email | null {
+  const value = raw.trim()
+  return EMAIL_SHAPE.test(value) ? (value as Email) : null
+}
+
+type PendingProvider = SsoProvider | 'email'
+
+/**
+ * The dialog's flow. Each step carries only the data valid in it: the 2FA step
+ * always has a verified email, and a sign-in can only be pending on the
+ * credentials step (so closing, which resets the flow, cancels it).
+ */
+export type AuthFlow =
+  | { step: 'credentials'; mode: AuthMode; pending: PendingProvider | null; error: string | null }
+  | { step: 'twoFactor'; email: Email; code: string; error: string | null }
+
+export type AuthEvent =
+  | { type: 'setMode'; mode: AuthMode }
+  | { type: 'start'; provider: PendingProvider }
+  | { type: 'fail'; error: string }
+  | { type: 'requireTwoFactor'; email: Email }
+  | { type: 'setCode'; code: string }
+  | { type: 'back' }
+  | { type: 'reset'; mode: AuthMode }
+
+export const initialAuthFlow = (mode: AuthMode): Extract<AuthFlow, { step: 'credentials' }> => ({
+  step: 'credentials',
+  mode,
+  pending: null,
+  error: null,
+})
+
+/** Events that don't apply to the current step (or would start a second sign-in) leave the flow unchanged. */
+export function authFlowReducer(flow: AuthFlow, event: AuthEvent): AuthFlow {
+  switch (event.type) {
+    case 'reset':
+      return initialAuthFlow(event.mode)
+    case 'fail':
+      return { ...flow, ...(flow.step === 'credentials' && { pending: null }), error: event.error }
+    case 'setMode':
+      return flow.step === 'credentials' && flow.pending === null ? { ...flow, mode: event.mode, error: null } : flow
+    case 'start':
+      return flow.step === 'credentials' && flow.pending === null ? { ...flow, pending: event.provider, error: null } : flow
+    case 'requireTwoFactor':
+      return flow.step === 'credentials' && flow.pending === null && flow.mode === 'login'
+        ? { step: 'twoFactor', email: event.email, code: '', error: null }
+        : flow
+    case 'setCode':
+      return flow.step === 'twoFactor' ? { ...flow, code: event.code, error: null } : flow
+    case 'back':
+      return flow.step === 'twoFactor' ? initialAuthFlow('login') : flow
+    default: {
+      const unhandled: never = event
+      return unhandled
+    }
+  }
+}
+
+const PENDING_MS: Record<PendingProvider, number> = { google: 350, github: 350, facebook: 350, email: 300 }
+
 export interface AuthDialogProps {
   open?: boolean
   onOpenChange?: (open: boolean) => void
@@ -215,7 +280,7 @@ export interface AuthDialogProps {
   onSuccess?: (payload: {
     mode: AuthMode
     provider: SsoProvider | 'email'
-    email?: string
+    email?: Email
     name?: string
     twoFactorCode?: string
   }) => void
@@ -232,73 +297,78 @@ export function AuthDialog({
 }: AuthDialogProps) {
   const [internalOpen, setInternalOpen] = React.useState(false)
   const isOpen = open ?? internalOpen
-  const setOpen = (next: boolean) => {
-    setInternalOpen(next)
-    onOpenChange?.(next)
-    if (!next) {
-      setStep('credentials')
-      setCode('')
-      setBusyProvider(null)
-      setError(null)
-    }
-  }
-
-  const [mode, setMode] = React.useState<AuthMode>(defaultMode)
-  const [step, setStep] = React.useState<'credentials' | '2fa'>('credentials')
+  const [flow, dispatch] = React.useReducer(authFlowReducer, defaultMode, initialAuthFlow)
   const [name, setName] = React.useState('')
   const [email, setEmail] = React.useState('')
   const [password, setPassword] = React.useState('')
   const [remember, setRemember] = React.useState(true)
-  const [code, setCode] = React.useState('')
-  const [busyProvider, setBusyProvider] = React.useState<SsoProvider | 'email' | null>(null)
-  const [error, setError] = React.useState<string | null>(null)
 
-  const handleSso = (provider: SsoProvider) => {
-    setError(null)
-    setBusyProvider(provider)
-    window.setTimeout(() => {
-      setBusyProvider(null)
-      onSuccess?.({ mode, provider })
-      setOpen(false)
-    }, 350)
+  const setOpen = (next: boolean) => {
+    if (next === isOpen) return
+    if (open === undefined) setInternalOpen(next)
+    onOpenChange?.(next)
   }
+
+  // Any close (ours, Escape, or a controlling parent) resets the flow; resetting clears the pending sign-in,
+  // which cancels its timer below, so a sign-in can never complete after the dialog closed.
+  const flowMode = flow.step === 'credentials' ? flow.mode : 'login'
+  React.useEffect(() => {
+    if (!isOpen) dispatch({ type: 'reset', mode: flowMode })
+    // Keep the chosen tab across closes; only the open state triggers a reset.
+  }, [isOpen])
+
+  const latest = React.useRef({ name, email, onSuccess, setOpen })
+  latest.current = { name, email, onSuccess, setOpen }
+  const pending = flow.step === 'credentials' ? flow.pending : null
+  const pendingMode = flow.step === 'credentials' ? flow.mode : 'login'
+  React.useEffect(() => {
+    if (pending === null) return
+    const timer = window.setTimeout(() => {
+      const { name, email, onSuccess, setOpen } = latest.current
+      const verified = parseEmail(email) ?? undefined
+      onSuccess?.(
+        pending === 'email'
+          ? { mode: pendingMode, provider: 'email', email: verified, name: name.trim() || undefined }
+          : { mode: pendingMode, provider: pending }
+      )
+      dispatch({ type: 'reset', mode: pendingMode })
+      setOpen(false)
+    }, PENDING_MS[pending])
+    return () => window.clearTimeout(timer)
+  }, [pending, pendingMode])
 
   const handleCredentialsSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    setError(null)
-    if (mode === 'register' && !name.trim()) {
-      setError('Enter your name to create an account.')
+    if (flow.step !== 'credentials') return
+    if (flow.mode === 'register' && !name.trim()) {
+      dispatch({ type: 'fail', error: 'Enter your name to create an account.' })
       return
     }
-    if (!email.includes('@')) {
-      setError('Enter a valid email address.')
+    const verified = parseEmail(email)
+    if (!verified) {
+      dispatch({ type: 'fail', error: 'Enter a valid email address.' })
       return
     }
     if (password.length < 8) {
-      setError('Password must be at least 8 characters.')
+      dispatch({ type: 'fail', error: 'Password must be at least 8 characters.' })
       return
     }
-
-    if (mode === 'login' && requireTwoFactor) {
-      setStep('2fa')
+    if (flow.mode === 'login' && requireTwoFactor) {
+      dispatch({ type: 'requireTwoFactor', email: verified })
       return
     }
-
-    setBusyProvider('email')
-    window.setTimeout(() => {
-      setBusyProvider(null)
-      onSuccess?.({ mode, provider: 'email', email: email.trim(), name: name.trim() || undefined })
-      setOpen(false)
-    }, 300)
+    dispatch({ type: 'start', provider: 'email' })
   }
 
-  const handleVerify2fa = (submittedCode = code) => {
-    if (submittedCode.length < 6) {
-      setError('Enter the full 6-character code.')
+  const handleVerify2fa = (submittedCode?: string) => {
+    if (flow.step !== 'twoFactor' || !isOpen) return
+    const code = submittedCode ?? flow.code
+    if (code.length < 6) {
+      dispatch({ type: 'fail', error: 'Enter the full 6-character code.' })
       return
     }
-    setError(null)
-    onSuccess?.({ mode, provider: 'email', email: email.trim(), twoFactorCode: submittedCode })
+    onSuccess?.({ mode: 'login', provider: 'email', email: flow.email, twoFactorCode: code })
+    dispatch({ type: 'reset', mode: 'login' })
     setOpen(false)
   }
 
@@ -306,7 +376,7 @@ export function AuthDialog({
     <Dialog open={isOpen} onOpenChange={setOpen}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className="w-[min(94vw,430px)] gap-4 p-6">
-        {step === '2fa' ? (
+        {flow.step === 'twoFactor' ? (
           <>
             <DialogHeader>
               <div className="mb-1 inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-primary-container text-on-primary-container inset-ring inset-ring-primary-container-edge">
@@ -315,19 +385,16 @@ export function AuthDialog({
               <DialogTitle>Two-factor verification</DialogTitle>
               <DialogDescription>
                 Enter or paste the 6-character code sent for{' '}
-                <span className="font-medium text-on-surface">{email}</span> (e.g.{' '}
+                <span className="font-medium text-on-surface">{flow.email}</span> (e.g.{' '}
                 <code className="font-mono text-on-surface">EX6P90</code>).
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-3">
-              <Field label="Verification code" error={error}>
+              <Field label="Verification code" error={flow.error}>
                 <OtpInput
-                  value={code}
-                  onValueChange={(v) => {
-                    setCode(v)
-                    setError(null)
-                  }}
+                  value={flow.code}
+                  onValueChange={(code) => dispatch({ type: 'setCode', code })}
                   groups={[3, 3]}
                   mode="alphanumeric"
                   onComplete={(full) => handleVerify2fa(full)}
@@ -339,20 +406,13 @@ export function AuthDialog({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  onClick={() => {
-                    setCode('EX6P90')
-                    setError(null)
-                  }}
+                  onClick={() => dispatch({ type: 'setCode', code: 'EX6P90' })}
                 >
                   Paste sample (EX6-P90)
                 </Button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setStep('credentials')
-                    setCode('')
-                    setError(null)
-                  }}
+                  onClick={() => dispatch({ type: 'back' })}
                   className="cursor-pointer text-on-surface-muted underline-offset-2 hover:text-on-surface hover:underline"
                 >
                   Back to sign in
@@ -370,11 +430,8 @@ export function AuthDialog({
               <div className="flex flex-wrap items-center justify-between gap-2 pr-7">
                 <span className="type-label text-on-surface-muted">{brand}</span>
                 <SegmentedControl<AuthMode>
-                  value={mode}
-                  onChange={(m) => {
-                    setMode(m)
-                    setError(null)
-                  }}
+                  value={flow.mode}
+                  onChange={(mode) => dispatch({ type: 'setMode', mode })}
                   options={[
                     { value: 'login', label: 'Sign in' },
                     { value: 'register', label: 'Register' },
@@ -382,10 +439,10 @@ export function AuthDialog({
                 />
               </div>
               <DialogTitle className="pt-1">
-                {mode === 'login' ? 'Welcome back' : 'Create your account'}
+                {flow.mode === 'login' ? 'Welcome back' : 'Create your account'}
               </DialogTitle>
               <DialogDescription>
-                {mode === 'login'
+                {flow.mode === 'login'
                   ? 'Continue with SSO or sign in with your workspace email.'
                   : 'Start building in seconds with SSO or email credentials.'}
               </DialogDescription>
@@ -395,24 +452,24 @@ export function AuthDialog({
             <div className="grid grid-cols-1 gap-2">
               <AuthSocialButton
                 provider="google"
-                busy={busyProvider === 'google'}
-                disabled={busyProvider !== null}
-                onClick={() => handleSso('google')}
+                busy={flow.pending === 'google'}
+                disabled={flow.pending !== null}
+                onClick={() => dispatch({ type: 'start', provider: 'google' })}
               />
               <div className="grid grid-cols-2 gap-2">
                 <AuthSocialButton
                   provider="github"
                   label="GitHub"
-                  busy={busyProvider === 'github'}
-                  disabled={busyProvider !== null}
-                  onClick={() => handleSso('github')}
+                  busy={flow.pending === 'github'}
+                  disabled={flow.pending !== null}
+                  onClick={() => dispatch({ type: 'start', provider: 'github' })}
                 />
                 <AuthSocialButton
                   provider="facebook"
                   label="Facebook"
-                  busy={busyProvider === 'facebook'}
-                  disabled={busyProvider !== null}
-                  onClick={() => handleSso('facebook')}
+                  busy={flow.pending === 'facebook'}
+                  disabled={flow.pending !== null}
+                  onClick={() => dispatch({ type: 'start', provider: 'facebook' })}
                 />
               </div>
             </div>
@@ -420,7 +477,7 @@ export function AuthDialog({
             <AuthDivider />
 
             <form onSubmit={handleCredentialsSubmit} noValidate className="space-y-3">
-              {mode === 'register' && (
+              {flow.mode === 'register' && (
                 <Field label="Full name" required>
                   <Input
                     leadingIcon="person"
@@ -447,10 +504,10 @@ export function AuthDialog({
                 label="Password"
                 required
                 hint={
-                  mode === 'login' ? (
+                  flow.mode === 'login' ? (
                     <button
                       type="button"
-                      onClick={() => setError('Reset link flow is wired via your auth backend.')}
+                      onClick={() => dispatch({ type: 'fail', error: 'Reset link flow is wired via your auth backend.' })}
                       className="cursor-pointer text-[11.5px] text-primary-ink hover:underline"
                     >
                       Forgot password?
@@ -459,41 +516,41 @@ export function AuthDialog({
                 }
               >
                 <AuthPasswordInput
-                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  autoComplete={flow.mode === 'login' ? 'current-password' : 'new-password'}
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                 />
-                {mode === 'register' && <AuthPasswordStrength password={password} />}
+                {flow.mode === 'register' && <AuthPasswordStrength password={password} />}
               </Field>
 
-              {mode === 'login' && (
+              {flow.mode === 'login' && (
                 <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-on-surface-variant select-none">
                   <Checkbox checked={remember} onCheckedChange={(v) => setRemember(Boolean(v))} />
                   <span>Keep me signed in on this device</span>
                 </label>
               )}
 
-              {error && (
+              {flow.error && (
                 <p
                   role="alert"
                   className="flex items-start gap-1.5 rounded-xl bg-danger-container/80 px-3 py-2 text-xs font-medium text-on-danger-container"
                 >
                   <Icon name="error" size={15} className="mt-0.5 shrink-0" />
-                  <span>{error}</span>
+                  <span>{flow.error}</span>
                 </p>
               )}
 
               <Button
                 type="submit"
                 variant="filled"
-                disabled={busyProvider !== null}
+                disabled={flow.pending !== null}
                 className="w-full"
               >
-                {busyProvider === 'email' && (
+                {flow.pending === 'email' && (
                   <Spinner />
                 )}
-                {mode === 'login'
+                {flow.mode === 'login'
                   ? requireTwoFactor
                     ? 'Continue to 2FA'
                     : 'Sign in'

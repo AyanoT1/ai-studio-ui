@@ -63,18 +63,21 @@ function matchesAccept(file: File, accept?: string): boolean {
 /* Decoupled { state, actions, meta } contract                                 */
 /* -------------------------------------------------------------------------- */
 
-export type FileUploadStatus = 'ready' | 'uploading' | 'done' | 'error'
+/** Each status carries only its own data: progress exists only while uploading, a message only on error. */
+export type UploadPhase =
+  | { status: 'ready' }
+  | { status: 'uploading'; /** 0–100, clamped on update. */ progress: number }
+  | { status: 'done' }
+  | { status: 'error'; error: string }
 
-export interface UploadEntry {
+export type FileUploadStatus = UploadPhase['status']
+
+export type UploadEntry = {
   id: string
   file: File
   /** Blob URL created automatically for image files and revoked on remove/unmount. */
   previewUrl?: string
-  status: FileUploadStatus
-  /** 0–100 upload progress when status === 'uploading'. */
-  progress?: number
-  error?: string
-}
+} & UploadPhase
 
 export interface RejectedFile {
   id: string
@@ -96,7 +99,8 @@ export interface FileUploadActions {
   removeFile: (id: string) => void
   clearFiles: () => void
   clearRejected: () => void
-  updateFile: (id: string, patch: Partial<Pick<UploadEntry, 'status' | 'progress' | 'error'>>) => void
+  /** Moves a file to a new phase; the previous phase's data is dropped. */
+  updateFile: (id: string, phase: UploadPhase) => void
   openPicker: () => void
   setDragging: (dragging: boolean) => void
 }
@@ -225,9 +229,11 @@ export function FileUploadRoot({
       },
       setDragging,
       clearRejected: () => setRejected([]),
-      updateFile: (id, patch) => {
+      updateFile: (id, phase) => {
+        const settled: UploadPhase =
+          phase.status === 'uploading' ? { status: 'uploading', progress: Math.min(100, Math.max(0, phase.progress)) } : phase
         setFiles((prev) => {
-          const next = prev.map((e) => (e.id === id ? { ...e, ...patch } : e))
+          const next = prev.map((e): UploadEntry => (e.id === id ? { id: e.id, file: e.file, previewUrl: e.previewUrl, ...settled } : e))
           callbacksRef.current.onFilesChange?.(next)
           return next
         })
@@ -812,9 +818,9 @@ export function FileUploadList({ className, renderItemAction }: FileUploadListPr
 
               {entry.status === 'uploading' && (
                 <div className="flex items-center gap-2">
-                  <Progress value={entry.progress ?? 0} className="h-1 flex-1" />
+                  <Progress value={entry.progress} className="h-1 flex-1" />
                   <span className="font-mono text-[10.5px] tabular-nums text-on-surface-muted">
-                    {Math.round(entry.progress ?? 0)}%
+                    {Math.round(entry.progress)}%
                   </span>
                 </div>
               )}
@@ -829,7 +835,7 @@ export function FileUploadList({ className, renderItemAction }: FileUploadListPr
               {entry.status === 'error' && (
                 <p className="flex items-center gap-1 text-[11px] font-medium text-danger">
                   <Icon name="error" size={13} />
-                  <span className="truncate">{entry.error ?? 'Upload failed'}</span>
+                  <span className="truncate">{entry.error}</span>
                 </p>
               )}
             </div>

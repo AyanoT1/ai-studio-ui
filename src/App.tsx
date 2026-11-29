@@ -29,6 +29,7 @@ import type { CommandItemSpec } from '@/components/ui/command'
 import type { ToastItem } from '@/components/ui/toast'
 import type { PendingChatAction } from '@/components/chat-store'
 import { lazyNamed } from '@/lib/lazy'
+import { useOverlay } from '@/lib/use-overlay'
 import type { NavSection, SavedPrompt } from '@/types/studio'
 
 const STORAGE_KEY_API = 'protocol-apds:gemini-api-key'
@@ -139,8 +140,13 @@ function AppShell() {
   sidebarCollapsedRef.current = sidebarCollapsed
   const morphActions = useSidebarMorphActions()
   const [rightPanelOpen, setRightPanelOpen] = useState(() => !window.matchMedia(MEDIA.compact).matches)
-  const [navOpen, setNavOpen] = useState(false)
-  const [settingsOpen, setSettingsOpen] = useState(false)
+  const overlay = useOverlay()
+  const { send: sendOverlay, bind: bindOverlay } = overlay
+  const navOpen = overlay.active === 'nav'
+  const settingsOpen = overlay.active === 'settings'
+  const commandOpen = overlay.active === 'command'
+  const codeDialogOpen = overlay.active === 'code'
+  const apiKeyDialogOpen = overlay.active === 'apiKey'
   useEffect(() => {
     morphActions?.cancelMorph()
     setSidebarCollapsed(isCompact)
@@ -148,8 +154,8 @@ function AppShell() {
   }, [isCompact, morphActions])
   useEffect(() => {
     if (isPhone) morphActions?.cancelMorph()
-    else setNavOpen(false)
-  }, [isPhone, morphActions])
+    else sendOverlay({ type: 'close', overlay: 'nav' })
+  }, [isPhone, morphActions, sendOverlay])
 
   const [activeSection, setActiveSection] = useState<NavSection>('catalog')
   const [navSection, setNavSection] = useState<NavSection>('catalog')
@@ -211,7 +217,7 @@ function AppShell() {
           setNavSection('catalog')
           setActiveSection('catalog')
           setCatalogCategory(id as CatalogCategory)
-          setNavOpen(false)
+          sendOverlay({ type: 'close', overlay: 'nav' })
         },
       },
       library: {
@@ -226,18 +232,17 @@ function AppShell() {
           setNavSection('library')
           setActiveSection('library')
           setLibraryCategory(id as LibraryCategory)
-          setNavOpen(false)
+          sendOverlay({ type: 'close', overlay: 'nav' })
         },
       },
     }),
-    [cancelPendingNav, catalogCategory, libraryCategory]
+    [cancelPendingNav, catalogCategory, libraryCategory, sendOverlay]
   )
 
-  const [commandOpen, setCommandOpen] = useState(false)
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const toggleTheme = useCallback(() => setTheme((t) => nextThemeMode(t)), [])
   const selectThemeMode = useCallback((mode: ThemeMode) => setTheme(mode), [])
-  const openCommand = useCallback(() => setCommandOpen(true), [])
+  const openCommand = useCallback(() => sendOverlay({ type: 'open', overlay: 'command' }), [sendOverlay])
 
   // Preload secondary views after first pointer/keyboard intent (never during initial paint).
   useEffect(() => {
@@ -272,15 +277,13 @@ function AppShell() {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        setCommandOpen((o) => !o)
+        sendOverlay({ type: 'toggle', overlay: 'command' })
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [sendOverlay])
 
-  const [codeDialogOpen, setCodeDialogOpen] = useState(false)
-  const [apiKeyDialogOpen, setApiKeyDialogOpen] = useState(false)
   const [apiKey, setApiKey] = useState(() => readStorage(STORAGE_KEY_API, 'ai-studio-ui:gemini-api-key') ?? '')
   const navDrawerOpened = useOpenedOnce(navOpen)
   const codeDialogOpened = useOpenedOnce(codeDialogOpen)
@@ -348,29 +351,23 @@ function AppShell() {
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [isPhone, toggleSidebar])
-  const closeNav = useCallback(() => setNavOpen(false), [])
+  const closeNav = useCallback(() => sendOverlay({ type: 'close', overlay: 'nav' }), [sendOverlay])
   const navigateFromDrawer = useCallback(
     (section: NavSection) => {
       navigate(section)
-      if (!SUBMENU_SECTIONS.includes(section)) setNavOpen(false)
+      if (!SUBMENU_SECTIONS.includes(section)) sendOverlay({ type: 'close', overlay: 'nav' })
     },
-    [navigate]
+    [navigate, sendOverlay]
   )
   const closeSidebarMenu = useCallback(() => setSidebarMenu(null), [])
-  const openApiKeys = useCallback(() => setApiKeyDialogOpen(true), [])
-  const openCodeDialog = useCallback(() => setCodeDialogOpen(true), [])
-  const openSettings = useCallback(() => {
-    setNavOpen(false)
-    setSettingsOpen(true)
-  }, [])
+  const openApiKeys = useCallback(() => sendOverlay({ type: 'open', overlay: 'apiKey' }), [sendOverlay])
+  const openCodeDialog = useCallback(() => sendOverlay({ type: 'open', overlay: 'code' }), [sendOverlay])
+  const openSettings = useCallback(() => sendOverlay({ type: 'open', overlay: 'settings' }), [sendOverlay])
   const selectTheme = useCallback((mode: ThemeMode, nextAccent: ThemeAccent) => {
     setTheme(mode)
     setAccent(nextAccent)
   }, [])
-  const openApiKeysFromSettings = useCallback(() => {
-    setSettingsOpen(false)
-    setApiKeyDialogOpen(true)
-  }, [])
+  const openApiKeysFromSettings = openApiKeys
 
   const commandItems = useMemo<CommandItemSpec[]>(
     () => [
@@ -426,17 +423,17 @@ function AppShell() {
         group: 'Actions',
         label: 'Get SDK code snippet',
         icon: 'code',
-        onSelect: () => setCodeDialogOpen(true),
+        onSelect: openCodeDialog,
       },
       {
         id: 'act-key',
         group: 'Actions',
         label: 'Configure Gemini API key',
         icon: 'key',
-        onSelect: () => setApiKeyDialogOpen(true),
+        onSelect: openApiKeys,
       },
     ],
-    [navigate, notify, theme]
+    [navigate, notify, openApiKeys, openCodeDialog, theme]
   )
 
   const isHybrid = theme === 'hybrid'
@@ -451,7 +448,7 @@ function AppShell() {
             <Suspense fallback={null}>
               <MobileNavDrawer
                 open={navOpen}
-                onOpenChange={setNavOpen}
+                onOpenChange={bindOverlay.nav}
                 onClose={closeNav}
                 onSelectSection={navigateFromDrawer}
                 activeSection={navSection}
@@ -492,7 +489,7 @@ function AppShell() {
               variant="ghost"
               size="icon"
               aria-label="Open navigation"
-              onClick={() => setNavOpen(true)}
+              onClick={() => sendOverlay({ type: 'open', overlay: 'nav' })}
               className="h-[44px] w-[44px]"
             >
               <Icon name="menu" size={26} />
@@ -506,7 +503,7 @@ function AppShell() {
             <button
               type="button"
               aria-label={`${PROFILE.name}, open settings`}
-              onClick={() => setSettingsOpen(true)}
+              onClick={openSettings}
               className="inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full hover:bg-surface-container-high"
             >
               <ProfileAvatar size={32} />
@@ -561,7 +558,7 @@ function AppShell() {
         {/* Modals: each mounts on first open (code-split), then stays for its exit animation. */}
         {codeDialogOpened && (
           <Suspense fallback={null}>
-            <GetCodeDialog open={codeDialogOpen} onOpenChange={setCodeDialogOpen} />
+            <GetCodeDialog open={codeDialogOpen} onOpenChange={bindOverlay.code} />
           </Suspense>
         )}
 
@@ -569,7 +566,7 @@ function AppShell() {
           <Suspense fallback={null}>
             <SettingsDialog
               open={settingsOpen}
-              onOpenChange={setSettingsOpen}
+              onOpenChange={bindOverlay.settings}
               theme={theme}
               accent={accent}
               onSelectTheme={selectTheme}
@@ -584,7 +581,7 @@ function AppShell() {
           <Suspense fallback={null}>
             <ApiKeyDialog
               open={apiKeyDialogOpen}
-              onOpenChange={setApiKeyDialogOpen}
+              onOpenChange={bindOverlay.apiKey}
               apiKey={apiKey}
               onSaveKey={handleSaveApiKey}
             />
@@ -593,7 +590,7 @@ function AppShell() {
 
         {commandOpened && (
           <Suspense fallback={null}>
-            <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} items={commandItems} />
+            <CommandPalette open={commandOpen} onOpenChange={bindOverlay.command} items={commandItems} />
           </Suspense>
         )}
 

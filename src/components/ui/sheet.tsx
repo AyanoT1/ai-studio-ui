@@ -2,8 +2,9 @@ import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { cn } from '@/lib/utils'
 import { Icon } from './icon'
+import { LayeredDialogRoot } from './modal-layer'
 
-export const Sheet = DialogPrimitive.Root
+export const Sheet = LayeredDialogRoot
 export const SheetTrigger = DialogPrimitive.Trigger
 export const SheetClose = DialogPrimitive.Close
 

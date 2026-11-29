@@ -133,7 +133,7 @@ describe('Inbox', () => {
 })
 
 describe('Banner', () => {
-  it('goes open -> closing -> unmounted on Dismiss and reports onOpenChange(false)', () => {
+  it('goes shown -> leaving -> dismissed once, even when Dismiss is clicked twice', () => {
     vi.useFakeTimers()
     const onOpenChange = vi.fn()
     render(
@@ -143,12 +143,14 @@ describe('Banner', () => {
       </Banner.Root>
     )
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(screen.getByRole('alert')).toHaveAttribute('data-state', 'closed')
     expect(onOpenChange).not.toHaveBeenCalled()
     act(() => {
       vi.advanceTimersByTime(200)
     })
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(onOpenChange).toHaveBeenCalledTimes(1)
     expect(onOpenChange).toHaveBeenCalledWith(false)
     vi.useRealTimers()
   })

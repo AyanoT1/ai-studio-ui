@@ -31,6 +31,8 @@ function useBanner() {
 
 const EXIT_MS = 140
 
+type BannerPhase = 'shown' | 'leaving' | 'dismissed'
+
 export interface BannerRootProps extends React.HTMLAttributes<HTMLDivElement> {
   tone?: StatusTone
   /** Controlled visibility. Leave unset to let `Banner.Dismiss` hide it. */
@@ -48,31 +50,34 @@ function BannerRoot({
   children,
   ...props
 }: BannerRootProps) {
-  const [uncontrolled, setUncontrolled] = React.useState(defaultOpen)
-  const open = openProp ?? uncontrolled
-  const [leaving, setLeaving] = React.useState(false)
-  const timer = React.useRef<number | undefined>(undefined)
-  React.useEffect(() => () => window.clearTimeout(timer.current), [])
+  // shown → leaving (exit animation) → dismissed. Dismiss only applies while shown,
+  // so repeated clicks can't start a second exit, and the timer lives on the phase.
+  const [phase, setPhase] = React.useState<BannerPhase>(defaultOpen ? 'shown' : 'dismissed')
+  React.useEffect(() => {
+    if (openProp) setPhase('shown')
+  }, [openProp])
 
   const onOpenChangeRef = React.useRef(onOpenChange)
   onOpenChangeRef.current = onOpenChange
-  const dismiss = React.useCallback(() => {
-    setLeaving(true)
-    timer.current = window.setTimeout(() => {
-      setLeaving(false)
-      setUncontrolled(false)
+  React.useEffect(() => {
+    if (phase !== 'leaving') return
+    const timer = window.setTimeout(() => {
+      setPhase('dismissed')
       onOpenChangeRef.current?.(false)
     }, EXIT_MS)
-  }, [])
+    return () => window.clearTimeout(timer)
+  }, [phase])
 
+  const dismiss = React.useCallback(() => setPhase((p) => (p === 'shown' ? 'leaving' : p)), [])
   const ctx = React.useMemo(() => ({ tone, dismiss }), [tone, dismiss])
-  if (!open) return null
+  const visible = openProp ?? phase !== 'dismissed'
+  if (!visible) return null
 
   return (
     <BannerContext.Provider value={ctx}>
       <div
         role={tone === 'danger' || tone === 'warning' ? 'alert' : 'status'}
-        data-state={leaving ? 'closed' : 'open'}
+        data-state={phase === 'leaving' ? 'closed' : 'open'}
         className={cn(
           'banner flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-2.5 text-[13px] leading-snug',
           STATUS_TONES[tone],

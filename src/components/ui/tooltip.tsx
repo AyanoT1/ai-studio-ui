@@ -60,8 +60,9 @@ export function Tooltip({
   side?: Side
 }) {
   const delayDuration = React.useContext(DelayContext)
-  const [open, setOpen] = React.useState(false)
-  const [pos, setPos] = React.useState<React.CSSProperties | null>(null)
+  // Open always has a position: null is closed, a value is open at that spot.
+  const [shown, setShown] = React.useState<{ pos: React.CSSProperties } | null>(null)
+  const open = shown !== null
   const timerRef = React.useRef<number | null>(null)
   const tipId = React.useId()
 
@@ -75,8 +76,7 @@ export function Tooltip({
   const show = (target: HTMLElement, immediate = false) => {
     clearTimer()
     const doOpen = () => {
-      setPos(computePosition(target.getBoundingClientRect(), side))
-      setOpen(true)
+      setShown({ pos: computePosition(target.getBoundingClientRect(), side) })
     }
     const skip = immediate || Date.now() - lastClosedAt < SKIP_DELAY_MS
     if (skip || delayDuration <= 0) doOpen()
@@ -85,9 +85,9 @@ export function Tooltip({
 
   const hide = () => {
     clearTimer()
-    setOpen((was) => {
+    setShown((was) => {
       if (was) lastClosedAt = Date.now()
-      return false
+      return null
     })
   }
 
@@ -146,14 +146,13 @@ export function Tooltip({
   return (
     <>
       {trigger}
-      {open &&
-        pos &&
+      {shown &&
         createPortal(
           <span
             id={tipId}
             role={'tool' + 'tip'}
             data-state="open"
-            style={pos}
+            style={shown.pos}
             className={cn(
               'm3-pop pointer-events-none fixed z-50 whitespace-nowrap rounded-lg bg-surface-floating px-2.5 py-1 text-xs font-medium text-on-surface shadow-md ring-1 ring-outline-variant'
             )}
