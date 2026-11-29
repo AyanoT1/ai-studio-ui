@@ -212,14 +212,14 @@ export const ComponentCatalogView = memo(function ComponentCatalogView({
               <div className="relative pl-4">
                 <span aria-hidden="true" className="signal-stripe-v absolute inset-y-1 left-0 w-[3px]" />
                 <span className="mb-1 inline-block bg-on-surface px-1.5 py-px type-label text-surface">
-                  Design system
+                  All-Purpose Design System
                 </span>
                 <h1 className="type-display text-[26px] text-on-surface">
-                  Signal Component System
+                  Protocol APDS
                 </h1>
                 <p className="mt-1 text-[13.5px] text-on-surface-variant">
-                  Every Radix / shadcn/ui primitive powering this app—signal-yellow actions on tonal
-                  graphite surfaces, terrain contours, and crisp emphasized-decelerate motion.
+                  Every Radix / shadcn-pattern primitive powering this workbench—high-voltage yellow
+                  actions on graphite &amp; ceramic surfaces, terrain contours, and compositor-driven motion.
                 </p>
               </div>
 
@@ -258,7 +258,7 @@ export const ComponentCatalogView = memo(function ComponentCatalogView({
               <div className="rounded-3xl bg-surface-container p-4">
                 <div className="mb-2.5 flex items-center justify-between text-xs">
                   <span className="font-medium text-on-surface">
-                    Active Signal Tokens ({THEME_LABELS[theme]})
+                    Active APDS Tokens ({THEME_LABELS[theme]})
                   </span>
                   <span className="text-on-surface-muted">Click any swatch to copy CSS variable</span>
                 </div>

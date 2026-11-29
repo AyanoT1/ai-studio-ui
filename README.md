@@ -1,8 +1,8 @@
-# AI Studio UI
+# Protocol APDS
 
-A blazing-fast **Google AI Studio** workbench replica built with **React + Vite + Tailwind CSS v4 + Radix UI** (`shadcn/ui` ownership pattern) styled with a **pared-down Material 3 tonal design system** instead of default bordered shadcn styling.
+**All-Purpose Design System** — an ultra-fast React + Vite + Tailwind CSS v4 + Radix UI component system and reference workbench built on an Endfield-inspired graphite, ceramic, and high-voltage yellow palette.
 
-**Live demo:** https://ayanot1.github.io/ai-studio-ui/
+**Live demo:** https://ayanot1.github.io/protocol-apds/
 
 ## Why it doesn't look like a generic `shadcn/ui` app
 
@@ -15,7 +15,7 @@ Default `shadcn/ui` inherits a Vercel/Linear aesthetic (`rounded-md`, `1px` bord
 5. **Motion-first navigation (`src/components/Sidebar.tsx`, `src/App.tsx`):** Sections with sub-pages (UI Catalog, My Library) slide the sidebar into a drill-down sub-menu with a back arrow; motion is opt-in and instant is the default — a view fades up and cascades its `.stagger` children only on its first visit per session; revisits, filter/category changes, search results and new chat turns render instantly. Respects `prefers-reduced-motion`.
 6. **Zero-latency local state:** Every inspector slider, tool toggle, theme switch, and inline turn edit runs immediately client-side with zero network waterfalls.
 
-## Signal design system
+## Protocol APDS palette & tokens
 
 Built from an Endfield-inspired palette: `#F8F546` signal yellow, `#313739` graphite, `#657136` olive, `#A0AAA9` / `#7E807C` grays.
 

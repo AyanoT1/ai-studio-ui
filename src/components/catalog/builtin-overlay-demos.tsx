@@ -128,7 +128,7 @@ export function DialogSheetDemo() {
                       <div>
                         <div className="text-[13.5px] font-medium">Color theme</div>
                         <div className="text-xs text-on-surface-variant">
-                          Active: Signal {THEME_LABELS[theme]}
+                          Active: APDS {THEME_LABELS[theme]}
                         </div>
                       </div>
                       <Button variant="tonal" size="sm" onClick={onToggleTheme}>

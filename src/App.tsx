@@ -31,13 +31,23 @@ import type { PendingChatAction } from '@/components/chat-store'
 import { lazyNamed } from '@/lib/lazy'
 import type { NavSection, SavedPrompt } from '@/types/studio'
 
-const STORAGE_KEY_API = 'ai-studio-ui:gemini-api-key'
-const STORAGE_KEY_THEME = 'ai-studio-ui:theme'
-const STORAGE_KEY_ACCENT = 'ai-studio-ui:accent'
-const STORAGE_KEY_DENSITY = 'ai-studio-ui:density'
+const STORAGE_KEY_API = 'protocol-apds:gemini-api-key'
+const STORAGE_KEY_THEME = 'protocol-apds:theme'
+const STORAGE_KEY_ACCENT = 'protocol-apds:accent'
+const STORAGE_KEY_DENSITY = 'protocol-apds:density'
+
+const THEME_META_COLOR: Record<ThemeMode, string> = {
+  dark: '#0e1011',
+  hybrid: '#272c2e',
+  light: '#e4e6e2',
+}
+
+function readStorage(key: string, legacyKey: string): string | null {
+  return localStorage.getItem(key) ?? localStorage.getItem(legacyKey)
+}
 
 function loadAccent(): ThemeAccent {
-  const saved = localStorage.getItem(STORAGE_KEY_ACCENT)
+  const saved = readStorage(STORAGE_KEY_ACCENT, 'ai-studio-ui:accent')
   return (saved === 'signal' || saved === 'cobalt') && !ARCHIVED_ACCENTS.includes(saved)
     ? saved
     : 'signal'
@@ -115,10 +125,10 @@ export default function App() {
 function AppShell() {
   const [accent, setAccent] = useState<ThemeAccent>(loadAccent)
   const [density, setDensity] = useState<Density>(() =>
-    localStorage.getItem(STORAGE_KEY_DENSITY) === 'compact' ? 'compact' : 'comfortable'
+    readStorage(STORAGE_KEY_DENSITY, 'ai-studio-ui:density') === 'compact' ? 'compact' : 'comfortable'
   )
   const [theme, setTheme] = useState<ThemeMode>(() => {
-    const saved = localStorage.getItem(STORAGE_KEY_THEME)
+    const saved = readStorage(STORAGE_KEY_THEME, 'ai-studio-ui:theme')
     return saved === 'light' || saved === 'hybrid' || saved === 'dark' ? saved : 'dark'
   })
 
@@ -236,7 +246,7 @@ function AppShell() {
 
   const [codeDialogOpen, setCodeDialogOpen] = useState(false)
   const [apiKeyDialogOpen, setApiKeyDialogOpen] = useState(false)
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem(STORAGE_KEY_API) ?? '')
+  const [apiKey, setApiKey] = useState(() => readStorage(STORAGE_KEY_API, 'ai-studio-ui:gemini-api-key') ?? '')
   const navDrawerOpened = useOpenedOnce(navOpen)
   const codeDialogOpened = useOpenedOnce(codeDialogOpen)
   const apiKeyDialogOpened = useOpenedOnce(apiKeyDialogOpen)
@@ -259,6 +269,8 @@ function AppShell() {
       void getComputedStyle(root).color
       root.classList.remove('palette-swap')
     }
+    const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
+    if (metaTheme) metaTheme.content = THEME_META_COLOR[theme]
     localStorage.setItem(STORAGE_KEY_THEME, theme)
     localStorage.setItem(STORAGE_KEY_ACCENT, accent)
     localStorage.setItem(STORAGE_KEY_DENSITY, density)
@@ -441,7 +453,7 @@ function AppShell() {
             <span className="flex min-w-0 flex-1 items-center gap-2">
               <BrandMark className="h-5 w-5 shrink-0 text-primary-ink" />
               <span className="type-display truncate text-[14px] uppercase text-on-surface">
-                Tonal<span className="text-on-surface-muted">/</span>Studio
+                Protocol<span className="text-on-surface-muted">/</span>APDS
               </span>
             </span>
             <button

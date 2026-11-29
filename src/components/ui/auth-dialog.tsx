@@ -225,7 +225,7 @@ export function AuthDialog({
   onOpenChange,
   defaultMode = 'login',
   trigger,
-  brand = 'Signal Workspace',
+  brand = 'Protocol APDS',
   requireTwoFactor = true,
   onSuccess,
 }: AuthDialogProps) {

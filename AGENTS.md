@@ -1,6 +1,6 @@
 # Repository Engineering Guidelines
 
-This repository is a standalone React + Vite + Tailwind CSS v4 + Radix UI design system (**Signal**) and reference workbench. Both humans and AI agents must follow the composition architecture below so components scale across complex product surfaces without prop explosions or rewrites.
+This repository is a standalone React + Vite + Tailwind CSS v4 + Radix UI design system (**Protocol APDS** — *All-Purpose Design System*) and reference workbench. Both humans and AI agents must follow the composition architecture below so components scale across complex product surfaces without prop explosions or rewrites.
 
 ## Composition Is All You Need
 

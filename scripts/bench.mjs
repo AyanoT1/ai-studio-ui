@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Repeatable headless-Chromium + CDP benchmark for ai-studio-ui.
+ * Repeatable headless-Chromium + CDP benchmark for Protocol APDS (`protocol-apds`).
  *
  *   node scripts/bench.mjs perf    --dist base=dist-base --dist opt=dist --runs 5 --out bench-out
  *   node scripts/bench.mjs shots   --dist base=dist-base --dist opt=dist --out bench-out  [--only desktop-hybrid,…]
@@ -228,7 +228,7 @@ async function newSession(browser, base, profileName, theme = 'dark') {
     reducedMotion: 'no-preference',
   })
   await routeRemote(context)
-  await context.addInitScript(`try{localStorage.setItem('ai-studio-ui:theme', ${JSON.stringify(theme)})}catch{}`)
+  await context.addInitScript(`try{localStorage.setItem('protocol-apds:theme', ${JSON.stringify(theme)})}catch{}`)
   await context.addInitScript(INIT)
   const page = await context.newPage()
   const errors = []

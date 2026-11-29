@@ -165,7 +165,7 @@ export function SettingsDialog({
               API key
             </Button>
             <Button variant="surface" asChild>
-              <a href="https://github.com/AyanoT1/ai-studio-ui" target="_blank" rel="noreferrer">
+              <a href="https://github.com/AyanoT1/protocol-apds" target="_blank" rel="noreferrer">
                 <Icon name="code" size={16} />
                 GitHub repo
               </a>

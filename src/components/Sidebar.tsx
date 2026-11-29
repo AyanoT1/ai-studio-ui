@@ -523,7 +523,7 @@ export const Sidebar = memo(function Sidebar({
                 >
                   <BrandMark className="h-5 w-5 shrink-0 text-primary-ink" />
                   <span className="type-display text-[14px] uppercase text-on-surface">
-                    Tonal<span className="text-on-surface-muted">/</span>Studio
+                    Protocol<span className="text-on-surface-muted">/</span>APDS
                   </span>
                 </button>
 
@@ -916,7 +916,7 @@ export const Sidebar = memo(function Sidebar({
 
                   <Tooltip content="View source on GitHub" side="right">
                     <a
-                      href="https://github.com/AyanoT1/ai-studio-ui"
+                      href="https://github.com/AyanoT1/protocol-apds"
                       target="_blank"
                       rel="noreferrer"
                       aria-label={collapsed ? 'GitHub repo' : undefined}
