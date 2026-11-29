@@ -14,6 +14,7 @@ import {
 import type { SavedPrompt } from '@/types/studio'
 import { SAVED_PROMPTS } from '@/data/presets'
 import { LIBRARY_SUBNAV, type LibraryCategory } from '@/data/navigation'
+import { SidebarTrigger } from '@/components/Sidebar'
 
 /* -------------------------------------------------------------------------- */
 /* Stream Realtime View                                                       */
@@ -50,6 +51,7 @@ export const StreamRealtimeView = memo(function StreamRealtimeView() {
       <HudDecor className="absolute -left-28 top-16 -z-1 w-[360px] rotate-180 text-on-surface-muted/25" />
       <header data-ws-band="px-5" className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-5">
         <div className="flex shrink-0 items-center gap-2.5">
+          <SidebarTrigger />
           <span className="text-[15px] font-medium whitespace-nowrap text-on-surface">
             Stream<span className="hidden sm:inline"> Realtime</span>
           </span>
@@ -202,6 +204,7 @@ export function BuildView() {
     <div className="flex h-full flex-col">
       <header data-ws-band="px-5" className="view-header flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
         <div className="flex items-center gap-2.5">
+          <SidebarTrigger />
           <span className="text-[15px] font-medium text-on-surface">Build</span>
           <Badge variant="tonal">Live preview</Badge>
         </div>
@@ -279,7 +282,10 @@ export const LibraryView = memo(function LibraryView({
   return (
     <div className="flex h-full flex-col">
       <header data-ws-band="px-5" className="view-header flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
-        <span className="text-[15px] font-medium text-on-surface">My Library</span>
+        <div className="flex items-center gap-2.5">
+          <SidebarTrigger />
+          <span className="text-[15px] font-medium text-on-surface">My Library</span>
+        </div>
         <span className="text-xs text-on-surface-variant">
           {filtered.length} saved prompt{filtered.length === 1 ? '' : 's'}
         </span>

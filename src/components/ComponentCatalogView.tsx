@@ -12,6 +12,7 @@ import { TIER1_ITEMS, type CatalogItem, type CatalogItemContext } from '@/compon
 import { EVERYDAY_ITEMS } from '@/components/catalog/everyday-items'
 import { CatalogDemoProvider } from '@/components/catalog/demo-context'
 import { resetDeferredMounts, useViewportWindow } from '@/components/catalog/deferred-mount'
+import { SidebarTrigger } from '@/components/Sidebar'
 
 type Category = CatalogCategory
 
@@ -189,6 +190,7 @@ export const ComponentCatalogView = memo(function ComponentCatalogView({
         {/* Top Sticky Header */}
         <header data-ws-band="px-5" className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-5">
           <div className="flex items-center gap-2.5">
+            <SidebarTrigger />
             <span className="text-[15px] font-medium tracking-[-0.01em] text-on-surface">
               UI Catalog
             </span>

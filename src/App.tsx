@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { BrandMark, ProfileAvatar, Sidebar, type SidebarSubMenu } from '@/components/Sidebar'
 import { WorkspaceSheet } from '@/components/WorkspaceSheet'
-import { SidebarMorphProvider, useSidebarMorphActions } from '@/lib/sidebar-morph'
+import { SidebarMorphProvider, SidebarToggleProvider, useSidebarMorphActions } from '@/lib/sidebar-morph'
 import { PROFILE } from '@/data/profile'
 import { MEDIA, useMediaQuery } from '@/lib/use-media-query'
 import { ComponentCatalogView } from '@/components/ComponentCatalogView'
@@ -321,6 +321,17 @@ function AppShell() {
     morphActions?.triggerToggle(next)
     setSidebarCollapsed(next)
   }, [morphActions])
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'b' && !isPhone) {
+        e.preventDefault()
+        toggleSidebar()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [isPhone, toggleSidebar])
   const closeNav = useCallback(() => setNavOpen(false), [])
   const navigateFromDrawer = useCallback(
     (section: NavSection) => {
@@ -416,6 +427,7 @@ function AppShell() {
 
   return (
     <TooltipProvider>
+      <SidebarToggleProvider collapsed={sidebarCollapsed} toggle={toggleSidebar}>
       <div className={cn('app-shell topo flex h-dvh w-screen overflow-hidden bg-surface-dim text-on-surface', isPhone && 'flex-col')}>
         {/* Navigation: rail/sidebar on tablet+desktop, lazy drawer on phones */}
         {isPhone ? (
@@ -575,6 +587,7 @@ function AppShell() {
           </Suspense>
         )}
       </div>
+      </SidebarToggleProvider>
     </TooltipProvider>
   )
 }

@@ -14,6 +14,7 @@ import { Icon } from '@/components/ui/icon'
 import { Badge } from '@/components/ui/badge'
 import { BrandMark } from '@/components/Sidebar'
 import { WorkspaceSheet } from '@/components/WorkspaceSheet'
+import { SidebarTrigger } from '@/components/Sidebar'
 import {
   Composer,
   createComposerDraftStore,
@@ -654,6 +655,7 @@ export const ChatWorkbenchView = memo(function ChatWorkbenchView({
           {/* Top Prompt Toolbar */}
           <header data-ws-band="px-4" className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-4">
             <div className="flex min-w-0 items-center gap-2">
+              <SidebarTrigger />
               {editingTitle ? (
                 <input
                   value={promptTitle}

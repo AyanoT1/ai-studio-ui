@@ -10,6 +10,7 @@ import {
   SIDEBAR_EXPANDED_W,
   useSidebarMorphActions,
   useSidebarMorphState,
+  useSidebarToggle,
   type MorphParticipant,
   type SidebarMorphState,
 } from '@/lib/sidebar-morph'
@@ -546,43 +547,42 @@ export const Sidebar = memo(function Sidebar({
               )}
               style={morphing ? { width: collapsed ? COLLAPSED_INNER_W : RAIL_INNER_W } : undefined}
             >
-              {/* Top brand + collapse toggle: toggle glides smoothly along the rail's right edge */}
-              <div className="relative mb-3 flex h-8 items-center px-1.5">
+              {/* Top brand row: BrandMark stays anchored in the 44px rail slot; drawer keeps Close */}
+              <div className="relative mb-3 flex h-9 items-center">
                 <button
                   type="button"
-                  tabIndex={collapsed ? -1 : undefined}
-                  aria-hidden={collapsed || undefined}
                   onClick={() => onSelectSection('chat')}
-                  className={cn(
-                    'absolute left-1.5 flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full py-1 pr-2 text-left transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none',
-                    collapsed
-                      ? 'pointer-events-none -translate-x-2.5 opacity-0 duration-180'
-                      : 'translate-x-0 opacity-100 delay-[60ms] duration-[280ms]'
-                  )}
+                  aria-label={collapsed ? 'Protocol APDS — Go to Chat' : undefined}
+                  className="relative flex h-9 w-full cursor-pointer items-center overflow-hidden rounded-full text-left focus:outline-none"
                 >
-                  <BrandMark className="h-5 w-5 shrink-0 text-primary-ink" />
-                  <span className="type-display text-[14px] uppercase text-on-surface">
+                  <span className={ICON_SLOT}>
+                    <BrandMark className="h-5 w-5 shrink-0 text-primary-ink" />
+                  </span>
+                  <span
+                    aria-hidden={collapsed || undefined}
+                    className={cn(
+                      'pointer-events-none absolute inset-y-0 left-[44px] flex items-center whitespace-nowrap type-display text-[13.5px] uppercase text-on-surface transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]',
+                      collapsed
+                        ? '-translate-x-2 opacity-0 duration-180'
+                        : 'translate-x-0 opacity-100 delay-[60ms] duration-[280ms]'
+                    )}
+                  >
                     Protocol<span className="text-on-surface-muted">/</span>APDS
                   </span>
                 </button>
 
-                <Tooltip
-                  content={inDrawer ? 'Close navigation' : collapsed ? 'Expand navigation' : 'Collapse navigation'}
-                  side="right"
-                >
-                  <button
-                    type="button"
-                    data-flip={!inDrawer ? 'collapse-toggle' : undefined}
-                    onClick={onToggleCollapse}
-                    aria-label={inDrawer ? 'Close navigation' : 'Toggle sidebar'}
-                    className={cn(
-                      'relative z-10 ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors duration-100 hover:bg-surface-container-high hover:text-on-surface',
-                      morphing && 'will-change-transform'
-                    )}
-                  >
-                    <Icon name={inDrawer ? 'close' : collapsed ? 'dock_to_right' : 'dock_to_left'} size={18} />
-                  </button>
-                </Tooltip>
+                {inDrawer && (
+                  <Tooltip content="Close navigation" side="right">
+                    <button
+                      type="button"
+                      onClick={onToggleCollapse}
+                      aria-label="Close navigation"
+                      className="relative z-10 ml-auto mr-1 inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors duration-100 hover:bg-surface-container-high hover:text-on-surface"
+                    >
+                      <Icon name="close" size={19} />
+                    </button>
+                  </Tooltip>
+                )}
               </div>
 
               {/* Primary Pill CTA */}
@@ -1085,6 +1085,34 @@ export function NotifyDot({ className }: { className?: string }) {
     </span>
   )
 }
+
+/**
+ * Workspace-header sidebar collapse/expand button (shadcn/ui docs & Apple Split
+ * View pattern): sits inline with the view title + subtle vertical divider,
+ * with a generous 36px desktop / 40px touch target. Reads toggle state from
+ * context so toggling never re-renders memoized workspace views.
+ */
+export const SidebarTrigger = memo(function SidebarTrigger() {
+  const ctx = useSidebarToggle()
+  if (!ctx) return null
+  const { collapsed, toggle } = ctx
+  return (
+    <span className="hidden sm:inline-flex items-center gap-2 -ml-1.5 shrink-0">
+      <Tooltip content={collapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'} side="bottom">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label="Toggle sidebar"
+          aria-expanded={!collapsed}
+          className="inline-flex h-[36px] w-[36px] [@media(pointer:coarse)]:h-[40px] [@media(pointer:coarse)]:w-[40px] cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors duration-100 hover:bg-surface-container-high hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-ink"
+        >
+          <Icon name={collapsed ? 'dock_to_right' : 'dock_to_left'} size={19} />
+        </button>
+      </Tooltip>
+      <span aria-hidden="true" className="h-4 w-px bg-outline-variant" />
+    </span>
+  )
+})
 
 /** The signed-in user's avatar (placeholder image until auth exists). */
 export function ProfileAvatar({ size = 28, className }: { size?: number; className?: string }) {
