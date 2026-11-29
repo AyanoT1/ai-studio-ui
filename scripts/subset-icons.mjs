@@ -45,6 +45,7 @@ function walk(dir) {
 // String literals that happen to match an icon name but are never rendered as one.
 const NOT_ICONS = new Set([
   'mouse', // PointerEvent.pointerType
+  'translate', // CSS property in WAAPI keyframes
 ])
 
 function usedLiterals() {
