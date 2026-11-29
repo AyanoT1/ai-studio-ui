@@ -853,6 +853,14 @@ body,
 .m3-pop[data-state="closed"] {
   animation: m3-pop-out 110ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
+/* The info banner is filled with yellow on light/hybrid, so a solid-yellow action
+   would vanish into it. Inside it, primary actions use the control pair instead:
+   graphite + yellow on light/hybrid, and still yellow on dark (where the fill is faint). */
+.banner[data-tone="info"] {
+  --primary: var(--control);
+  --primary-hover: color-mix(in oklab, var(--control) 88%, white);
+  --on-primary: var(--on-control);
+}
 .banner[data-state="closed"] {
   animation: m3-pop-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
   pointer-events: none;
