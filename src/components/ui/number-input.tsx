@@ -90,6 +90,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
     const { formatNumber } = useLocale()
     const [focused, setFocused] = React.useState(false)
     const [draft, setDraft] = React.useState(() => (value === undefined ? '' : String(value)))
+    const typedSinceFocusRef = React.useRef(false)
 
     React.useEffect(() => {
       if (!focused) {
@@ -160,8 +161,14 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
           {...aria}
           onFocus={(e) => {
             setFocused(true)
+            typedSinceFocusRef.current = false
             setDraft(value === undefined ? '' : String(value))
-            requestAnimationFrame(() => e.target.select())
+            const el = e.target
+            requestAnimationFrame(() => {
+              if (!typedSinceFocusRef.current && document.activeElement === el) {
+                el.select()
+              }
+            })
           }}
           onBlur={() => {
             setFocused(false)
@@ -169,6 +176,7 @@ export const NumberInput = React.forwardRef<HTMLInputElement, NumberInputProps>(
             commit(parsed)
           }}
           onChange={(e) => {
+            typedSinceFocusRef.current = true
             const raw = e.target.value
             setDraft(raw)
             const parsed = parseLooseNumber(raw)

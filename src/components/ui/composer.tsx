@@ -517,9 +517,12 @@ export const ComposerInput = React.memo(function ComposerInput({
   const handleKeyDown: React.KeyboardEventHandler<HTMLTextAreaElement> = (e) => {
     onKeyDown?.(e)
     if (e.defaultPrevented || submit.disabled || submit.submitting) return
-    const canSubmit = draftStore
-      ? draftStore.getHasText() || submit.hasAttachments
-      : submit.hasContent
+    const overLimit =
+      meta.charLimit !== undefined &&
+      (draftStore ? draftStore.getValue().length > meta.charLimit : submit.overLimit)
+    const canSubmit =
+      !overLimit &&
+      (draftStore ? draftStore.getHasText() || submit.hasAttachments : submit.hasContent)
     if (submitOn === 'mod-enter' && (e.metaKey || e.ctrlKey) && e.key === 'Enter') {
       e.preventDefault()
       if (canSubmit) actions.submit()
