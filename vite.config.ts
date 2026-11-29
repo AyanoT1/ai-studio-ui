@@ -4,8 +4,8 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
-const uiComponentCount = readdirSync(path.resolve(__dirname, './src/components/ui')).filter((f) =>
-  f.endsWith('.tsx')
+const uiComponentCount = readdirSync(path.resolve(__dirname, './src/components/ui')).filter(
+  (f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx')
 ).length
 
 export default defineConfig({

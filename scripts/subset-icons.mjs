@@ -35,7 +35,10 @@ const UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Geck
 function walk(dir) {
   return readdirSync(dir).flatMap((f) => {
     const p = join(dir, f)
-    return statSync(p).isDirectory() ? walk(p) : /\.(tsx?|mts)$/.test(f) ? [p] : []
+    if (statSync(p).isDirectory()) {
+      return f === '__tests__' || p === join(SRC, 'test') ? [] : walk(p)
+    }
+    return /\.(tsx?|mts)$/.test(f) && !/\.test\.(tsx?|mts)$/.test(f) ? [p] : []
   })
 }
 

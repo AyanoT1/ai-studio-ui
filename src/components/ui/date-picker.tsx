@@ -12,6 +12,8 @@ export type { DateRange }
 const fmtDay = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
 const fmtShort = new Intl.DateTimeFormat(undefined, { day: 'numeric', month: 'short' })
 
+const NOOP_RANGE_SELECT = () => {}
+
 function startOfDay(d: Date) {
   const x = new Date(d)
   x.setHours(0, 0, 0, 0)
@@ -270,6 +272,7 @@ export function DateRangePicker({
               mode="range"
               numberOfMonths={narrow ? 1 : 2}
               selected={displayedRange}
+              onSelect={NOOP_RANGE_SELECT}
               defaultMonth={value?.from ? new Date(value.from.getFullYear(), value.from.getMonth() - (!narrow && (!value.to || value.to.getMonth() === value.from.getMonth()) ? 1 : 0), 1) : undefined}
               onDayClick={handleDayClick}
               onDayMouseEnter={(day) => {

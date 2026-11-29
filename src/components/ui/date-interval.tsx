@@ -18,6 +18,13 @@ import { MEDIA, useMediaQuery } from '@/lib/use-media-query'
 /* Date math helpers                                                           */
 /* -------------------------------------------------------------------------- */
 
+/**
+ * Passing `onSelect` puts DayPicker v10's `useRange` into controlled mode so it
+ * always reflects our `selected` prop (including resets to `undefined` or a
+ * single `from` endpoint), while `onDayClick` drives our exact state machine.
+ */
+const NOOP_RANGE_SELECT = () => {}
+
 function startOfDay(d: Date): Date {
   const x = new Date(d)
   x.setHours(0, 0, 0, 0)
@@ -224,6 +231,7 @@ export function DateIntervalPicker({
                   mode="range"
                   numberOfMonths={narrow ? 1 : 2}
                   selected={popoverSelected}
+                  onSelect={NOOP_RANGE_SELECT}
                   defaultMonth={value.from}
                   disabled={disableFuture ? { after: today } : undefined}
                   onDayClick={handlePopoverDayClick}
@@ -528,13 +536,19 @@ export function DateSpanCalendar({
     setHovered(undefined)
   }
 
-  // Live hover preview while selecting the second date.
+  // Live hover preview while completing an open-ended span.
   const previewRange: DateRange | undefined = React.useMemo(() => {
-    if (picking !== 'end' || !value?.from || value?.to || !hovered) return undefined
-    const f = startOfDay(value.from)
+    if (!hovered) return undefined
     const h = startOfDay(hovered)
-    if (h.getTime() < f.getTime()) return undefined
-    return { from: f, to: h }
+    if (picking === 'end' && value?.from && !value?.to) {
+      const f = startOfDay(value.from)
+      return h.getTime() >= f.getTime() ? { from: f, to: h } : undefined
+    }
+    if (picking === 'start' && !value?.from && value?.to) {
+      const t = startOfDay(value.to)
+      return h.getTime() <= t.getTime() ? { from: h, to: t } : undefined
+    }
+    return undefined
   }, [hovered, picking, value])
 
   const spanCount = React.useMemo(() => {
@@ -545,9 +559,11 @@ export function DateSpanCalendar({
 
   const spanLabel =
     spanCount === null
-      ? picking === 'end' && value?.from
-        ? `Pick ${endLabel.toLowerCase()} date`
-        : `Pick ${startLabel.toLowerCase()} date`
+      ? picking === 'start'
+        ? `Pick ${startLabel.toLowerCase()} date`
+        : picking === 'end' || (value?.from && !value?.to)
+          ? `Pick ${endLabel.toLowerCase()} date`
+          : `Pick ${startLabel.toLowerCase()} date`
       : unit === 'nights'
         ? `${spanCount} ${spanCount === 1 ? 'night' : 'nights'}`
         : `${spanCount} ${spanCount === 1 ? 'day' : 'days'}`
@@ -566,8 +582,8 @@ export function DateSpanCalendar({
       }}
     >
       {/* Outbound -> Inbound endpoint bar */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:w-auto sm:flex-1 sm:grid-cols-[1fr_auto_1fr] sm:items-center">
           <button
             type="button"
             aria-pressed={picking === 'start'}
@@ -576,12 +592,12 @@ export function DateSpanCalendar({
               setPicking((cur) => (cur === 'start' ? null : 'start'))
             }}
             className={cn(
-              'flex min-w-0 cursor-pointer flex-col rounded-xl bg-field px-3 py-2 text-left transition-all outline-none',
+              'flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-xl bg-field px-3 py-2 text-left transition-all outline-none',
               'hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-primary-ink',
               picking === 'start' ? 'ring-2 ring-primary-ink' : 'ring-1 ring-outline-variant/80'
             )}
           >
-            <span className="type-label text-on-surface-muted">{startLabel}</span>
+            <span className="type-label truncate text-on-surface-muted">{startLabel}</span>
             <span className={cn('truncate text-[13px] font-semibold tabular-nums', value?.from ? 'text-on-surface' : 'text-on-surface-muted')}>
               {fmtEndpoint(value?.from)}
             </span>
@@ -599,19 +615,19 @@ export function DateSpanCalendar({
               setPicking((cur) => (cur === 'end' ? null : 'end'))
             }}
             className={cn(
-              'flex min-w-0 cursor-pointer flex-col rounded-xl bg-field px-3 py-2 text-left transition-all outline-none',
+              'flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-xl bg-field px-3 py-2 text-left transition-all outline-none',
               'hover:bg-field-hover focus-visible:ring-2 focus-visible:ring-primary-ink',
               picking === 'end' ? 'ring-2 ring-primary-ink' : 'ring-1 ring-outline-variant/80'
             )}
           >
-            <span className="type-label text-on-surface-muted">{endLabel}</span>
+            <span className="type-label truncate text-on-surface-muted">{endLabel}</span>
             <span className={cn('truncate text-[13px] font-semibold tabular-nums', value?.to ? 'text-on-surface' : 'text-on-surface-muted')}>
               {fmtEndpoint(value?.to)}
             </span>
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-start">
           <Badge variant={spanCount !== null ? 'tonal' : 'surface'} className="tabular-nums">
             {spanLabel}
           </Badge>
@@ -635,17 +651,23 @@ export function DateSpanCalendar({
       {/* Inline 2-month (desktop) / 1-month (phone) calendar */}
       <div
         onMouseLeave={() => setHovered(undefined)}
-        className="flex justify-center overflow-x-auto rounded-2xl bg-surface-container/60 p-3 ring-1 ring-outline-variant/60"
+        className="flex justify-center overflow-x-auto rounded-2xl bg-surface-container/60 p-2 ring-1 ring-outline-variant/60 sm:p-3"
       >
         <Calendar
           mode="range"
           numberOfMonths={narrow ? 1 : 2}
           selected={previewRange ?? value}
+          onSelect={NOOP_RANGE_SELECT}
           defaultMonth={value?.from ?? minDate}
           disabled={minDate ? { before: minDate } : undefined}
           onDayClick={handleDayClick}
           onDayMouseEnter={(day) => {
-            if (picking === 'end' && value?.from && !value?.to) setHovered(day)
+            if (
+              (picking === 'end' && value?.from && !value?.to) ||
+              (picking === 'start' && !value?.from && value?.to)
+            ) {
+              setHovered(day)
+            }
           }}
         />
       </div>

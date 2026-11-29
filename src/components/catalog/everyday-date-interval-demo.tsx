@@ -12,14 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 export function DateIntervalDemo() {
   const [tripPreset, setTripPreset] = React.useState<'trip' | 'pto'>('trip')
-  const [tripSpan, setTripSpan] = React.useState<DateRange | undefined>(() => {
-    const start = new Date()
-    start.setHours(0, 0, 0, 0)
-    start.setDate(start.getDate() + 3)
-    const end = new Date(start)
-    end.setDate(end.getDate() + 5)
-    return { from: start, to: end }
-  })
+  const [tripSpan, setTripSpan] = React.useState<DateRange | undefined>(undefined)
   const [interval, setInterval] = React.useState<DateRange>(() => buildIntervalWindow('7d'))
   const [rule, setRule] = React.useState<RecurrenceRule>({
     every: 1,
