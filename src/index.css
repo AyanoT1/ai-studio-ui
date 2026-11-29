@@ -853,6 +853,56 @@ body,
 .m3-pop[data-state="closed"] {
   animation: m3-pop-out 110ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }
+/* Sidebar nav lists scroll with a hidden scrollbar (a classic scrollbar would eat the
+   46px collapsed rail). Where scroll-driven animations exist, the edges fade only
+   on the side that has more content, so overflow is still visible. */
+@property --nav-fade-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --nav-fade-bottom {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+.nav-scroll {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.nav-scroll::-webkit-scrollbar {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .nav-scroll {
+    mask-image: linear-gradient(
+      to bottom,
+      transparent 0,
+      #000 var(--nav-fade-top),
+      #000 calc(100% - var(--nav-fade-bottom)),
+      transparent 100%
+    );
+    animation: nav-scroll-fade linear both;
+    animation-timeline: scroll(self);
+  }
+}
+@keyframes nav-scroll-fade {
+  0% {
+    --nav-fade-top: 0px;
+    --nav-fade-bottom: 24px;
+  }
+  6% {
+    --nav-fade-top: 24px;
+  }
+  94% {
+    --nav-fade-bottom: 24px;
+  }
+  100% {
+    --nav-fade-top: 24px;
+    --nav-fade-bottom: 0px;
+  }
+}
 /* The info banner is filled with yellow on light/hybrid, so a solid-yellow action
    would vanish into it. Inside it, primary actions use the control pair instead:
    graphite + yellow on light/hybrid, and still yellow on dark (where the fill is faint). */

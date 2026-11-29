@@ -46,3 +46,32 @@ export const LIBRARY_CATEGORY_COUNTS: Record<LibraryCategory, number> = {
   Structured: 1,
   Reasoning: 1,
 }
+
+/**
+ * Sample "Recent" history for the sidebar. Fake data: it exists so the nav
+ * overflows and the sidebar scroll path is exercised until real history lands.
+ */
+export const RECENT_PROMPTS: ReadonlyArray<{ id: string; title: string }> = [
+  'Coolant loop B swap checklist',
+  'Summarize Valley IV shift log',
+  'Originium stock forecast Q1',
+  'Draft supplier email — Ferrium',
+  'Explain AIC power grid math',
+  'Translate safety notice (JP)',
+  'Refactor composer reducer',
+  'Outpost 7 logistics plan',
+  'Zod schema for work orders',
+  'Incident report: hall 3 trip',
+  'Name ideas for drone fleet',
+  'SQL: overdue maintenance',
+  'Compare ECharts vs uPlot',
+  'Weekly ops digest template',
+  'Regex for asset tags',
+  'Onboarding guide for techs',
+  'Rewrite release notes 2.4',
+  'Budget variance explainer',
+  'Map legend copy review',
+  'Haiku about conveyor belts',
+  'Shift handoff summary',
+  'Explain TanStack pinning',
+].map((title, i) => ({ id: `recent-${i}`, title }))

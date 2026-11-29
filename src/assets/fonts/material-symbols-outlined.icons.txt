@@ -77,6 +77,7 @@ graphic_eq
 group
 groups
 help_outline
+history
 image
 inbox
 info

@@ -15,7 +15,7 @@ import {
   type SidebarMorphState,
 } from '@/lib/sidebar-morph'
 import type { NavSection } from '@/types/studio'
-import { UI_COMPONENT_COUNT } from '@/data/navigation'
+import { RECENT_PROMPTS, UI_COMPONENT_COUNT } from '@/data/navigation'
 import { PROFILE } from '@/data/profile'
 import {
   THEME_ICONS,
@@ -75,7 +75,7 @@ const CARD_PLATE_H = 280 // Fixed constant > max deck height across all densitie
 const CARD_CUT = PILL_CUT_X + CARD_BORDER_OUTSET // 24px
 
 const ROW_BASE =
-  'relative flex h-(--nav-row-h) w-full cursor-pointer items-center whitespace-nowrap rounded-full text-[13.5px] font-medium'
+  'relative flex h-(--nav-row-h) w-full shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full text-[13.5px] font-medium'
 const ICON_SLOT = 'relative z-10 inline-flex h-full w-[44px] shrink-0 items-center justify-center'
 const DECK_ICON_SLOT = 'inline-flex h-full w-[36px] shrink-0 items-center justify-center'
 const ROW_IDLE = 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
@@ -200,6 +200,11 @@ export const Sidebar = memo(function Sidebar({
   // and forced layout reads so open & close feel like one continuous physical glide.
   const mainNavRef = useRef<HTMLElement | null>(null)
   const subNavRef = useRef<HTMLElement | null>(null)
+  // Nav lists scroll at rest. During the collapse/expand morph they must paint past the
+  // rail (overflow visible), so their scroll offsets are captured and held as a margin.
+  const navScrollRef = useRef<{ main: number; sub: number } | null>(null)
+  // How far the held offset had to shrink to fit the new layout; glided out during the morph.
+  const navShiftRef = useRef<{ main: number; sub: number } | null>(null)
   const prevMenuOpenRef = useRef<boolean>(menuOpen)
   const menuSlideRef = useRef<{
     dir: 'open' | 'close'
@@ -375,6 +380,10 @@ export const Sidebar = memo(function Sidebar({
     if (!morphActions || inDrawer) return
     const participant: MorphParticipant = {
       capture: () => {
+        navScrollRef.current = {
+          main: mainNavRef.current?.scrollTop ?? 0,
+          sub: subNavRef.current?.scrollTop ?? 0,
+        }
         const aside = asideRef.current
         if (!aside) return
         const rects = new Map<string, DOMRect>()
@@ -446,8 +455,25 @@ export const Sidebar = memo(function Sidebar({
           flipEntries,
           isCollapsed: collapsedRef.current,
         }
+
+        // The rail's scroll range differs between widths; hold an offset the new layout can show.
+        const held = navScrollRef.current
+        if (held) {
+          const room = (el: HTMLElement | null) => (el ? Math.max(0, el.scrollHeight - el.clientHeight) : 0)
+          const fit = {
+            main: Math.min(held.main, room(mainNavRef.current)),
+            sub: Math.min(held.sub, room(subNavRef.current)),
+          }
+          navShiftRef.current = { main: held.main - fit.main, sub: held.sub - fit.sub }
+          navScrollRef.current = fit
+        }
       },
       write: () => {
+        const held = navScrollRef.current
+        if (held) {
+          if (mainNavRef.current) mainNavRef.current.style.marginTop = `${-held.main}px`
+          if (subNavRef.current) subNavRef.current.style.marginTop = `${-held.sub}px`
+        }
         const plan = readPlanRef.current
         readPlanRef.current = null
         const aside = asideRef.current
@@ -459,6 +485,20 @@ export const Sidebar = memo(function Sidebar({
           fill: 'both',
         }
         const anims: Animation[] = []
+
+        // Glide the nav list from its old scroll position to the clamped one with the morph
+        // (animates `translate`, so it composes with the menu slide's `transform`).
+        const shift = navShiftRef.current
+        navShiftRef.current = null
+        if (shift) {
+          // Only the visible list; the hidden one is parked off-canvas with `translate`.
+          const subVisible = prevMenuOpenRef.current
+          const el = subVisible ? subNavRef.current : mainNavRef.current
+          const dy = subVisible ? shift.sub : shift.main
+          if (el && dy > 0 && typeof el.animate === 'function') {
+            anims.push(el.animate([{ translate: `0 ${-dy}px` }, { translate: '0 0' }], { ...opts, fill: 'backwards' }))
+          }
+        }
         const { fromEdge, toEdge, fromShift, toShift, firstCardH, lastCardH, flipEntries, isCollapsed } = plan
 
         // 1. Single rectangular clip for top header + CTA + nav stack (free hardware scissor).
@@ -614,6 +654,23 @@ export const Sidebar = memo(function Sidebar({
     return morphActions.registerParticipant(participant)
   }, [inDrawer, morphActions])
 
+  useLayoutEffect(() => {
+    if (morphing) return
+    const saved = navScrollRef.current
+    navScrollRef.current = null
+    if (!saved) return
+    for (const [el, top] of [
+      [mainNavRef.current, saved.main],
+      [subNavRef.current, saved.sub],
+    ] as const) {
+      if (!el) continue
+      el.style.marginTop = ''
+      el.scrollTop = top
+    }
+  }, [morphing])
+
+  const navScrollClass = morphing ? undefined : 'nav-scroll -mx-2.5 px-2.5'
+
   const rowIdleClass = cn(ROW_BASE, !morphing && 'transition-colors duration-100', ROW_IDLE)
   const rowActiveClass = cn(ROW_BASE, morphing ? 'text-on-nav-active' : ROW_ACTIVE)
 
@@ -763,8 +820,8 @@ export const Sidebar = memo(function Sidebar({
               {/* Sliding navigation stack: root menu ⇄ drill-down sub-menu */}
               <div
                 className={cn(
-                  'relative -mx-2.5 grid flex-1 px-2.5',
-                  morphing ? 'overflow-visible' : 'overflow-hidden'
+                  'relative -mx-2.5 grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)] px-2.5',
+                  morphing ? 'overflow-x-visible overflow-y-clip' : 'overflow-hidden'
                 )}
               >
                 <nav
@@ -772,7 +829,8 @@ export const Sidebar = memo(function Sidebar({
                   aria-label="Main"
                   inert={menuOpen}
                   className={cn(
-                    'flex min-w-0 flex-col gap-0.5 [contain:layout_style] will-change-[transform,opacity] [grid-area:1/1]',
+                    'flex min-h-0 min-w-0 flex-col gap-0.5 [contain:layout_style] will-change-[transform,opacity] [grid-area:1/1]',
+                    navScrollClass,
                     menuOpen ? 'pointer-events-none -translate-x-[32%] opacity-0' : 'translate-x-0 opacity-100'
                   )}
                 >
@@ -830,7 +888,7 @@ export const Sidebar = memo(function Sidebar({
 
                   <div
                     data-morph-divider={morphing ? '' : undefined}
-                    className={cn('my-2.5 h-px origin-left bg-outline-variant/70', morphing && 'will-change-transform')}
+                    className={cn('my-2.5 h-px shrink-0 origin-left bg-outline-variant/70', morphing && 'will-change-transform')}
                   />
 
                   <Tooltip content={hasApiKey ? 'API key connected' : 'Get / set API key'} side="right">
@@ -851,6 +909,36 @@ export const Sidebar = memo(function Sidebar({
                       </span>
                     </button>
                   </Tooltip>
+
+                  <span
+                    aria-hidden={collapsed || undefined}
+                    className={cn(
+                      // Keeps its height in the rail (fades only) so collapsing never shifts the rows below it.
+                      'shrink-0 overflow-hidden whitespace-nowrap px-3.5 pb-1 pt-3 type-label text-on-surface-muted transition-opacity duration-180',
+                      collapsed ? 'opacity-0' : 'opacity-100'
+                    )}
+                  >
+                    Recent
+                  </span>
+                  {RECENT_PROMPTS.map((prompt) =>
+                    withTooltip(
+                      prompt.id,
+                      prompt.title,
+                      <button
+                        type="button"
+                        onClick={() => onSelectSection('chat')}
+                        aria-label={collapsed ? prompt.title : undefined}
+                        className={cn(rowIdleClass, morphing ? 'overflow-visible' : 'overflow-hidden')}
+                      >
+                        <span className={ICON_SLOT}>
+                          <Icon name="history" size={18} />
+                        </span>
+                        <span aria-hidden={collapsed || undefined} className={labelSlot}>
+                          <span className="flex-1 truncate text-left text-[13px]">{prompt.title}</span>
+                        </span>
+                      </button>
+                    )
+                  )}
                 </nav>
 
                 {shownMenu && (
@@ -859,7 +947,8 @@ export const Sidebar = memo(function Sidebar({
                     aria-label={shownMenu.title}
                     inert={!menuOpen}
                     className={cn(
-                      'flex min-w-0 flex-col gap-0.5 [contain:layout_style] will-change-[transform,opacity] [grid-area:1/1]',
+                      'flex min-h-0 min-w-0 flex-col gap-0.5 [contain:layout_style] will-change-[transform,opacity] [grid-area:1/1]',
+                      navScrollClass,
                       menuOpen ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-full opacity-0'
                     )}
                   >
@@ -886,7 +975,7 @@ export const Sidebar = memo(function Sidebar({
                     <span
                       aria-hidden={collapsed || undefined}
                       className={cn(
-                        'overflow-hidden whitespace-nowrap px-3.5 type-label text-on-surface-muted transition-opacity duration-180',
+                        'shrink-0 overflow-hidden whitespace-nowrap px-3.5 type-label text-on-surface-muted transition-opacity duration-180',
                         collapsed ? 'h-0 py-0 opacity-0' : 'pb-1 pt-1.5 opacity-100'
                       )}
                     >
