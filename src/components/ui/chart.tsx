@@ -1,6 +1,7 @@
 import * as React from 'react'
 import type { EChartsCoreOption, EChartsType } from 'echarts/core'
 import { cn } from '@/lib/utils'
+import { isSidebarMorphing } from '@/lib/sidebar-morph'
 
 /** ECharts is ~600 kB; it loads on the first chart mount, not with the app. */
 const loadEngine = () => import('./chart-engine')
@@ -92,11 +93,15 @@ export function Chart({ option, height = 280, ariaLabel, className }: ChartProps
     let instance: EChartsType | undefined
     let ro: ResizeObserver | undefined
     let resizeTimer: number | null = null
+    let lastW = 0
+    let lastH = 0
     loadEngine().then(({ echarts }) => {
       if (disposed || !ref.current) return
       const el = ref.current
       const initIfSized = () => {
         if (disposed || instance || el.clientWidth === 0 || el.clientHeight === 0) return
+        lastW = el.clientWidth
+        lastH = el.clientHeight
         instance = echarts.init(el, undefined, { renderer: 'canvas' })
         setChart(instance)
       }
@@ -105,14 +110,22 @@ export function Chart({ option, height = 280, ariaLabel, className }: ChartProps
           initIfSized()
           return
         }
-        if (el.clientWidth === 0 || el.clientHeight === 0) return
+        const w = el.clientWidth
+        const h = el.clientHeight
+        if (w === 0 || h === 0 || (w === lastW && h === lastH)) return
         if (resizeTimer !== null) window.clearTimeout(resizeTimer)
+        const delay = isSidebarMorphing() ? 480 : 120
         resizeTimer = window.setTimeout(() => {
           resizeTimer = null
-          if (!disposed && instance && el.clientWidth > 0 && el.clientHeight > 0) {
+          if (disposed || !instance) return
+          const nw = el.clientWidth
+          const nh = el.clientHeight
+          if (nw > 0 && nh > 0 && (nw !== lastW || nh !== lastH)) {
+            lastW = nw
+            lastH = nh
             instance.resize()
           }
-        }, 120)
+        }, delay)
       })
       ro.observe(el)
       initIfSized()

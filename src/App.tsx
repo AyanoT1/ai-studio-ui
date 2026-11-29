@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   CATALOG_SUBNAV,
   LIBRARY_CATEGORY_COUNTS,
@@ -20,6 +20,8 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { BrandMark, ProfileAvatar, Sidebar, type SidebarSubMenu } from '@/components/Sidebar'
+import { WorkspaceSheet } from '@/components/WorkspaceSheet'
+import { SidebarMorphProvider, useSidebarMorphActions } from '@/lib/sidebar-morph'
 import { PROFILE } from '@/data/profile'
 import { MEDIA, useMediaQuery } from '@/lib/use-media-query'
 import { ComponentCatalogView } from '@/components/ComponentCatalogView'
@@ -81,7 +83,7 @@ function useOpenedOnce(open: boolean) {
 
 const SUBMENU_SECTIONS: NavSection[] = ['catalog', 'library']
 
-function AnimatedView({ animate, children }: { animate: boolean; children: ReactNode }) {
+const AnimatedView = memo(function AnimatedView({ animate, children }: { animate: boolean; children: ReactNode }) {
   const [animateOnMount] = useState(animate)
   const [entering, setEntering] = useState(animate)
   useEffect(() => {
@@ -100,9 +102,17 @@ function AnimatedView({ animate, children }: { animate: boolean; children: React
       {children}
     </div>
   )
-}
+})
 
 export default function App() {
+  return (
+    <SidebarMorphProvider>
+      <AppShell />
+    </SidebarMorphProvider>
+  )
+}
+
+function AppShell() {
   const [accent, setAccent] = useState<ThemeAccent>(loadAccent)
   const [density, setDensity] = useState<Density>(() =>
     localStorage.getItem(STORAGE_KEY_DENSITY) === 'compact' ? 'compact' : 'comfortable'
@@ -115,16 +125,21 @@ export default function App() {
   const isPhone = useMediaQuery(MEDIA.phone)
   const isCompact = useMediaQuery(MEDIA.compact)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.matchMedia(MEDIA.compact).matches)
+  const sidebarCollapsedRef = useRef(sidebarCollapsed)
+  sidebarCollapsedRef.current = sidebarCollapsed
+  const morphActions = useSidebarMorphActions()
   const [rightPanelOpen, setRightPanelOpen] = useState(() => !window.matchMedia(MEDIA.compact).matches)
   const [navOpen, setNavOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   useEffect(() => {
+    morphActions?.cancelMorph()
     setSidebarCollapsed(isCompact)
     setRightPanelOpen(!isCompact)
-  }, [isCompact])
+  }, [isCompact, morphActions])
   useEffect(() => {
-    if (!isPhone) setNavOpen(false)
-  }, [isPhone])
+    if (isPhone) morphActions?.cancelMorph()
+    else setNavOpen(false)
+  }, [isPhone, morphActions])
 
   const [activeSection, setActiveSection] = useState<NavSection>('catalog')
   const visitedSections = useRef(new Set<NavSection>())
@@ -270,7 +285,11 @@ export default function App() {
     [navigate]
   )
 
-  const toggleSidebar = useCallback(() => setSidebarCollapsed((c) => !c), [])
+  const toggleSidebar = useCallback(() => {
+    const next = !sidebarCollapsedRef.current
+    morphActions?.triggerToggle(next)
+    setSidebarCollapsed(next)
+  }, [morphActions])
   const closeNav = useCallback(() => setNavOpen(false), [])
   const navigateFromDrawer = useCallback(
     (section: NavSection) => {
@@ -362,11 +381,7 @@ export default function App() {
     [navigate, notify, theme]
   )
 
-  const mainClassName = cn(
-    'hybrid-workspace flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface',
-    theme !== 'hybrid' && 'ring-1 ring-outline-variant',
-    isPhone ? 'rounded-t-3xl pb-[env(safe-area-inset-bottom)]' : 'my-2 mr-2 rounded-3xl'
-  )
+  const isHybrid = theme === 'hybrid'
 
   return (
     <TooltipProvider>
@@ -442,21 +457,22 @@ export default function App() {
 
         {/* Center Elevated Workspace Sheet (+ docked RunSettingsPanel when in Chat) */}
         {activeSection === 'chat' ? (
-          <Suspense fallback={<main className={mainClassName} />}>
+          <Suspense fallback={<WorkspaceSheet isPhone={isPhone} isHybrid={isHybrid}>{null}</WorkspaceSheet>}>
             <ChatWorkbenchView
               apiKey={apiKey}
+              isPhone={isPhone}
+              isHybrid={isHybrid}
               isCompact={isCompact}
               rightPanelOpen={rightPanelOpen}
               onRightPanelOpenChange={setRightPanelOpen}
               onOpenCodeDialog={openCodeDialog}
               onNotify={notify}
               pendingAction={pendingChatAction}
-              mainClassName={mainClassName}
               animate={isFirstVisit}
             />
           </Suspense>
         ) : (
-          <main className={mainClassName}>
+          <WorkspaceSheet isPhone={isPhone} isHybrid={isHybrid}>
             <AnimatedView key={activeSection} animate={isFirstVisit}>
               <Suspense fallback={null}>
                 {activeSection === 'catalog' && (
@@ -480,7 +496,7 @@ export default function App() {
                 )}
               </Suspense>
             </AnimatedView>
-          </main>
+          </WorkspaceSheet>
         )}
 
         {/* Modals: each mounts on first open (code-split), then stays for its exit animation. */}

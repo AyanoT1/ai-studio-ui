@@ -1,8 +1,18 @@
-import { Fragment, memo, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { Fragment, memo, useEffect, useRef, type ReactNode } from 'react'
 import { cn } from '@/lib/utils'
 import { Icon } from '@/components/ui/icon'
 import { Tooltip } from '@/components/ui/tooltip'
 import { HudRailDecor } from '@/components/HudRailDecor'
+import {
+  MORPH_EASE,
+  MORPH_MS,
+  SIDEBAR_DELTA_W,
+  SIDEBAR_EXPANDED_W,
+  useSidebarMorphActions,
+  useSidebarMorphState,
+  type MorphParticipant,
+  type SidebarMorphState,
+} from '@/lib/sidebar-morph'
 import type { NavSection } from '@/types/studio'
 import { UI_COMPONENT_COUNT } from '@/data/navigation'
 import { PROFILE } from '@/data/profile'
@@ -54,20 +64,65 @@ const NAV_ITEMS: Array<{
   { id: 'library', label: 'My Library', icon: 'folder_open', notify: true },
 ]
 
-const ROW =
-  'relative flex h-(--nav-row-h) w-full cursor-pointer items-center overflow-hidden whitespace-nowrap rounded-full text-[13.5px] font-medium transition-colors duration-100'
-const ICON_SLOT = 'inline-flex h-full w-[44px] shrink-0 items-center justify-center'
+// Root font-size is 14px (1rem = 14px), so px-2.5 (0.625rem × 2) = 17.5px horizontal padding.
+const RAIL_INNER_W = SIDEBAR_EXPANDED_W - 17.5 // 214.5px (exact expanded inner width)
+const COLLAPSED_INNER_W = 64 - 17.5 // 46.5px (exact collapsed inner width)
+const PILL_CUT_X = 23 // Midpoint of 46.5px collapsed circle
+const CARD_BORDER_OUTSET = 1 // Matches Tailwind ring-1 (1px outside border-box)
+const CARD_PLATE_W = RAIL_INNER_W + CARD_BORDER_OUTSET * 2 // 216.5px
+const CARD_PLATE_H = 280 // Fixed constant > max deck height across all densities (zero layout mutation in useLayoutEffect)
+const CARD_CUT = PILL_CUT_X + CARD_BORDER_OUTSET // 24px
+
+const ROW_BASE =
+  'relative flex h-(--nav-row-h) w-full cursor-pointer items-center whitespace-nowrap rounded-full text-[13.5px] font-medium'
+const ICON_SLOT = 'relative z-10 inline-flex h-full w-[44px] shrink-0 items-center justify-center'
 const DECK_ICON_SLOT = 'inline-flex h-full w-[36px] shrink-0 items-center justify-center'
 const ROW_IDLE = 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
 /** Active rows: graphite plate (light) / raised graphite (dark) with terrain lines. */
-const ROW_ACTIVE = 'topo topo-inverse bg-nav-active text-on-nav-active [--topo-size:420px]'
-
-const MORPH_MS = 380
-const MORPH_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'
+const ROW_ACTIVE_PLATE = 'topo topo-inverse bg-nav-active [--topo-size:420px]'
+const ROW_ACTIVE = `${ROW_ACTIVE_PLATE} text-on-nav-active`
+const CTA_PLATE = 'bg-primary-container inset-ring inset-ring-primary-container-edge'
 
 interface FlipSnapshot {
   rects: Map<string, DOMRect>
   cardHeight: number | null
+  edgeOffset: number
+}
+
+/**
+ * Non-overlapping 2-part GPU telescoping pill plate rendered ONLY during the 380ms morph.
+ * Left half [0, 22px] stays pinned; right half [22px, 212px] glides via translate3d(-δ, 0, 0)
+ * so semicircular caps, borders, inset-rings, and topo masks stay razor-sharp with zero reflow
+ * and zero double-alpha seams.
+ */
+function TelescopingPillPlate({ plateClass }: { plateClass: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 left-0 z-0 block"
+      style={{ width: RAIL_INNER_W }}
+    >
+      <span
+        className="absolute inset-y-0 left-0 overflow-hidden"
+        style={{ width: PILL_CUT_X }}
+      >
+        <span
+          className={cn('block h-full rounded-full', plateClass)}
+          style={{ width: RAIL_INNER_W }}
+        />
+      </span>
+      <span
+        className="absolute inset-y-0 overflow-hidden"
+        style={{ left: PILL_CUT_X, width: RAIL_INNER_W - PILL_CUT_X }}
+      >
+        <span
+          data-pill-right
+          className={cn('block h-full rounded-full will-change-transform', plateClass)}
+          style={{ width: RAIL_INNER_W, marginLeft: -PILL_CUT_X }}
+        />
+      </span>
+    </span>
+  )
 }
 
 /** Slanted twin-bar brand mark. */
@@ -78,6 +133,17 @@ export function BrandMark({ className }: { className?: string }) {
       <path d="M15.5 3H22l-5 18h-6.5z" opacity="0.55" />
     </svg>
   )
+}
+
+interface SidebarReadPlan {
+  fromEdge: number
+  toEdge: number
+  fromShift: number
+  toShift: number
+  firstCardH: number | null
+  lastCardH: number | null
+  flipEntries: Array<{ el: HTMLElement; first: DOMRect; last: DOMRect }>
+  isCollapsed: boolean
 }
 
 /** Memoized: the workbench re-renders on every keystroke; the rail has nothing to update. */
@@ -97,9 +163,24 @@ export const Sidebar = memo(function Sidebar({
   onSelectTheme,
   inDrawer = false,
 }: SidebarProps) {
+  const morphState = useSidebarMorphState()
+  const morphActions = useSidebarMorphActions()
+  const morph = inDrawer ? null : morphState
+
   const asideRef = useRef<HTMLElement | null>(null)
+  const upperClipRef = useRef<HTMLDivElement | null>(null)
+  const upperCounterRef = useRef<HTMLDivElement | null>(null)
   const bottomCardRef = useRef<HTMLDivElement | null>(null)
+  const cardBrRef = useRef<HTMLDivElement | null>(null)
+  const cardTlRef = useRef<HTMLDivElement | null>(null)
+  const cardTrRef = useRef<HTMLDivElement | null>(null)
+  const deckClipRef = useRef<HTMLDivElement | null>(null)
+  const deckCounterRef = useRef<HTMLDivElement | null>(null)
   const flipSnapshotRef = useRef<FlipSnapshot | null>(null)
+  const readPlanRef = useRef<SidebarReadPlan | null>(null)
+  const collapsedRef = useRef(collapsed)
+  collapsedRef.current = collapsed
+  const animsRef = useRef<Animation[]>([])
 
   // Keep the last sub-menu mounted while it slides back out.
   const lastMenuRef = useRef<NavSection | null>(openMenu)
@@ -114,78 +195,259 @@ export const Sidebar = memo(function Sidebar({
   prevCollapsedRef.current = collapsed
   const bloom = justExpanded ? 'sidebar-bloom-in' : undefined
 
-  const captureFlipSnapshot = () => {
-    const aside = asideRef.current
-    if (!aside) return
-    const rects = new Map<string, DOMRect>()
-    aside.querySelectorAll<HTMLElement>('[data-flip]').forEach((el) => {
-      const id = el.dataset.flip
-      if (id) rects.set(id, el.getBoundingClientRect())
-    })
-    const cardHeight = bottomCardRef.current ? bottomCardRef.current.getBoundingClientRect().height : null
-    flipSnapshotRef.current = { rects, cardHeight }
-  }
+  // Register coordinated capture/read/write/cancel hooks with SidebarMorphProvider so
+  // Sidebar and WorkspaceSheet batch ALL reads before ALL writes (1 single layout flush at t=0!).
+  useEffect(() => {
+    if (!morphActions || inDrawer) return
+    const participant: MorphParticipant = {
+      capture: () => {
+        const aside = asideRef.current
+        if (!aside) return
+        const rects = new Map<string, DOMRect>()
+        aside.querySelectorAll<HTMLElement>('[data-flip]').forEach((el) => {
+          const id = el.dataset.flip
+          if (id) rects.set(id, el.getBoundingClientRect())
+        })
 
-  const handleToggleCollapse = () => {
-    if (!inDrawer) captureFlipSnapshot()
-    onToggleCollapse()
-  }
+        let cardHeight: number | null = null
+        const card = bottomCardRef.current
+        if (card) {
+          const cardRect = card.getBoundingClientRect()
+          const tl = cardTlRef.current
+          if (tl) {
+            const liveTop = tl.getBoundingClientRect().top + CARD_BORDER_OUTSET
+            cardHeight = Math.max(44, cardRect.bottom - liveTop)
+          } else {
+            cardHeight = cardRect.height
+          }
+        }
 
-  // Shared-element WAAPI FLIP: physically glide Theme icon, GitHub icon, Profile Avatar,
-  // and Settings gear from their old 2D coordinates into their new vertical/horizontal seats
-  // in exact lockstep with the 380ms rail width glide, while smoothly morphing the bottom card height.
-  useLayoutEffect(() => {
-    const snap = flipSnapshotRef.current
-    flipSnapshotRef.current = null
-    const aside = asideRef.current
-    if (!snap || !aside || inDrawer) return
-    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+        const liveEdge = morphActions.getLiveEdgeOffset()
+        const edgeOffset =
+          liveEdge !== null
+            ? liveEdge
+            : aside.getBoundingClientRect().width > 148
+              ? SIDEBAR_DELTA_W
+              : 0
 
-    const opts: KeyframeAnimationOptions = { duration: MORPH_MS, easing: MORPH_EASE }
+        flipSnapshotRef.current = { rects, cardHeight, edgeOffset }
+      },
+      read: (m: SidebarMorphState) => {
+        const snap = flipSnapshotRef.current
+        flipSnapshotRef.current = null
+        const aside = asideRef.current
+        if (!aside) {
+          readPlanRef.current = null
+          return
+        }
 
-    // 1. Smoothly morph bottom deck container height alongside the width glide.
-    const card = bottomCardRef.current
-    if (card && snap.cardHeight !== null) {
-      const nextHeight = card.getBoundingClientRect().height
-      if (Math.abs(snap.cardHeight - nextHeight) > 1 && typeof card.animate === 'function') {
-        card.animate(
-          [
-            { height: `${snap.cardHeight}px`, overflow: 'hidden' },
-            { height: `${nextHeight}px`, overflow: 'hidden' },
-          ],
-          opts
-        )
-      }
+        const toEdge = m.dir === 'collapsing' ? 0 : SIDEBAR_DELTA_W
+        const fromEdge = snap
+          ? snap.edgeOffset
+          : m.dir === 'collapsing'
+            ? SIDEBAR_DELTA_W
+            : 0
+
+        const flipEntries: Array<{ el: HTMLElement; first: DOMRect; last: DOMRect }> = []
+        if (snap) {
+          aside.querySelectorAll<HTMLElement>('[data-flip]').forEach((el) => {
+            const id = el.dataset.flip
+            if (!id || typeof el.animate !== 'function') return
+            const first = snap.rects.get(id)
+            if (!first) return
+            flipEntries.push({ el, first, last: el.getBoundingClientRect() })
+          })
+        }
+
+        const card = bottomCardRef.current
+        const lastCardH = card ? card.getBoundingClientRect().height : null
+
+        readPlanRef.current = {
+          fromEdge,
+          toEdge,
+          fromShift: SIDEBAR_DELTA_W - fromEdge,
+          toShift: SIDEBAR_DELTA_W - toEdge,
+          firstCardH: snap?.cardHeight ?? lastCardH,
+          lastCardH,
+          flipEntries,
+          isCollapsed: collapsedRef.current,
+        }
+      },
+      write: () => {
+        const plan = readPlanRef.current
+        readPlanRef.current = null
+        const aside = asideRef.current
+        if (!plan || !aside) return
+
+        const opts: KeyframeAnimationOptions = {
+          duration: MORPH_MS,
+          easing: MORPH_EASE,
+          fill: 'both',
+        }
+        const anims: Animation[] = []
+        const { fromEdge, toEdge, fromShift, toShift, firstCardH, lastCardH, flipEntries, isCollapsed } = plan
+
+        // 1. Single rectangular clip for top header + CTA + nav stack (free hardware scissor).
+        const uClip = upperClipRef.current
+        const uCounter = upperCounterRef.current
+        if (uClip && uCounter && typeof uClip.animate === 'function') {
+          anims.push(
+            uClip.animate(
+              [
+                { transform: `translate3d(${-fromShift}px, 0, 0)` },
+                { transform: `translate3d(${-toShift}px, 0, 0)` },
+              ],
+              opts
+            ),
+            uCounter.animate(
+              [
+                { transform: `translate3d(${fromShift}px, 0, 0)` },
+                { transform: `translate3d(${toShift}px, 0, 0)` },
+              ],
+              opts
+            )
+          )
+        }
+
+        // 2. Telescoping pill right semicircular caps (Create prompt + active nav/submenu row).
+        aside.querySelectorAll<HTMLElement>('[data-pill-right]').forEach((el) => {
+          if (typeof el.animate !== 'function') return
+          anims.push(
+            el.animate(
+              [
+                { transform: `translate3d(${-fromShift}px, 0, 0)` },
+                { transform: `translate3d(${-toShift}px, 0, 0)` },
+              ],
+              opts
+            )
+          )
+        })
+
+        // 3. Nav divider horizontal scale (origin-left).
+        const divider = aside.querySelector<HTMLElement>('[data-morph-divider]')
+        if (divider && typeof divider.animate === 'function') {
+          const targetW = isCollapsed ? COLLAPSED_INNER_W : RAIL_INNER_W
+          const fromScale = (COLLAPSED_INNER_W + fromEdge) / targetW
+          const toScale = (COLLAPSED_INNER_W + toEdge) / targetW
+          anims.push(
+            divider.animate(
+              [
+                { transform: `scaleX(${fromScale})` },
+                { transform: `scaleX(${toScale})` },
+              ],
+              opts
+            )
+          )
+        }
+
+        // 4. 4-quadrant GPU-composited morphing bottom deck (fixed H=280px -> zero layout mutation).
+        const br = cardBrRef.current
+        const tl = cardTlRef.current
+        const tr = cardTrRef.current
+        if (br && tl && tr && lastCardH !== null && firstCardH !== null) {
+          const maxInnerH = CARD_PLATE_H - CARD_BORDER_OUTSET * 2
+          const fromDY = maxInnerH - firstCardH
+          const toDY = maxInnerH - lastCardH
+
+          if (typeof br.animate === 'function') {
+            anims.push(
+              br.animate(
+                [
+                  { transform: `translate3d(${-fromShift}px, 0, 0)` },
+                  { transform: `translate3d(${-toShift}px, 0, 0)` },
+                ],
+                opts
+              )
+            )
+          }
+          if (typeof tl.animate === 'function') {
+            anims.push(
+              tl.animate(
+                [
+                  { transform: `translate3d(0, ${fromDY}px, 0)` },
+                  { transform: `translate3d(0, ${toDY}px, 0)` },
+                ],
+                opts
+              )
+            )
+          }
+          if (typeof tr.animate === 'function') {
+            anims.push(
+              tr.animate(
+                [
+                  { transform: `translate3d(${-fromShift}px, ${fromDY}px, 0)` },
+                  { transform: `translate3d(${-toShift}px, ${toDY}px, 0)` },
+                ],
+                opts
+              )
+            )
+          }
+        }
+
+        // 5. Horizontal-only clip on expanded bottom-deck content so wide tracks stay inside the growing deck.
+        const dClip = deckClipRef.current
+        const dCounter = deckCounterRef.current
+        if (dClip && dCounter && !isCollapsed && typeof dClip.animate === 'function') {
+          anims.push(
+            dClip.animate(
+              [
+                { transform: `translate3d(${-fromShift}px, 0, 0)` },
+                { transform: `translate3d(${-toShift}px, 0, 0)` },
+              ],
+              opts
+            ),
+            dCounter.animate(
+              [
+                { transform: `translate3d(${fromShift}px, 0, 0)` },
+                { transform: `translate3d(${toShift}px, 0, 0)` },
+              ],
+              opts
+            )
+          )
+        }
+
+        // 6. 2D shared-element FLIP for all 5 persistent icons.
+        for (const { el, first, last } of flipEntries) {
+          const dx = first.left + first.width / 2 - (last.left + last.width / 2)
+          const dy = first.top + first.height / 2 - (last.top + last.height / 2)
+          const sx = last.width > 0 ? first.width / last.width : 1
+          const sy = last.height > 0 ? first.height / last.height : 1
+          if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.02) continue
+          anims.push(
+            el.animate(
+              [
+                { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` },
+                { transform: 'translate3d(0, 0, 0) scale(1, 1)' },
+              ],
+              opts
+            )
+          )
+        }
+
+        animsRef.current = anims
+      },
+      cancel: () => {
+        for (const a of animsRef.current) {
+          try {
+            a.cancel()
+          } catch {
+            // Ignore already-finished animation cleanup errors
+          }
+        }
+        animsRef.current = []
+      },
     }
+    return morphActions.registerParticipant(participant)
+  }, [inDrawer, morphActions])
 
-    // 2. FLIP every shared element in 2D. Because <aside> transitions width over the exact same
-    //    MORPH_MS + MORPH_EASE curve, any layout-width delta cancels algebraically with translate3d,
-    //    producing an exact straight/diagonal glide from First -> true Final with zero jump.
-    aside.querySelectorAll<HTMLElement>('[data-flip]').forEach((el) => {
-      const id = el.dataset.flip
-      if (!id || typeof el.animate !== 'function') return
-      const first = snap.rects.get(id)
-      if (!first) return
-      const last = el.getBoundingClientRect()
-      const dx = first.left + first.width / 2 - (last.left + last.width / 2)
-      const dy = first.top + first.height / 2 - (last.top + last.height / 2)
-      const sx = last.width > 0 ? first.width / last.width : 1
-      const sy = last.height > 0 ? first.height / last.height : 1
-      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5 && Math.abs(sx - 1) < 0.02) return
-      el.animate(
-        [
-          { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})` },
-          { transform: 'translate3d(0, 0, 0) scale(1, 1)' },
-        ],
-        opts
-      )
-    })
-  }, [collapsed, inDrawer])
+  const morphing = Boolean(morph && !inDrawer)
+  const rowIdleClass = cn(ROW_BASE, !morphing && 'transition-colors duration-100', ROW_IDLE)
+  const rowActiveClass = cn(ROW_BASE, morphing ? 'text-on-nav-active' : ROW_ACTIVE)
 
   // Absolute-positioned label slot inside each pill so labels glide & fade without
-  // pushing the collapsed 44px circle wider or causing mid-glide text wrap jitter.
+  // pushing the collapsed 44px circle wider or flickering ellipsis mid-glide.
   const labelSlot = cn(
-    'pointer-events-none absolute inset-y-0 left-[44px] right-3 flex items-center gap-2 whitespace-nowrap transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]',
+    'pointer-events-none absolute inset-y-0 left-[44px] z-10 flex w-[156px] items-center gap-2 whitespace-nowrap transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]',
     collapsed
       ? '-translate-x-2 opacity-0 duration-180'
       : 'translate-x-0 opacity-100 delay-[70ms] duration-[280ms]'
@@ -204,379 +466,535 @@ export const Sidebar = memo(function Sidebar({
     <aside
       ref={asideRef}
       className={cn(
-        'hybrid-dark flex h-full shrink-0 flex-col overflow-hidden bg-surface-dim px-2.5 py-2.5 text-on-surface [contain:layout_style] transition-[width] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)] select-none',
+        'hybrid-dark relative flex h-full shrink-0 flex-col text-on-surface select-none',
         inDrawer
-          ? 'w-full pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))]'
-          : collapsed
-            ? 'w-[64px]'
-            : 'w-[232px]'
+          ? 'w-full overflow-hidden bg-surface-dim pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))]'
+          : morphing
+            ? 'z-30 w-[64px] overflow-visible bg-transparent'
+            : cn(
+                'overflow-hidden bg-surface-dim [contain:layout_style]',
+                collapsed ? 'w-[64px]' : 'w-[232px]'
+              )
       )}
     >
-      {/* Top brand + collapse toggle: toggle rides the right edge smoothly into center */}
-      <div className="relative mb-3 flex h-8 items-center px-1.5">
-        <button
-          type="button"
-          tabIndex={collapsed ? -1 : undefined}
-          aria-hidden={collapsed || undefined}
-          onClick={() => onSelectSection('chat')}
+      <div
+        className={cn(
+          'relative z-10 flex h-full shrink-0 flex-col px-2.5 py-2.5',
+          inDrawer ? 'w-full' : collapsed ? 'w-[64px]' : 'w-[232px]'
+        )}
+      >
+        {/* Single rectangular clip for brand + Create prompt + nav stack during morph (0 FBOs!) */}
+        <div
           className={cn(
-            'absolute left-1.5 flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full py-1 pr-2 text-left transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none',
-            collapsed
-              ? 'pointer-events-none -translate-x-2.5 opacity-0 duration-180'
-              : 'translate-x-0 opacity-100 delay-[60ms] duration-[280ms]'
+            'flex min-h-0 flex-1 flex-col',
+            morphing && 'overflow-hidden'
           )}
+          style={morphing ? { width: RAIL_INNER_W } : undefined}
         >
-          <BrandMark className="h-5 w-5 shrink-0 text-primary-ink" />
-          <span className="type-display text-[14px] uppercase text-on-surface">
-            Tonal<span className="text-on-surface-muted">/</span>Studio
-          </span>
-        </button>
-
-        <Tooltip content={inDrawer ? 'Close navigation' : collapsed ? 'Expand navigation' : 'Collapse navigation'} side="right">
-          <button
-            type="button"
-            onClick={handleToggleCollapse}
-            aria-label={inDrawer ? 'Close navigation' : 'Toggle sidebar'}
-            className="relative z-10 ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors duration-100 hover:bg-surface-container-high hover:text-on-surface"
+          <div
+            ref={upperClipRef}
+            className={cn(
+              'flex min-h-0 flex-1 flex-col',
+              morphing && 'overflow-hidden will-change-transform'
+            )}
+            style={morphing ? { width: RAIL_INNER_W } : undefined}
           >
-            <Icon name={inDrawer ? 'close' : collapsed ? 'dock_to_right' : 'dock_to_left'} size={18} />
-          </button>
-        </Tooltip>
-      </div>
-
-      {/* Primary Pill CTA */}
-      <div className="mb-3">
-        <Tooltip content="Create new prompt" side="right">
-          <button
-            type="button"
-            onClick={onNewPrompt}
-            aria-label={collapsed ? 'Create prompt' : undefined}
-            className="relative flex h-10 w-full cursor-pointer items-center overflow-hidden whitespace-nowrap rounded-full bg-primary-container inset-ring inset-ring-primary-container-edge text-[13.5px] font-medium text-on-primary-container transition-colors duration-100 hover:bg-primary-container-hover"
-          >
-            <span className={ICON_SLOT}>
-              <Icon name="add" size={20} />
-            </span>
-            <span
-              aria-hidden={collapsed || undefined}
+            <div
+              ref={upperCounterRef}
               className={cn(
-                'pointer-events-none absolute inset-y-0 left-[44px] right-4 flex items-center whitespace-nowrap transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]',
-                collapsed
-                  ? '-translate-x-2 opacity-0 duration-180'
-                  : 'translate-x-0 opacity-100 delay-[60ms] duration-[280ms]'
+                'flex min-h-0 flex-1 flex-col',
+                morphing && 'will-change-transform'
               )}
+              style={morphing ? { width: collapsed ? COLLAPSED_INNER_W : RAIL_INNER_W } : undefined}
             >
-              Create prompt
-            </span>
-          </button>
-        </Tooltip>
-      </div>
+              {/* Top brand + collapse toggle: toggle glides smoothly along the rail's right edge */}
+              <div className="relative mb-3 flex h-8 items-center px-1.5">
+                <button
+                  type="button"
+                  tabIndex={collapsed ? -1 : undefined}
+                  aria-hidden={collapsed || undefined}
+                  onClick={() => onSelectSection('chat')}
+                  className={cn(
+                    'absolute left-1.5 flex cursor-pointer items-center gap-2 whitespace-nowrap rounded-full py-1 pr-2 text-left transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)] focus:outline-none',
+                    collapsed
+                      ? 'pointer-events-none -translate-x-2.5 opacity-0 duration-180'
+                      : 'translate-x-0 opacity-100 delay-[60ms] duration-[280ms]'
+                  )}
+                >
+                  <BrandMark className="h-5 w-5 shrink-0 text-primary-ink" />
+                  <span className="type-display text-[14px] uppercase text-on-surface">
+                    Tonal<span className="text-on-surface-muted">/</span>Studio
+                  </span>
+                </button>
 
-      {/* Sliding navigation stack: root menu ⇄ drill-down sub-menu */}
-      <div className="relative -mx-2.5 grid flex-1 overflow-hidden px-2.5">
-        <nav
-          aria-label="Main"
-          inert={menuOpen}
-          className={cn(
-            'flex min-w-0 flex-col gap-0.5 transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] [grid-area:1/1]',
-            menuOpen ? 'pointer-events-none -translate-x-[35%] opacity-0' : 'translate-x-0 opacity-100'
-          )}
-        >
-          {NAV_ITEMS.map((item) => {
-            const active = activeSection === item.id
-            const hasSub = Boolean(subMenus[item.id])
-            return withTooltip(
-              item.id,
-              item.label,
-              <button
-                type="button"
-                onClick={() => onSelectSection(item.id)}
-                aria-label={collapsed ? item.label : undefined}
-                aria-current={active ? 'page' : undefined}
-                className={cn(ROW, active ? ROW_ACTIVE : ROW_IDLE)}
-              >
-                <span className={ICON_SLOT}>
-                  <Icon
-                    name={item.icon}
-                    size={19}
-                    filled={active}
-                    className={active ? 'text-nav-active-icon' : undefined}
-                  />
-                </span>
-                <span aria-hidden={collapsed || undefined} className={labelSlot}>
-                  <span className="flex-1 truncate text-left">{item.label}</span>
-                  {item.badge && (
+                <Tooltip
+                  content={inDrawer ? 'Close navigation' : collapsed ? 'Expand navigation' : 'Collapse navigation'}
+                  side="right"
+                >
+                  <button
+                    type="button"
+                    data-flip={!inDrawer ? 'collapse-toggle' : undefined}
+                    onClick={onToggleCollapse}
+                    aria-label={inDrawer ? 'Close navigation' : 'Toggle sidebar'}
+                    className={cn(
+                      'relative z-10 ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors duration-100 hover:bg-surface-container-high hover:text-on-surface',
+                      morphing && 'will-change-transform'
+                    )}
+                  >
+                    <Icon name={inDrawer ? 'close' : collapsed ? 'dock_to_right' : 'dock_to_left'} size={18} />
+                  </button>
+                </Tooltip>
+              </div>
+
+              {/* Primary Pill CTA */}
+              <div className="mb-3">
+                <Tooltip content="Create new prompt" side="right">
+                  <button
+                    type="button"
+                    onClick={onNewPrompt}
+                    aria-label={collapsed ? 'Create prompt' : undefined}
+                    className={cn(
+                      'group relative flex h-10 w-full cursor-pointer items-center whitespace-nowrap rounded-full text-[13.5px] font-medium text-on-primary-container',
+                      morphing ? 'overflow-visible' : 'overflow-hidden'
+                    )}
+                  >
+                    {morphing ? (
+                      <TelescopingPillPlate plateClass={CTA_PLATE} />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          'pointer-events-none absolute inset-0 z-0 rounded-full transition-colors duration-100 group-hover:bg-primary-container-hover',
+                          CTA_PLATE
+                        )}
+                      />
+                    )}
+                    <span className={ICON_SLOT}>
+                      <Icon name="add" size={20} />
+                    </span>
                     <span
+                      aria-hidden={collapsed || undefined}
                       className={cn(
-                        'rounded-full px-2 py-0.5 text-[10px] font-medium',
-                        active
-                          ? 'bg-primary text-on-primary'
-                          : 'bg-surface-container-high text-on-surface-variant'
+                        'pointer-events-none absolute inset-y-0 left-[44px] z-10 flex w-[152px] items-center whitespace-nowrap transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)]',
+                        collapsed
+                          ? '-translate-x-2 opacity-0 duration-180'
+                          : 'translate-x-0 opacity-100 delay-[60ms] duration-[280ms]'
                       )}
                     >
-                      {item.badge}
-                    </span>
-                  )}
-                  {item.notify && !active && <NotifyDot />}
-                  {hasSub && (
-                    <Icon
-                      name="chevron_right"
-                      size={16}
-                      className={cn('-mr-1', active ? 'text-on-nav-active/80' : 'text-on-surface-muted')}
-                    />
-                  )}
-                </span>
-              </button>
-            )
-          })}
-
-          <div className="my-2.5 h-px bg-outline-variant/70" />
-
-          <Tooltip content={hasApiKey ? 'API key connected' : 'Get / set API key'} side="right">
-            <button type="button" onClick={onOpenApiKeys} aria-label={collapsed ? 'Get API key' : undefined} className={cn(ROW, ROW_IDLE)}>
-              <span className={ICON_SLOT}>
-                <Icon name="key" size={19} className={hasApiKey ? 'text-tertiary' : undefined} />
-              </span>
-              <span aria-hidden={collapsed || undefined} className={labelSlot}>
-                <span className="flex-1 truncate text-left">Get API key</span>
-                {hasApiKey && (
-                  <span className="h-2 w-2 rounded-full bg-tertiary" title="Live API enabled" />
-                )}
-              </span>
-            </button>
-          </Tooltip>
-        </nav>
-
-        {shownMenu && (
-          <nav
-            key={shownMenuId}
-            aria-label={shownMenu.title}
-            inert={!menuOpen}
-            className={cn(
-              'flex min-w-0 flex-col gap-0.5 transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] [grid-area:1/1]',
-              menuOpen ? 'submenu-slide-in translate-x-0 opacity-100' : 'pointer-events-none translate-x-full opacity-0'
-            )}
-          >
-            {withTooltip(
-              'back',
-              'Back to main menu',
-              <button
-                type="button"
-                onClick={onCloseMenu}
-                aria-label={collapsed ? 'Back to main menu' : undefined}
-                className={cn(ROW, 'mb-1', ROW_IDLE)}
-              >
-                <span className={ICON_SLOT}>
-                  <Icon name="arrow_back" size={19} />
-                </span>
-                <span aria-hidden={collapsed || undefined} className={labelSlot}>
-                  <span className="flex-1 truncate text-left text-[14px] text-on-surface">
-                    {shownMenu.title}
-                  </span>
-                </span>
-              </button>
-            )}
-
-            <span
-              aria-hidden={collapsed || undefined}
-              className={cn(
-                'overflow-hidden whitespace-nowrap px-3.5 type-label text-on-surface-muted transition-[opacity,height,padding] duration-200',
-                collapsed ? 'h-0 py-0 opacity-0' : 'pb-1 pt-1.5 opacity-100'
-              )}
-            >
-              Browse
-            </span>
-
-            {shownMenu.items.map((sub, i) => {
-              const active = shownMenu.activeId === sub.id
-              return withTooltip(
-                sub.id,
-                sub.label,
-                <button
-                  type="button"
-                  onClick={() => shownMenu.onSelect(sub.id)}
-                  aria-label={collapsed ? sub.label : undefined}
-                  aria-current={active ? 'true' : undefined}
-                  style={menuOpen ? { animationDelay: `${55 + i * 28}ms` } : undefined}
-                  className={cn(
-                    ROW,
-                    menuOpen && 'submenu-item-in',
-                    active ? ROW_ACTIVE : ROW_IDLE
-                  )}
-                >
-                  <span className={ICON_SLOT}>
-                    <Icon
-                      name={sub.icon}
-                      size={18}
-                      filled={active}
-                      className={active ? 'text-nav-active-icon' : undefined}
-                    />
-                  </span>
-                  <span aria-hidden={collapsed || undefined} className={labelSlot}>
-                    <span className="flex-1 truncate text-left">{sub.label}</span>
-                    {sub.count !== undefined && (
-                      <span
-                        className={cn(
-                          'font-mono text-[11px] tabular-nums',
-                          active ? 'text-on-nav-active/70' : 'text-on-surface-muted'
-                        )}
-                      >
-                        {sub.count}
-                      </span>
-                    )}
-                  </span>
-                </button>
-              )
-            })}
-          </nav>
-        )}
-      </div>
-
-      {/* Bottom panel: shared-element FLIP morphs Theme, GitHub, Avatar & Settings between deck & vertical dock */}
-      <div className="mt-auto pt-2">
-        <div
-          ref={bottomCardRef}
-          className={cn(
-            'flex w-full flex-col justify-end gap-0.5 rounded-2xl bg-surface-container/70 ring-1 ring-outline-variant/70',
-            collapsed ? 'p-1' : 'p-1.5'
-          )}
-        >
-          {!collapsed && (
-            <div className={cn('overflow-hidden', bloom)}>
-              <HudRailDecor className="mx-2 mb-1.5 mt-1 h-[52px] w-[184px] text-on-surface-muted/50" />
-            </div>
-          )}
-
-          {collapsed ? (
-            <Tooltip content={`Theme: ${THEME_LABELS[theme]} (click to switch)`} side="right">
-              <button
-                type="button"
-                onClick={() => onSelectTheme(nextThemeMode(theme))}
-                aria-label={`Switch theme, current ${THEME_LABELS[theme]}`}
-                className={cn(ROW, 'overflow-visible px-0', ROW_IDLE)}
-              >
-                <span className={DECK_ICON_SLOT}>
-                  <span data-flip="theme-icon" className="inline-flex items-center justify-center">
-                    <Icon name={THEME_ICONS[theme]} size={18} />
-                  </span>
-                </span>
-              </button>
-            </Tooltip>
-          ) : (
-            <div
-              role="radiogroup"
-              aria-label="Theme mode"
-              className="mb-1 grid grid-cols-3 rounded-full bg-surface-dim/80 p-0.5 ring-1 ring-outline-variant/60"
-            >
-              {THEME_OPTIONS.map((opt) => {
-                const selected = opt.mode === theme
-                return (
-                  <button
-                    key={opt.mode}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => onSelectTheme(opt.mode)}
-                    className={cn(
-                      'inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded-full text-[11.5px] font-medium transition-colors duration-100',
-                      selected
-                        ? 'bg-surface-container-highest text-on-surface shadow-xs'
-                        : 'text-on-surface-muted hover:text-on-surface'
-                    )}
-                  >
-                    <span
-                      data-flip={selected ? 'theme-icon' : undefined}
-                      className="inline-flex items-center justify-center"
-                    >
-                      <Icon
-                        name={THEME_ICONS[opt.mode]}
-                        size={14}
-                        className={selected ? 'text-primary-ink' : undefined}
-                      />
-                    </span>
-                    <span className={bloom}>{opt.label}</span>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-
-          <Tooltip content="View source on GitHub" side="right">
-            <a
-              href="https://github.com/AyanoT1/ai-studio-ui"
-              target="_blank"
-              rel="noreferrer"
-              aria-label={collapsed ? 'GitHub repo' : undefined}
-              className={cn(ROW, 'overflow-visible px-0 text-[13px]', ROW_IDLE)}
-            >
-              <span className={DECK_ICON_SLOT}>
-                <span data-flip="github-icon" className="inline-flex shrink-0 items-center justify-center">
-                  <Icon name="code" size={18} />
-                </span>
-              </span>
-              {!collapsed && <span className={cn('truncate pr-2.5', bloom)}>GitHub repo</span>}
-            </a>
-          </Tooltip>
-
-          {collapsed ? (
-            <>
-              <Tooltip content="Settings" side="right">
-                <button
-                  type="button"
-                  onClick={onOpenSettings}
-                  aria-label="Settings"
-                  className={cn(ROW, 'overflow-visible px-0', ROW_IDLE)}
-                >
-                  <span className={DECK_ICON_SLOT}>
-                    <span data-flip="settings-gear" className="inline-flex items-center justify-center">
-                      <Icon name="settings" size={19} />
-                    </span>
-                  </span>
-                </button>
-              </Tooltip>
-              <div className="mx-1 my-1 h-px bg-outline-variant/70" />
-              <Tooltip content={`${PROFILE.name} · Settings`} side="right">
-                <button
-                  type="button"
-                  onClick={onOpenSettings}
-                  aria-label={`${PROFILE.name}, open settings`}
-                  className="inline-flex h-(--nav-row-h) w-full cursor-pointer items-center overflow-visible rounded-full hover:bg-surface-container-high"
-                >
-                  <span className={DECK_ICON_SLOT}>
-                    <span data-flip="profile-avatar" className="inline-flex items-center justify-center">
-                      <ProfileAvatar size={28} />
-                    </span>
-                  </span>
-                </button>
-              </Tooltip>
-            </>
-          ) : (
-            <>
-              <div className="mx-1 my-1 h-px bg-outline-variant/70" />
-              <div className="flex items-center gap-1.5">
-                <span className={DECK_ICON_SLOT}>
-                  <span data-flip="profile-avatar" className="inline-flex shrink-0 items-center justify-center">
-                    <ProfileAvatar size={30} />
-                  </span>
-                </span>
-                <span className={cn('flex min-w-0 flex-1 flex-col leading-tight', bloom)}>
-                  <span className="truncate text-[13px] font-semibold text-on-surface">{PROFILE.name}</span>
-                  <span className="truncate text-[11.5px] text-on-surface-muted">{PROFILE.role}</span>
-                </span>
-                <Tooltip content="Settings" side="right">
-                  <button
-                    type="button"
-                    onClick={onOpenSettings}
-                    aria-label="Settings"
-                    className="inline-flex h-(--nav-row-h) w-(--nav-row-h) shrink-0 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors duration-100 hover:bg-surface-container-high hover:text-on-surface"
-                  >
-                    <span data-flip="settings-gear" className="inline-flex items-center justify-center">
-                      <Icon name="settings" size={19} />
+                      Create prompt
                     </span>
                   </button>
                 </Tooltip>
               </div>
-            </>
-          )}
+
+              {/* Sliding navigation stack: root menu ⇄ drill-down sub-menu */}
+              <div
+                className={cn(
+                  'relative -mx-2.5 grid flex-1 px-2.5',
+                  morphing ? 'overflow-visible' : 'overflow-hidden'
+                )}
+              >
+                <nav
+                  aria-label="Main"
+                  inert={menuOpen}
+                  className={cn(
+                    'flex min-w-0 flex-col gap-0.5 transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] [grid-area:1/1]',
+                    menuOpen ? 'pointer-events-none -translate-x-[35%] opacity-0' : 'translate-x-0 opacity-100'
+                  )}
+                >
+                  {NAV_ITEMS.map((item) => {
+                    const active = activeSection === item.id
+                    const hasSub = Boolean(subMenus[item.id])
+                    return withTooltip(
+                      item.id,
+                      item.label,
+                      <button
+                        type="button"
+                        onClick={() => onSelectSection(item.id)}
+                        aria-label={collapsed ? item.label : undefined}
+                        aria-current={active ? 'page' : undefined}
+                        className={cn(
+                          active ? rowActiveClass : rowIdleClass,
+                          morphing ? 'overflow-visible' : 'overflow-hidden'
+                        )}
+                      >
+                        {morphing && active && <TelescopingPillPlate plateClass={ROW_ACTIVE_PLATE} />}
+                        <span className={ICON_SLOT}>
+                          <Icon
+                            name={item.icon}
+                            size={19}
+                            filled={active}
+                            className={active ? 'text-nav-active-icon' : undefined}
+                          />
+                        </span>
+                        <span aria-hidden={collapsed || undefined} className={labelSlot}>
+                          <span className="flex-1 truncate text-left">{item.label}</span>
+                          {item.badge && (
+                            <span
+                              className={cn(
+                                'rounded-full px-2 py-0.5 text-[10px] font-medium',
+                                active
+                                  ? 'bg-primary text-on-primary'
+                                  : 'bg-surface-container-high text-on-surface-variant'
+                              )}
+                            >
+                              {item.badge}
+                            </span>
+                          )}
+                          {item.notify && !active && <NotifyDot />}
+                          {hasSub && (
+                            <Icon
+                              name="chevron_right"
+                              size={16}
+                              className={cn('-mr-1', active ? 'text-on-nav-active/80' : 'text-on-surface-muted')}
+                            />
+                          )}
+                        </span>
+                      </button>
+                    )
+                  })}
+
+                  <div
+                    data-morph-divider={morphing ? '' : undefined}
+                    className={cn('my-2.5 h-px origin-left bg-outline-variant/70', morphing && 'will-change-transform')}
+                  />
+
+                  <Tooltip content={hasApiKey ? 'API key connected' : 'Get / set API key'} side="right">
+                    <button
+                      type="button"
+                      onClick={onOpenApiKeys}
+                      aria-label={collapsed ? 'Get API key' : undefined}
+                      className={cn(rowIdleClass, morphing ? 'overflow-visible' : 'overflow-hidden')}
+                    >
+                      <span className={ICON_SLOT}>
+                        <Icon name="key" size={19} className={hasApiKey ? 'text-tertiary' : undefined} />
+                      </span>
+                      <span aria-hidden={collapsed || undefined} className={labelSlot}>
+                        <span className="flex-1 truncate text-left">Get API key</span>
+                        {hasApiKey && (
+                          <span className="h-2 w-2 rounded-full bg-tertiary" title="Live API enabled" />
+                        )}
+                      </span>
+                    </button>
+                  </Tooltip>
+                </nav>
+
+                {shownMenu && (
+                  <nav
+                    key={shownMenuId}
+                    aria-label={shownMenu.title}
+                    inert={!menuOpen}
+                    className={cn(
+                      'flex min-w-0 flex-col gap-0.5 transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] [grid-area:1/1]',
+                      menuOpen ? 'submenu-slide-in translate-x-0 opacity-100' : 'pointer-events-none translate-x-full opacity-0'
+                    )}
+                  >
+                    {withTooltip(
+                      'back',
+                      'Back to main menu',
+                      <button
+                        type="button"
+                        onClick={onCloseMenu}
+                        aria-label={collapsed ? 'Back to main menu' : undefined}
+                        className={cn(rowIdleClass, 'mb-1', morphing ? 'overflow-visible' : 'overflow-hidden')}
+                      >
+                        <span className={ICON_SLOT}>
+                          <Icon name="arrow_back" size={19} />
+                        </span>
+                        <span aria-hidden={collapsed || undefined} className={labelSlot}>
+                          <span className="flex-1 truncate text-left text-[14px] text-on-surface">
+                            {shownMenu.title}
+                          </span>
+                        </span>
+                      </button>
+                    )}
+
+                    <span
+                      aria-hidden={collapsed || undefined}
+                      className={cn(
+                        'overflow-hidden whitespace-nowrap px-3.5 type-label text-on-surface-muted transition-opacity duration-180',
+                        collapsed ? 'h-0 py-0 opacity-0' : 'pb-1 pt-1.5 opacity-100'
+                      )}
+                    >
+                      Browse
+                    </span>
+
+                    {shownMenu.items.map((sub, i) => {
+                      const active = shownMenu.activeId === sub.id
+                      return withTooltip(
+                        sub.id,
+                        sub.label,
+                        <button
+                          type="button"
+                          onClick={() => shownMenu.onSelect(sub.id)}
+                          aria-label={collapsed ? sub.label : undefined}
+                          aria-current={active ? 'true' : undefined}
+                          style={menuOpen ? { animationDelay: `${55 + i * 28}ms` } : undefined}
+                          className={cn(
+                            active ? rowActiveClass : rowIdleClass,
+                            morphing ? 'overflow-visible' : 'overflow-hidden',
+                            menuOpen && 'submenu-item-in'
+                          )}
+                        >
+                          {morphing && active && <TelescopingPillPlate plateClass={ROW_ACTIVE_PLATE} />}
+                          <span className={ICON_SLOT}>
+                            <Icon
+                              name={sub.icon}
+                              size={18}
+                              filled={active}
+                              className={active ? 'text-nav-active-icon' : undefined}
+                            />
+                          </span>
+                          <span aria-hidden={collapsed || undefined} className={labelSlot}>
+                            <span className="flex-1 truncate text-left">{sub.label}</span>
+                            {sub.count !== undefined && (
+                              <span
+                                className={cn(
+                                  'font-mono text-[11px] tabular-nums',
+                                  active ? 'text-on-nav-active/70' : 'text-on-surface-muted'
+                                )}
+                              >
+                                {sub.count}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </nav>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom panel: 4-quadrant GPU deck morph + shared-element 2D FLIP icons */}
+        <div className="mt-auto pt-2">
+          <div
+            ref={bottomCardRef}
+            className={cn(
+              'relative flex w-full flex-col justify-end gap-0.5 rounded-2xl',
+              morphing
+                ? 'bg-transparent ring-0'
+                : 'bg-surface-container/70 ring-1 ring-outline-variant/70',
+              collapsed ? 'p-1' : 'p-1.5'
+            )}
+          >
+            {/* Morph-only 4-quadrant non-overlapping GPU rounded deck (fixed H=280px -> zero layout mutation!) */}
+            {morphing && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-px -left-px z-0"
+                style={{ width: CARD_PLATE_W, height: CARD_PLATE_H }}
+              >
+                {/* Bottom-Left (static) */}
+                <div
+                  className="absolute bottom-0 left-0 overflow-hidden"
+                  style={{ width: CARD_CUT, height: CARD_CUT }}
+                >
+                  <div
+                    className="sidebar-card-surface absolute bottom-0 left-0"
+                    style={{ width: CARD_PLATE_W, height: CARD_PLATE_H }}
+                  />
+                </div>
+                {/* Bottom-Right (slides horizontally -δX) */}
+                <div
+                  className="absolute bottom-0 overflow-hidden"
+                  style={{ left: CARD_CUT, width: CARD_PLATE_W - CARD_CUT, height: CARD_CUT }}
+                >
+                  <div
+                    ref={cardBrRef}
+                    className="sidebar-card-surface absolute bottom-0 will-change-transform"
+                    style={{ left: -CARD_CUT, width: CARD_PLATE_W, height: CARD_PLATE_H }}
+                  />
+                </div>
+                {/* Top-Left (slides vertically +δY) */}
+                <div
+                  className="absolute top-0 left-0 overflow-hidden"
+                  style={{ width: CARD_CUT, bottom: CARD_CUT }}
+                >
+                  <div
+                    ref={cardTlRef}
+                    className="sidebar-card-surface absolute top-0 left-0 will-change-transform"
+                    style={{ width: CARD_PLATE_W, height: CARD_PLATE_H }}
+                  />
+                </div>
+                {/* Top-Right (slides -δX, +δY) */}
+                <div
+                  className="absolute top-0 overflow-hidden"
+                  style={{ left: CARD_CUT, width: CARD_PLATE_W - CARD_CUT, bottom: CARD_CUT }}
+                >
+                  <div
+                    ref={cardTrRef}
+                    className="sidebar-card-surface absolute top-0 will-change-transform"
+                    style={{ left: -CARD_CUT, width: CARD_PLATE_W, height: CARD_PLATE_H }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Inner deck items: horizontal-only clip on expand so wide tracks never poke out while vertical FLIPs stay unclipped */}
+            <div
+              className={cn(
+                'relative z-10 flex w-full flex-col justify-end gap-0.5',
+                morphing && !collapsed && 'overflow-x-clip overflow-y-visible'
+              )}
+            >
+              <div
+                ref={deckClipRef}
+                className={cn(
+                  'flex w-full flex-col justify-end gap-0.5',
+                  morphing && !collapsed && 'overflow-x-clip overflow-y-visible will-change-transform'
+                )}
+              >
+                <div
+                  ref={deckCounterRef}
+                  className={cn(
+                    'flex w-full flex-col justify-end gap-0.5',
+                    morphing && !collapsed && 'will-change-transform'
+                  )}
+                >
+                  {!collapsed && (
+                    <div className={cn('overflow-hidden', bloom)}>
+                      <HudRailDecor className="mx-2 mb-1.5 mt-1 h-[52px] w-[184px] text-on-surface-muted/50" />
+                    </div>
+                  )}
+
+                  {collapsed ? (
+                    <Tooltip content={`Theme: ${THEME_LABELS[theme]} (click to switch)`} side="right">
+                      <button
+                        type="button"
+                        onClick={() => onSelectTheme(nextThemeMode(theme))}
+                        aria-label={`Switch theme, current ${THEME_LABELS[theme]}`}
+                        className={cn(rowIdleClass, 'overflow-visible px-0')}
+                      >
+                        <span className={DECK_ICON_SLOT}>
+                          <span data-flip="theme-icon" className="inline-flex items-center justify-center">
+                            <Icon name={THEME_ICONS[theme]} size={18} />
+                          </span>
+                        </span>
+                      </button>
+                    </Tooltip>
+                  ) : (
+                    <div
+                      role="radiogroup"
+                      aria-label="Theme mode"
+                      className="mb-1 grid grid-cols-3 rounded-full bg-surface-dim/80 p-0.5 ring-1 ring-outline-variant/60"
+                    >
+                      {THEME_OPTIONS.map((opt) => {
+                        const selected = opt.mode === theme
+                        return (
+                          <button
+                            key={opt.mode}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            onClick={() => onSelectTheme(opt.mode)}
+                            className={cn(
+                              'inline-flex h-7 cursor-pointer items-center justify-center gap-1 rounded-full text-[11.5px] font-medium transition-colors duration-100',
+                              selected
+                                ? 'bg-surface-container-highest text-on-surface shadow-xs'
+                                : 'text-on-surface-muted hover:text-on-surface'
+                            )}
+                          >
+                            <span
+                              data-flip={selected ? 'theme-icon' : undefined}
+                              className="inline-flex items-center justify-center"
+                            >
+                              <Icon
+                                name={THEME_ICONS[opt.mode]}
+                                size={14}
+                                className={selected ? 'text-primary-ink' : undefined}
+                              />
+                            </span>
+                            <span className={bloom}>{opt.label}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+
+                  <Tooltip content="View source on GitHub" side="right">
+                    <a
+                      href="https://github.com/AyanoT1/ai-studio-ui"
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={collapsed ? 'GitHub repo' : undefined}
+                      className={cn(rowIdleClass, 'overflow-visible px-0 text-[13px]')}
+                    >
+                      <span className={DECK_ICON_SLOT}>
+                        <span data-flip="github-icon" className="inline-flex shrink-0 items-center justify-center">
+                          <Icon name="code" size={18} />
+                        </span>
+                      </span>
+                      {!collapsed && <span className={cn('truncate pr-2.5', bloom)}>GitHub repo</span>}
+                    </a>
+                  </Tooltip>
+
+                  {collapsed ? (
+                    <>
+                      <Tooltip content="Settings" side="right">
+                        <button
+                          type="button"
+                          onClick={onOpenSettings}
+                          aria-label="Settings"
+                          className={cn(rowIdleClass, 'overflow-visible px-0')}
+                        >
+                          <span className={DECK_ICON_SLOT}>
+                            <span data-flip="settings-gear" className="inline-flex items-center justify-center">
+                              <Icon name="settings" size={19} />
+                            </span>
+                          </span>
+                        </button>
+                      </Tooltip>
+                      <div className="mx-1 my-1 h-px bg-outline-variant/70" />
+                      <Tooltip content={`${PROFILE.name} · Settings`} side="right">
+                        <button
+                          type="button"
+                          onClick={onOpenSettings}
+                          aria-label={`${PROFILE.name}, open settings`}
+                          className="inline-flex h-(--nav-row-h) w-full cursor-pointer items-center overflow-visible rounded-full hover:bg-surface-container-high"
+                        >
+                          <span className={DECK_ICON_SLOT}>
+                            <span data-flip="profile-avatar" className="inline-flex items-center justify-center">
+                              <ProfileAvatar size={28} />
+                            </span>
+                          </span>
+                        </button>
+                      </Tooltip>
+                    </>
+                  ) : (
+                    <>
+                      <div className="mx-1 my-1 h-px bg-outline-variant/70" />
+                      <div className="flex items-center gap-1.5">
+                        <span className={DECK_ICON_SLOT}>
+                          <span data-flip="profile-avatar" className="inline-flex shrink-0 items-center justify-center">
+                            <ProfileAvatar size={30} />
+                          </span>
+                        </span>
+                        <span className={cn('flex min-w-0 flex-1 flex-col leading-tight', bloom)}>
+                          <span className="truncate text-[13px] font-semibold text-on-surface">{PROFILE.name}</span>
+                          <span className="truncate text-[11.5px] text-on-surface-muted">{PROFILE.role}</span>
+                        </span>
+                        <Tooltip content="Settings" side="right">
+                          <button
+                            type="button"
+                            onClick={onOpenSettings}
+                            aria-label="Settings"
+                            className="inline-flex h-(--nav-row-h) w-(--nav-row-h) shrink-0 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors duration-100 hover:bg-surface-container-high hover:text-on-surface"
+                          >
+                            <span data-flip="settings-gear" className="inline-flex items-center justify-center">
+                              <Icon name="settings" size={19} />
+                            </span>
+                          </button>
+                        </Tooltip>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </aside>

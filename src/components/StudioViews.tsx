@@ -48,7 +48,7 @@ export function StreamRealtimeView() {
     <div className="relative isolate flex h-full flex-col overflow-hidden">
       <HudDecor className="absolute -bottom-24 -right-20 -z-1 w-[520px] text-on-surface-muted/35" />
       <HudDecor className="absolute -left-28 top-16 -z-1 w-[360px] rotate-180 text-on-surface-muted/25" />
-      <header className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-5">
+      <header data-ws-band="px-5" className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-5">
         <div className="flex shrink-0 items-center gap-2.5">
           <span className="text-[15px] font-medium whitespace-nowrap text-on-surface">
             Stream<span className="hidden sm:inline"> Realtime</span>
@@ -86,7 +86,7 @@ export function StreamRealtimeView() {
         </div>
       </header>
 
-      <div className="stagger flex flex-1 flex-col items-center justify-center gap-7 p-6">
+      <div data-ws-band="p-6" className="stagger flex flex-1 flex-col items-center justify-center gap-7 p-6">
         {/* Waveform Surface */}
         <div className="topo flex h-52 w-full max-w-xl flex-col items-center justify-center gap-4 rounded-3xl bg-surface-container p-6 [--topo-size:640px]">
           <div className="flex h-24 items-center gap-1.5">
@@ -200,7 +200,7 @@ export function BuildView() {
 
   return (
     <div className="flex h-full flex-col">
-      <header className="view-header flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
+      <header data-ws-band="px-5" className="view-header flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
         <div className="flex items-center gap-2.5">
           <span className="text-[15px] font-medium text-on-surface">Build</span>
           <Badge variant="tonal">Live preview</Badge>
@@ -211,7 +211,7 @@ export function BuildView() {
         </Button>
       </header>
 
-      <div className="stagger grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-2">
+      <div data-ws-band="0" className="stagger grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-2">
         <div className="flex min-h-0 flex-col border-b border-outline-variant lg:border-b-0 lg:border-r">
           <div className="flex items-center justify-between bg-surface-container/60 px-4 py-2 text-xs text-on-surface-variant">
             <span className="font-mono">index.html</span>
@@ -278,16 +278,16 @@ export function LibraryView({
 
   return (
     <div className="flex h-full flex-col">
-      <header className="view-header flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
+      <header data-ws-band="px-5" className="view-header flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
         <span className="text-[15px] font-medium text-on-surface">My Library</span>
         <span className="text-xs text-on-surface-variant">
           {filtered.length} saved prompt{filtered.length === 1 ? '' : 's'}
         </span>
       </header>
 
-      <div className="relative isolate flex-1 overflow-y-auto p-6">
+      <div data-ws-band="p-6" className="relative isolate flex-1 overflow-y-auto p-6">
         <HudDecor className="absolute bottom-6 right-6 -z-1 hidden w-[380px] text-on-surface-muted/40 md:block" />
-        <div className="mx-auto max-w-4xl space-y-5">
+        <div data-ws-center className="mx-auto max-w-4xl space-y-5">
           {/* Search + Category Pills */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex h-10 flex-1 min-w-[220px] items-center gap-2.5 rounded-full bg-surface-container-high px-4">

@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Badge } from '@/components/ui/badge'
 import { BrandMark } from '@/components/Sidebar'
+import { WorkspaceSheet } from '@/components/WorkspaceSheet'
 import {
   Composer,
   createComposerDraftStore,
@@ -228,8 +229,8 @@ const ChatComposerDock = memo(function ChatComposerDock({
   )
 
   return (
-    <div className="shrink-0 px-4 pb-4 pt-2">
-      <div className="mx-auto max-w-[820px]">
+    <div data-ws-band="px-4" className="shrink-0 px-4 pb-4 pt-2">
+      <div data-ws-center className="mx-auto max-w-[820px]">
         <Composer.Provider state={composerState} actions={composerActionsObj} meta={composerMeta}>
           {composerTree}
         </Composer.Provider>
@@ -240,25 +241,27 @@ const ChatComposerDock = memo(function ChatComposerDock({
 
 interface ChatWorkbenchViewProps {
   apiKey: string
+  isPhone: boolean
+  isHybrid: boolean
   isCompact: boolean
   rightPanelOpen: boolean
   onRightPanelOpenChange: (open: boolean) => void
   onOpenCodeDialog: () => void
   onNotify: (toast: Omit<ToastItem, 'id'>) => void
   pendingAction: PendingChatAction | null
-  mainClassName: string
   animate: boolean
 }
 
-export function ChatWorkbenchView({
+export const ChatWorkbenchView = memo(function ChatWorkbenchView({
   apiKey,
+  isPhone,
+  isHybrid,
   isCompact,
   rightPanelOpen,
   onRightPanelOpenChange,
   onOpenCodeDialog,
   onNotify,
   pendingAction,
-  mainClassName,
   animate,
 }: ChatWorkbenchViewProps) {
   const initial = getChatSnapshot()
@@ -640,7 +643,7 @@ export function ChatWorkbenchView({
 
   return (
     <>
-      <main className={mainClassName}>
+      <WorkspaceSheet isPhone={isPhone} isHybrid={isHybrid}>
         <div
           className={cn(
             'flex h-full min-h-0 flex-col',
@@ -649,7 +652,7 @@ export function ChatWorkbenchView({
           )}
         >
           {/* Top Prompt Toolbar */}
-          <header className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-4">
+          <header data-ws-band="px-4" className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-4">
             <div className="flex min-w-0 items-center gap-2">
               {editingTitle ? (
                 <input
@@ -717,8 +720,8 @@ export function ChatWorkbenchView({
           </header>
 
           {/* Collapsible System Instructions Bar */}
-          <div className="shrink-0 border-b border-outline-variant bg-surface-container-low px-4 py-2">
-            <div className="mx-auto max-w-[820px]">
+          <div data-ws-band="px-4" className="shrink-0 border-b border-outline-variant bg-surface-container-low px-4 py-2">
+            <div data-ws-center className="mx-auto max-w-[820px]">
               <button
                 type="button"
                 onClick={() => setSystemExpanded((e) => !e)}
@@ -758,8 +761,8 @@ export function ChatWorkbenchView({
           </div>
 
           {/* Scrollable Conversation Area */}
-          <div className="flex-1 overflow-y-auto px-4 py-5">
-            <div className="stagger mx-auto flex max-w-[820px] flex-col gap-3">
+          <div data-ws-band="px-4" className="flex-1 overflow-y-auto px-4 py-5">
+            <div data-ws-center className="stagger mx-auto flex max-w-[820px] flex-col gap-3">
               {turns.length === 0 ? (
                 <div className="topo-fade flex flex-col items-center justify-center rounded-3xl py-20 text-center [--topo-origin:50%_45%] [--topo-size:720px]">
                   <HudDecor className="absolute left-1/2 top-1/2 -z-1 w-[640px] max-w-none -translate-x-1/2 -translate-y-1/2 text-on-surface-muted/25" />
@@ -817,7 +820,7 @@ export function ChatWorkbenchView({
             focusSeq={focusSeq}
           />
         </div>
-      </main>
+      </WorkspaceSheet>
 
       {/* Right Run Settings Inspector */}
       {rightPanelOpen && !isCompact && (
@@ -845,4 +848,4 @@ export function ChatWorkbenchView({
       )}
     </>
   )
-}
+})

@@ -185,7 +185,7 @@ export const ComponentCatalogView = memo(function ComponentCatalogView({
     <CatalogDemoProvider theme={theme} onNotify={onNotify} onOpenCommand={onOpenCommand} onToggleTheme={onToggleTheme}>
       <div className="flex h-full min-h-0 flex-col">
         {/* Top Sticky Header */}
-        <header className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-5">
+        <header data-ws-band="px-5" className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-5">
           <div className="flex items-center gap-2.5">
             <span className="text-[15px] font-medium tracking-[-0.01em] text-on-surface">
               UI Catalog
@@ -205,8 +205,8 @@ export const ComponentCatalogView = memo(function ComponentCatalogView({
         </header>
 
         {/* Scrollable Catalog Content */}
-        <div data-deferred-root className="flex-1 overflow-y-auto px-5 py-6">
-          <div className="mx-auto max-w-6xl space-y-6">
+        <div data-deferred-root data-ws-band="px-5" className="flex-1 overflow-y-auto px-5 py-6">
+          <div data-ws-center className="mx-auto max-w-6xl space-y-6">
             {/* Intro + Filter Bar */}
             <div className="topo-fade -mx-5 -mt-6 flex flex-col gap-4 px-5 pb-1 pt-6 [--topo-size:760px] md:flex-row md:items-end md:justify-between">
               <div className="relative pl-4">

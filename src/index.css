@@ -209,6 +209,12 @@
     border-radius: 10px;
   }
 }
+/* While morphing, square <main>'s static left corners behind the sliding concave-corner curtain. */
+.ws-morph-main,
+.hybrid .hybrid-workspace.ws-morph-main {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
 
 /* Lifted Endfield graphite chrome (sidebar, phone top bar, right inspector). */
 .hybrid .hybrid-dark {
@@ -604,6 +610,31 @@ body,
 }
 .sidebar-bloom-in {
   animation: sidebar-bloom-in 260ms cubic-bezier(0.22, 1, 0.36, 1) 75ms both;
+}
+
+/* 4-quadrant GPU-composited sidebar bottom deck surface (matches bg-surface-container/70 + ring-1). */
+.sidebar-card-surface {
+  border-radius: calc(var(--radius-2xl) + 1px);
+  border: 1px solid color-mix(in oklab, var(--outline-variant) 70%, transparent);
+  background-color: color-mix(in oklab, var(--surface-container) 70%, transparent);
+  background-clip: padding-box;
+}
+
+/* Expand-morph single-layout padding: toggled directly on the 2–4 [data-ws-band] elements (zero descendant restyle). */
+.ws-band-pad[data-ws-band="px-4"] {
+  padding-inline-start: calc(1rem + 168px);
+}
+.ws-band-pad[data-ws-band="px-5"] {
+  padding-inline-start: calc(1.25rem + 168px);
+}
+.ws-band-pad[data-ws-band="p-6"] {
+  padding-inline-start: calc(1.5rem + 168px);
+}
+.ws-band-pad[data-ws-band="0"] {
+  padding-inline-start: 168px;
+}
+.ws-band-pad.view-header::after {
+  left: calc(20px + 168px);
 }
 
 @keyframes submenu-slide-in {
