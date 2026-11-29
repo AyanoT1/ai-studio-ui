@@ -277,7 +277,7 @@ export const Sidebar = memo(function Sidebar({
           aria-label="Main"
           inert={menuOpen}
           className={cn(
-            'flex min-w-0 flex-col gap-0.5 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] [grid-area:1/1]',
+            'flex min-w-0 flex-col gap-0.5 transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] [grid-area:1/1]',
             menuOpen ? 'pointer-events-none -translate-x-[35%] opacity-0' : 'translate-x-0 opacity-100'
           )}
         >
@@ -348,11 +348,12 @@ export const Sidebar = memo(function Sidebar({
 
         {shownMenu && (
           <nav
+            key={shownMenuId}
             aria-label={shownMenu.title}
             inert={!menuOpen}
             className={cn(
-              'flex min-w-0 flex-col gap-0.5 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)] [grid-area:1/1]',
-              menuOpen ? 'translate-x-0 opacity-100' : 'pointer-events-none translate-x-full opacity-0'
+              'flex min-w-0 flex-col gap-0.5 transition-[transform,opacity] duration-[320ms] ease-[cubic-bezier(0.22,1,0.36,1)] [grid-area:1/1]',
+              menuOpen ? 'submenu-slide-in translate-x-0 opacity-100' : 'pointer-events-none translate-x-full opacity-0'
             )}
           >
             {withTooltip(
@@ -395,11 +396,10 @@ export const Sidebar = memo(function Sidebar({
                   onClick={() => shownMenu.onSelect(sub.id)}
                   aria-label={collapsed ? sub.label : undefined}
                   aria-current={active ? 'true' : undefined}
-                  style={{ transitionDelay: menuOpen ? `${60 + i * 25}ms` : '0ms' }}
+                  style={menuOpen ? { animationDelay: `${55 + i * 28}ms` } : undefined}
                   className={cn(
                     ROW,
-                    'transition-[background-color,color,transform,opacity] duration-300 ease-[cubic-bezier(0.2,0,0,1)]',
-                    menuOpen ? 'translate-x-0 opacity-100' : 'translate-x-3 opacity-0',
+                    menuOpen && 'submenu-item-in',
                     active ? ROW_ACTIVE : ROW_IDLE
                   )}
                 >
