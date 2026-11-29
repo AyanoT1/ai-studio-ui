@@ -57,6 +57,7 @@ const NAV_ITEMS: Array<{
 const ROW =
   'relative flex h-(--nav-row-h) w-full cursor-pointer items-center overflow-hidden whitespace-nowrap rounded-full text-[13.5px] font-medium transition-colors duration-100'
 const ICON_SLOT = 'inline-flex h-full w-[44px] shrink-0 items-center justify-center'
+const DECK_ICON_SLOT = 'inline-flex h-full w-[36px] shrink-0 items-center justify-center'
 const ROW_IDLE = 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
 /** Active rows: graphite plate (light) / raised graphite (dark) with terrain lines. */
 const ROW_ACTIVE = 'topo topo-inverse bg-nav-active text-on-nav-active [--topo-size:420px]'
@@ -451,10 +452,12 @@ export const Sidebar = memo(function Sidebar({
                 type="button"
                 onClick={() => onSelectTheme(nextThemeMode(theme))}
                 aria-label={`Switch theme, current ${THEME_LABELS[theme]}`}
-                className={cn(ROW, 'justify-center overflow-visible px-0', ROW_IDLE)}
+                className={cn(ROW, 'overflow-visible px-0', ROW_IDLE)}
               >
-                <span data-flip="theme-icon" className="inline-flex items-center justify-center">
-                  <Icon name={THEME_ICONS[theme]} size={18} />
+                <span className={DECK_ICON_SLOT}>
+                  <span data-flip="theme-icon" className="inline-flex items-center justify-center">
+                    <Icon name={THEME_ICONS[theme]} size={18} />
+                  </span>
                 </span>
               </button>
             </Tooltip>
@@ -503,12 +506,14 @@ export const Sidebar = memo(function Sidebar({
               target="_blank"
               rel="noreferrer"
               aria-label={collapsed ? 'GitHub repo' : undefined}
-              className={cn(ROW, collapsed ? 'justify-center px-0' : 'gap-3 px-2.5', 'overflow-visible text-[13px]', ROW_IDLE)}
+              className={cn(ROW, 'overflow-visible px-0 text-[13px]', ROW_IDLE)}
             >
-              <span data-flip="github-icon" className="inline-flex shrink-0 items-center justify-center">
-                <Icon name="code" size={18} />
+              <span className={DECK_ICON_SLOT}>
+                <span data-flip="github-icon" className="inline-flex shrink-0 items-center justify-center">
+                  <Icon name="code" size={18} />
+                </span>
               </span>
-              {!collapsed && <span className={cn('truncate', bloom)}>GitHub repo</span>}
+              {!collapsed && <span className={cn('truncate pr-2.5', bloom)}>GitHub repo</span>}
             </a>
           </Tooltip>
 
@@ -519,10 +524,12 @@ export const Sidebar = memo(function Sidebar({
                   type="button"
                   onClick={onOpenSettings}
                   aria-label="Settings"
-                  className={cn(ROW, 'justify-center overflow-visible px-0', ROW_IDLE)}
+                  className={cn(ROW, 'overflow-visible px-0', ROW_IDLE)}
                 >
-                  <span data-flip="settings-gear" className="inline-flex items-center justify-center">
-                    <Icon name="settings" size={19} />
+                  <span className={DECK_ICON_SLOT}>
+                    <span data-flip="settings-gear" className="inline-flex items-center justify-center">
+                      <Icon name="settings" size={19} />
+                    </span>
                   </span>
                 </button>
               </Tooltip>
@@ -532,10 +539,12 @@ export const Sidebar = memo(function Sidebar({
                   type="button"
                   onClick={onOpenSettings}
                   aria-label={`${PROFILE.name}, open settings`}
-                  className="inline-flex h-(--nav-row-h) w-full cursor-pointer items-center justify-center overflow-visible rounded-full hover:bg-surface-container-high"
+                  className="inline-flex h-(--nav-row-h) w-full cursor-pointer items-center overflow-visible rounded-full hover:bg-surface-container-high"
                 >
-                  <span data-flip="profile-avatar" className="inline-flex items-center justify-center">
-                    <ProfileAvatar size={28} />
+                  <span className={DECK_ICON_SLOT}>
+                    <span data-flip="profile-avatar" className="inline-flex items-center justify-center">
+                      <ProfileAvatar size={28} />
+                    </span>
                   </span>
                 </button>
               </Tooltip>
@@ -543,9 +552,11 @@ export const Sidebar = memo(function Sidebar({
           ) : (
             <>
               <div className="mx-1 my-1 h-px bg-outline-variant/70" />
-              <div className="flex items-center gap-2 pl-1.5">
-                <span data-flip="profile-avatar" className="inline-flex shrink-0 items-center justify-center">
-                  <ProfileAvatar size={30} />
+              <div className="flex items-center gap-1.5">
+                <span className={DECK_ICON_SLOT}>
+                  <span data-flip="profile-avatar" className="inline-flex shrink-0 items-center justify-center">
+                    <ProfileAvatar size={30} />
+                  </span>
                 </span>
                 <span className={cn('flex min-w-0 flex-1 flex-col leading-tight', bloom)}>
                   <span className="truncate text-[13px] font-semibold text-on-surface">{PROFILE.name}</span>
