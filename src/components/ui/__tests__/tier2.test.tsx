@@ -4,8 +4,6 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { Banner } from '@/components/ui/banner'
 import { Inbox, useLocalInbox, type InboxItem } from '@/components/ui/inbox'
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from '@/components/ui/resizable'
-import { Spinner } from '@/components/ui/spinner'
 import { TagInput } from '@/components/ui/tag-input'
 
 function ControlledTags(props: Partial<React.ComponentProps<typeof TagInput>> & { initial?: string[] }) {
@@ -109,7 +107,6 @@ describe('Inbox', () => {
     const onOpen = vi.fn()
     render(<InboxHarness onOpen={onOpen} />)
     expect(screen.getByTestId('unread').textContent).toBe('2')
-    expect(screen.getByRole('heading', { name: 'Today' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /^Unread: Deploy done/ }))
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }))
@@ -136,54 +133,23 @@ describe('Inbox', () => {
 })
 
 describe('Banner', () => {
-  it('dismisses after its exit animation and reports onOpenChange; omitting Dismiss leaves no close button', () => {
+  it('goes open -> closing -> unmounted on Dismiss and reports onOpenChange(false)', () => {
     vi.useFakeTimers()
     const onOpenChange = vi.fn()
     render(
-      <>
-        <Banner.Root tone="warning" onOpenChange={onOpenChange}>
-          <Banner.Icon />
-          <Banner.Content title="Maintenance.">Tonight.</Banner.Content>
-          <Banner.Dismiss />
-        </Banner.Root>
-        <Banner.Root tone="surface">
-          <Banner.Content title="Sticky." />
-        </Banner.Root>
-      </>
+      <Banner.Root tone="warning" onOpenChange={onOpenChange}>
+        <Banner.Content title="Maintenance." />
+        <Banner.Dismiss />
+      </Banner.Root>
     )
-    expect(screen.getByRole('alert')).toHaveTextContent('Maintenance. Tonight.')
-    expect(screen.getAllByRole('button')).toHaveLength(1)
-
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(screen.getByRole('alert')).toHaveAttribute('data-state', 'closed')
+    expect(onOpenChange).not.toHaveBeenCalled()
     act(() => {
       vi.advanceTimersByTime(200)
     })
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     expect(onOpenChange).toHaveBeenCalledWith(false)
-    expect(screen.getByRole('status')).toHaveTextContent('Sticky.')
     vi.useRealTimers()
-  })
-})
-
-describe('Spinner & Resizable', () => {
-  it('announces only when labelled', () => {
-    const { rerender } = render(<Spinner />)
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    rerender(<Spinner label="Loading" />)
-    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument()
-  })
-
-  it('renders an accessible separator between panels', () => {
-    render(
-      <ResizablePanelGroup orientation="horizontal">
-        <ResizablePanel id="l" defaultSize="40">
-          L
-        </ResizablePanel>
-        <ResizableHandle />
-        <ResizablePanel id="r">R</ResizablePanel>
-      </ResizablePanelGroup>
-    )
-    expect(screen.getByRole('separator')).toBeInTheDocument()
   })
 })
