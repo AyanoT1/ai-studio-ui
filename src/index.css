@@ -139,12 +139,14 @@
  *     to olive over lifted graphite).
  */
 .hybrid {
+  /* Same polarity as light: cards lift above the stone canvas (lighter), while
+     chips/hovers on those cards (high/highest) sit darker than the canvas. */
   --surface-dim: #d4d9d3;
   --surface: #e5e8e4;
   --surface-container-low: #edf0ec;
-  --surface-container: #dadfd9;
-  --surface-container-high: #cfd4ce;
-  --surface-container-highest: #c2c8c1;
+  --surface-container: #f5f6f3;
+  --surface-container-high: #dadfd9;
+  --surface-container-highest: #cfd4ce;
   --surface-floating: #f5f6f3;
   --surface-dialog: #e5e8e4;
   --surface-dialog-card: #f4f6f3;
