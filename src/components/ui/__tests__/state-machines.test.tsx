@@ -268,6 +268,19 @@ describe('HoverCard: hover or press, whichever comes first', () => {
     vi.useRealTimers()
   })
 
+  it('pen: a stylus hovering above the screen (S Pen) opens it like a mouse', () => {
+    vi.useFakeTimers()
+    render(<Card />)
+    const trigger = screen.getByRole('button', { name: '@Perlica' })
+    pointer(trigger, 'pointerover', 'pen')
+    act(() => vi.advanceTimersByTime(350))
+    expect(screen.getByRole('dialog', { name: 'Profile' })).toBeInTheDocument()
+    pointer(trigger, 'pointerout', 'pen')
+    act(() => vi.advanceTimersByTime(200))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    vi.useRealTimers()
+  })
+
   it('touch: the pointer never counts as hover; a tap opens and a second tap closes', () => {
     vi.useFakeTimers()
     render(<Card />)

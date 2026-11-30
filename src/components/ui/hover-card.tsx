@@ -4,7 +4,8 @@ import { cn } from '@/lib/utils'
 
 /**
  * Rich preview for people, links and record IDs. Opens on whichever comes
- * first: a mouse hover (after `openDelay`, the same 180ms as Tooltip) or a press (click, tap, Enter).
+ * first: a hover (mouse, or a stylus hovering above the screen like the S Pen; after
+ * `openDelay`, the same 180ms as Tooltip) or a press (click, tap, Enter).
  * Touch has no hover, so mobile is just the press path of the same machine.
  *
  *   closed ──enter──▶ opening ──elapsed──▶ hovered ──leave──▶ closing ──elapsed──▶ closed
@@ -49,9 +50,13 @@ function useHoverCard() {
   return ctx
 }
 
-/** Hover only counts for a real mouse; touch and pen go through the press path. */
-const mouse = (handler: () => void) => (e: React.PointerEvent) => {
-  if (e.pointerType === 'mouse') handler()
+/**
+ * Anything but a finger can hover: mouse, and pens that report hover above the screen
+ * (S Pen, Apple Pencil hover). A finger's pointerenter only fires on contact, so touch
+ * goes through the press path. Same rule as Tooltip.
+ */
+const hover = (handler: () => void) => (e: React.PointerEvent) => {
+  if (e.pointerType !== 'touch') handler()
 }
 
 export interface HoverCardProps {
@@ -90,11 +95,11 @@ export const HoverCardTrigger = React.forwardRef<
       ref={ref}
       onPointerEnter={(e) => {
         onPointerEnter?.(e)
-        mouse(() => send('enter'))(e)
+        hover(() => send('enter'))(e)
       }}
       onPointerLeave={(e) => {
         onPointerLeave?.(e)
-        mouse(() => send('leave'))(e)
+        hover(() => send('leave'))(e)
       }}
       onClick={(e) => {
         onClick?.(e)
@@ -133,11 +138,11 @@ export const HoverCardContent = React.forwardRef<
         }}
         onPointerEnter={(e) => {
           onPointerEnter?.(e)
-          mouse(() => send('enter'))(e)
+          hover(() => send('enter'))(e)
         }}
         onPointerLeave={(e) => {
           onPointerLeave?.(e)
-          mouse(() => send('leave'))(e)
+          hover(() => send('leave'))(e)
         }}
         className={cn(
           'm3-pop z-50 w-72 rounded-2xl bg-surface-floating p-4 text-on-surface shadow-xl ring-1 ring-outline-variant outline-none',
