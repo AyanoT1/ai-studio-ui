@@ -15,6 +15,7 @@ import type { SavedPrompt } from '@/types/studio'
 import { SAVED_PROMPTS } from '@/data/presets'
 import { LIBRARY_SUBNAV, type LibraryCategory } from '@/data/navigation'
 import { SidebarTrigger } from '@/components/Sidebar'
+import { Page } from '@/components/patterns/page'
 
 /* -------------------------------------------------------------------------- */
 /* Stream Realtime View                                                       */
@@ -49,12 +50,12 @@ export const StreamRealtimeView = memo(function StreamRealtimeView() {
     <div className="relative isolate flex h-full flex-col overflow-hidden">
       <HudDecor className="absolute -bottom-24 -right-20 -z-1 w-[520px] text-on-surface-muted/35" />
       <HudDecor className="absolute -left-28 top-16 -z-1 w-[360px] rotate-180 text-on-surface-muted/25" />
-      <header data-ws-band="px-5" className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-5">
-        <div className="flex shrink-0 items-center gap-2.5">
+      <Page.Header>
+        <Page.Leading className="shrink-0">
           <SidebarTrigger />
-          <span className="text-[15px] font-medium whitespace-nowrap text-on-surface">
+          <Page.Title className="whitespace-nowrap">
             Stream<span className="hidden sm:inline"> Realtime</span>
-          </span>
+          </Page.Title>
           <Badge variant={live ? 'success' : 'surface'}>
             <span
               className={cn(
@@ -64,7 +65,7 @@ export const StreamRealtimeView = memo(function StreamRealtimeView() {
             />
             {live ? 'Connected · 112ms RTT' : 'Idle'}
           </Badge>
-        </div>
+        </Page.Leading>
 
         {/* Voices scroll sideways on narrow screens instead of running off the edge. */}
         <div role="radiogroup" aria-label="Voice" className="-mr-5 flex min-w-0 items-center gap-1.5 overflow-x-auto pr-5 [scrollbar-width:none]">
@@ -86,9 +87,10 @@ export const StreamRealtimeView = memo(function StreamRealtimeView() {
             </button>
           ))}
         </div>
-      </header>
+      </Page.Header>
 
-      <div data-ws-band="p-6" className="stagger flex flex-1 flex-col items-center justify-center gap-7 p-6">
+      <Page.Stagger asChild>
+      <Page.Body inset="p-6" className="flex flex-1 flex-col items-center justify-center gap-7">
         {/* Waveform Surface */}
         <div className="topo flex h-52 w-full max-w-xl flex-col items-center justify-center gap-4 rounded-3xl bg-surface-container p-6 [--topo-size:640px]">
           <div className="flex h-24 items-center gap-1.5">
@@ -145,7 +147,8 @@ export const StreamRealtimeView = memo(function StreamRealtimeView() {
           <Icon name={live ? 'stop_circle' : 'play_arrow'} size={20} />
           <span>{live ? 'End live session' : 'Start session'}</span>
         </Button>
-      </div>
+      </Page.Body>
+      </Page.Stagger>
     </div>
   )
 })
@@ -202,19 +205,22 @@ export function BuildView() {
 
   return (
     <div className="flex h-full flex-col">
-      <header data-ws-band="px-5" className="view-header flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
-        <div className="flex items-center gap-2.5">
+      <Page.Header>
+        <Page.Leading>
           <SidebarTrigger />
-          <span className="text-[15px] font-medium text-on-surface">Build</span>
+          <Page.Title>Build</Page.Title>
           <Badge variant="tonal">Live preview</Badge>
-        </div>
-        <Button variant="surface" size="sm" onClick={() => setCode(STARTER_PREVIEW_HTML)}>
-          <Icon name="restart_alt" size={15} />
-          <span>Reset starter</span>
-        </Button>
-      </header>
+        </Page.Leading>
+        <Page.Actions>
+          <Button variant="surface" size="sm" onClick={() => setCode(STARTER_PREVIEW_HTML)}>
+            <Icon name="restart_alt" size={15} />
+            <span>Reset starter</span>
+          </Button>
+        </Page.Actions>
+      </Page.Header>
 
-      <div data-ws-band="0" className="stagger grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-2">
+      <Page.Stagger asChild>
+      <Page.Body inset="none" className="grid flex-1 min-h-0 grid-cols-1 lg:grid-cols-2">
         <div className="flex min-h-0 flex-col border-b border-outline-variant lg:border-b-0 lg:border-r">
           <div className="flex items-center justify-between bg-surface-container/60 px-4 py-2 text-xs text-on-surface-variant">
             <span className="font-mono">index.html</span>
@@ -240,7 +246,8 @@ export function BuildView() {
             className="h-full w-full flex-1 border-0 bg-surface-dim"
           />
         </div>
-      </div>
+      </Page.Body>
+      </Page.Stagger>
     </div>
   )
 }
@@ -281,19 +288,19 @@ export const LibraryView = memo(function LibraryView({
 
   return (
     <div className="flex h-full flex-col">
-      <header data-ws-band="px-5" className="view-header flex h-[52px] shrink-0 items-center justify-between border-b border-outline-variant px-5">
-        <div className="flex items-center gap-2.5">
+      <Page.Header>
+        <Page.Leading>
           <SidebarTrigger />
-          <span className="text-[15px] font-medium text-on-surface">My Library</span>
-        </div>
+          <Page.Title>My Library</Page.Title>
+        </Page.Leading>
         <span className="text-xs text-on-surface-variant">
           {filtered.length} saved prompt{filtered.length === 1 ? '' : 's'}
         </span>
-      </header>
+      </Page.Header>
 
-      <div data-ws-band="p-6" className="relative isolate flex-1 overflow-y-auto p-6">
+      <Page.Body inset="p-6" className="relative isolate flex-1 overflow-y-auto">
         <HudDecor className="absolute bottom-6 right-6 -z-1 hidden w-[380px] text-on-surface-muted/40 md:block" />
-        <div data-ws-center className="mx-auto max-w-4xl space-y-5">
+        <Page.Center className="max-w-4xl space-y-5">
           {/* Search + Category Pills */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex h-10 flex-1 min-w-[220px] items-center gap-2.5 rounded-full bg-surface-container-high px-4">
@@ -327,7 +334,7 @@ export const LibraryView = memo(function LibraryView({
           </div>
 
           {/* Prompt Grid */}
-          <div className="stagger grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Page.Stagger className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {filtered.map((prompt) => (
               <button
                 key={prompt.id}
@@ -360,9 +367,9 @@ export const LibraryView = memo(function LibraryView({
                 </div>
               </button>
             ))}
-          </div>
-        </div>
-      </div>
+          </Page.Stagger>
+        </Page.Center>
+      </Page.Body>
     </div>
   )
 })

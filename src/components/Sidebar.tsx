@@ -17,6 +17,8 @@ import {
 import type { NavSection } from '@/types/studio'
 import { RECENT_PROMPTS, UI_COMPONENT_COUNT } from '@/data/navigation'
 import { PROFILE } from '@/data/profile'
+import { BrandMark, NotifyDot } from '@/components/patterns/brand'
+import { ProfileAvatar } from '@/components/ProfileAvatar'
 import {
   THEME_ICONS,
   THEME_LABELS,
@@ -123,16 +125,6 @@ function TelescopingPillPlate({ plateClass }: { plateClass: string }) {
         />
       </span>
     </span>
-  )
-}
-
-/** Slanted twin-bar brand mark. */
-export function BrandMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
-      <path d="M7 3h6.5L8.5 21H2z" />
-      <path d="M15.5 3H22l-5 18h-6.5z" opacity="0.55" />
-    </svg>
   )
 }
 
@@ -1277,39 +1269,6 @@ export const Sidebar = memo(function Sidebar({
 })
 
 /**
- * Target-style marker for something new or updated.
- * Static ring + center dot share one 14×14 SVG (cx=7, cy=7) so centering is
- * mathematically exact. The expanding pulse ring sits in a separate sibling
- * 14×14 SVG so transform/opacity animate strictly on the GPU compositor with
- * identical center coordinates.
- */
-export function NotifyDot({ className }: { className?: string }) {
-  return (
-    <span
-      role="img"
-      aria-label="Updated"
-      className={cn('relative inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center', className)}
-    >
-      <svg
-        viewBox="0 0 14 14"
-        aria-hidden="true"
-        className="notify-pulse-ring pointer-events-none absolute inset-0 h-3.5 w-3.5 overflow-visible"
-      >
-        <circle cx="7" cy="7" r="5.25" fill="none" stroke="var(--notify-ring)" strokeWidth="1" />
-      </svg>
-      <svg
-        viewBox="0 0 14 14"
-        aria-hidden="true"
-        className="relative h-3.5 w-3.5 overflow-visible filter-(--notify-glow)"
-      >
-        <circle cx="7" cy="7" r="5.25" fill="var(--notify-bg)" stroke="var(--notify-ring)" strokeWidth="1.4" />
-        <circle cx="7" cy="7" r="2.25" fill="var(--notify-core)" />
-      </svg>
-    </span>
-  )
-}
-
-/**
  * Workspace-header sidebar collapse/expand button (shadcn/ui docs & Apple Split
  * View pattern): sits inline with the view title + subtle vertical divider,
  * with a generous 36px desktop / 40px touch target. Reads toggle state from
@@ -1336,17 +1295,3 @@ export const SidebarTrigger = memo(function SidebarTrigger() {
     </span>
   )
 })
-
-/** The signed-in user's avatar (placeholder image until auth exists). */
-export function ProfileAvatar({ size = 28, className }: { size?: number; className?: string }) {
-  return (
-    <img
-      src={PROFILE.avatarUrl}
-      alt=""
-      width={size}
-      height={size}
-      className={cn('shrink-0 rounded-full object-cover ring-2 ring-surface-dim', className)}
-      style={{ width: size, height: size }}
-    />
-  )
-}

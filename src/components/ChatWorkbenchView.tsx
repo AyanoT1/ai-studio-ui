@@ -12,7 +12,8 @@ import { Tooltip } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Badge } from '@/components/ui/badge'
-import { BrandMark } from '@/components/Sidebar'
+import { BrandMark } from '@/components/patterns/brand'
+import { Page } from '@/components/patterns/page'
 import { WorkspaceSheet } from '@/components/WorkspaceSheet'
 import { SidebarTrigger } from '@/components/Sidebar'
 import {
@@ -230,13 +231,13 @@ const ChatComposerDock = memo(function ChatComposerDock({
   )
 
   return (
-    <div data-ws-band="px-4" className="shrink-0 px-4 pb-4 pt-2">
-      <div data-ws-center className="mx-auto max-w-[820px]">
+    <Page.Body inset="px-4" className="shrink-0 pb-4 pt-2">
+      <Page.Center className="max-w-[820px]">
         <Composer.Provider state={composerState} actions={composerActionsObj} meta={composerMeta}>
           {composerTree}
         </Composer.Provider>
-      </div>
-    </div>
+      </Page.Center>
+    </Page.Body>
   )
 })
 
@@ -278,18 +279,10 @@ export const ChatWorkbenchView = memo(function ChatWorkbenchView({
   const [isGenerating, setIsGenerating] = useState(false)
   const [clearInputSeq, setClearInputSeq] = useState(0)
   const [focusSeq, setFocusSeq] = useState(0)
-  const [animateOnMount] = useState(animate)
-  const [entering, setEntering] = useState(animate)
 
   const abortRef = useRef<AbortController | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const lastActionSeqRef = useRef(0)
-
-  useEffect(() => {
-    if (!animateOnMount) return
-    const id = window.setTimeout(() => setEntering(false), 900)
-    return () => window.clearTimeout(id)
-  }, [animateOnMount])
 
   useEffect(() => {
     setChatSnapshot({ promptTitle, systemInstruction, turns, settings })
@@ -645,16 +638,10 @@ export const ChatWorkbenchView = memo(function ChatWorkbenchView({
   return (
     <>
       <WorkspaceSheet isPhone={isPhone} isHybrid={isHybrid}>
-        <div
-          className={cn(
-            'flex h-full min-h-0 flex-col',
-            animateOnMount && 'view-enter',
-            entering && 'is-entering'
-          )}
-        >
+        <Page.Root animateIn={animate}>
           {/* Top Prompt Toolbar */}
-          <header data-ws-band="px-4" className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-4">
-            <div className="flex min-w-0 items-center gap-2">
+          <Page.Header inset="px-4">
+            <Page.Leading className="gap-2">
               <SidebarTrigger />
               {editingTitle ? (
                 <input
@@ -688,9 +675,9 @@ export const ChatWorkbenchView = memo(function ChatWorkbenchView({
                   <span>{apiKey ? 'Live API' : 'Local demo'}</span>
                 </span>
               </Tooltip>
-            </div>
+            </Page.Leading>
 
-            <div className="flex items-center gap-1">
+            <Page.Actions className="gap-1">
               <Button variant="tonal" size="sm" onClick={onOpenCodeDialog}>
                 <Icon name="code" size={16} />
                 <span>Get code</span>
@@ -718,12 +705,12 @@ export const ChatWorkbenchView = memo(function ChatWorkbenchView({
                   <Icon name="tune" size={18} />
                 </Button>
               </Tooltip>
-            </div>
-          </header>
+            </Page.Actions>
+          </Page.Header>
 
           {/* Collapsible System Instructions Bar */}
-          <div data-ws-band="px-4" className="shrink-0 border-b border-outline-variant bg-surface-container-low px-4 py-2">
-            <div data-ws-center className="mx-auto max-w-[820px]">
+          <Page.Body inset="px-4" className="shrink-0 border-b border-outline-variant bg-surface-container-low py-2">
+            <Page.Center className="max-w-[820px]">
               <button
                 type="button"
                 onClick={() => setSystemExpanded((e) => !e)}
@@ -759,12 +746,13 @@ export const ChatWorkbenchView = memo(function ChatWorkbenchView({
                   className="mt-2 w-full resize-none rounded-2xl bg-surface-container-high px-3.5 py-2.5 text-[13px] leading-relaxed text-on-surface placeholder:text-on-surface-muted outline-none focus:ring-2 focus:ring-primary-ink"
                 />
               )}
-            </div>
-          </div>
+            </Page.Center>
+          </Page.Body>
 
           {/* Scrollable Conversation Area */}
-          <div data-ws-band="px-4" className="flex-1 overflow-y-auto px-4 py-5">
-            <div data-ws-center className="stagger mx-auto flex max-w-[820px] flex-col gap-3">
+          <Page.Body inset="px-4" className="flex-1 overflow-y-auto py-5">
+            <Page.Stagger asChild>
+            <Page.Center className="flex max-w-[820px] flex-col gap-3">
               {turns.length === 0 ? (
                 <div className="topo-fade flex flex-col items-center justify-center rounded-3xl py-20 text-center [--topo-origin:50%_45%] [--topo-size:720px]">
                   <HudDecor className="absolute left-1/2 top-1/2 -z-1 w-[640px] max-w-none -translate-x-1/2 -translate-y-1/2 text-on-surface-muted/25" />
@@ -805,8 +793,9 @@ export const ChatWorkbenchView = memo(function ChatWorkbenchView({
                 ))
               )}
               <div ref={bottomRef} />
-            </div>
-          </div>
+            </Page.Center>
+            </Page.Stagger>
+          </Page.Body>
 
           <ChatComposerDock
             attachments={attachments}
@@ -821,7 +810,7 @@ export const ChatWorkbenchView = memo(function ChatWorkbenchView({
             clearInputSeq={clearInputSeq}
             focusSeq={focusSeq}
           />
-        </div>
+        </Page.Root>
       </WorkspaceSheet>
 
       {/* Right Run Settings Inspector */}

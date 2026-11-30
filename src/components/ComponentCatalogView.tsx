@@ -13,6 +13,7 @@ import { EVERYDAY_ITEMS } from '@/components/catalog/everyday-items'
 import { CatalogDemoProvider } from '@/components/catalog/demo-context'
 import { resetDeferredMounts, useViewportWindow } from '@/components/catalog/deferred-mount'
 import { SidebarTrigger } from '@/components/Sidebar'
+import { Page } from '@/components/patterns/page'
 
 type Category = CatalogCategory
 
@@ -188,16 +189,14 @@ export const ComponentCatalogView = memo(function ComponentCatalogView({
     <CatalogDemoProvider theme={theme} onNotify={onNotify} onOpenCommand={onOpenCommand} onToggleTheme={onToggleTheme}>
       <div className="flex h-full min-h-0 flex-col">
         {/* Top Sticky Header */}
-        <header data-ws-band="px-5" className="view-header flex h-[52px] shrink-0 items-center justify-between gap-3 border-b border-outline-variant px-5">
-          <div className="flex items-center gap-2.5">
+        <Page.Header>
+          <Page.Leading>
             <SidebarTrigger />
-            <span className="text-[15px] font-medium tracking-[-0.01em] text-on-surface">
-              UI Catalog
-            </span>
+            <Page.Title>UI Catalog</Page.Title>
             <Badge variant="surface">{UI_COMPONENT_COUNT} primitives</Badge>
-          </div>
+          </Page.Leading>
 
-          <div className="flex items-center gap-2">
+          <Page.Actions>
             <Button variant="surface" size="sm" onClick={onOpenCommand}>
               <Icon name="search" size={15} />
               <span className="hidden sm:inline">Quick jump</span>
@@ -205,12 +204,12 @@ export const ComponentCatalogView = memo(function ComponentCatalogView({
                 Ctrl+K
               </kbd>
             </Button>
-          </div>
-        </header>
+          </Page.Actions>
+        </Page.Header>
 
         {/* Scrollable Catalog Content */}
-        <div data-deferred-root data-ws-band="px-5" className="flex-1 overflow-y-auto px-5 py-6">
-          <div data-ws-center className="mx-auto max-w-6xl space-y-6">
+        <Page.Body data-deferred-root className="flex-1 overflow-y-auto py-6">
+          <Page.Center className="max-w-6xl space-y-6">
             {/* Intro + Filter Bar */}
             <div className="topo-fade -mx-5 -mt-6 flex flex-col gap-4 px-5 pb-1 pt-6 [--topo-size:760px] md:flex-row md:items-end md:justify-between">
               <div className="relative pl-4">
@@ -305,14 +304,14 @@ export const ComponentCatalogView = memo(function ComponentCatalogView({
                 No components match &ldquo;{search}&rdquo;.
               </div>
             ) : (
-              <div className="stagger grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <Page.Stagger className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 {filteredItems.map((item) => (
                   <CatalogCard key={item.id} item={item} ctx={ctx} />
                 ))}
-              </div>
+              </Page.Stagger>
             )}
-          </div>
-        </div>
+          </Page.Center>
+        </Page.Body>
       </div>
     </CatalogDemoProvider>
   )

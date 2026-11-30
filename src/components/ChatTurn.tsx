@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import * as Collapsible from '@radix-ui/react-collapsible'
-import { BrandMark } from '@/components/Sidebar'
+import { BrandMark } from '@/components/patterns/brand'
 import { cn } from '@/lib/utils'
 import { Icon } from '@/components/ui/icon'
 import { Button } from '@/components/ui/button'

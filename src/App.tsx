@@ -1,4 +1,4 @@
-import { memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   CATALOG_SUBNAV,
   LIBRARY_CATEGORY_COUNTS,
@@ -11,7 +11,6 @@ import {
   THEME_ICONS,
   THEME_LABELS,
   nextThemeMode,
-  type Density,
   type ThemeAccent,
   type ThemeMode,
 } from '@/data/theme'
@@ -19,7 +18,9 @@ import { cn } from '@/lib/utils'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
-import { BrandMark, ProfileAvatar, Sidebar, type SidebarSubMenu } from '@/components/Sidebar'
+import { Sidebar, type SidebarSubMenu } from '@/components/Sidebar'
+import { BrandMark } from '@/components/patterns/brand'
+import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { WorkspaceSheet } from '@/components/WorkspaceSheet'
 import { SidebarMorphProvider, SidebarToggleProvider, useSidebarMorphActions } from '@/lib/sidebar-morph'
 import { PROFILE } from '@/data/profile'
@@ -29,29 +30,15 @@ import type { CommandItemSpec } from '@/components/ui/command'
 import type { ToastItem } from '@/components/ui/toast'
 import type { PendingChatAction } from '@/components/chat-store'
 import { lazyNamed } from '@/lib/lazy'
+import { Page, useFirstVisit } from '@/components/patterns/page'
+import { ThemeProvider, usePersistentTheme, useTheme, useThemeActions } from '@/components/patterns/theme'
 import { useOverlay } from '@/lib/use-overlay'
 import type { NavSection, SavedPrompt } from '@/types/studio'
 
 const STORAGE_KEY_API = 'protocol-apds:gemini-api-key'
-const STORAGE_KEY_THEME = 'protocol-apds:theme'
-const STORAGE_KEY_ACCENT = 'protocol-apds:accent'
-const STORAGE_KEY_DENSITY = 'protocol-apds:density'
-
-const THEME_META_COLOR: Record<ThemeMode, string> = {
-  dark: '#0e1011',
-  hybrid: '#272c2e',
-  light: '#e4e6e2',
-}
 
 function readStorage(key: string, legacyKey: string): string | null {
   return localStorage.getItem(key) ?? localStorage.getItem(legacyKey)
-}
-
-function loadAccent(): ThemeAccent {
-  const saved = readStorage(STORAGE_KEY_ACCENT, 'ai-studio-ui:accent')
-  return (saved === 'signal' || saved === 'cobalt') && !ARCHIVED_ACCENTS.includes(saved)
-    ? saved
-    : 'signal'
 }
 
 /*
@@ -94,44 +81,24 @@ function useOpenedOnce(open: boolean) {
 
 const SUBMENU_SECTIONS: NavSection[] = ['catalog', 'library']
 
-const AnimatedView = memo(function AnimatedView({ animate, children }: { animate: boolean; children: ReactNode }) {
-  const [animateOnMount] = useState(animate)
-  const [entering, setEntering] = useState(animate)
-  useEffect(() => {
-    if (!animateOnMount) return
-    const id = window.setTimeout(() => setEntering(false), 900)
-    return () => window.clearTimeout(id)
-  }, [animateOnMount])
-  return (
-    <div
-      className={cn(
-        'flex h-full min-h-0 flex-col',
-        animateOnMount && 'view-enter',
-        entering && 'is-entering'
-      )}
-    >
-      {children}
-    </div>
-  )
-})
-
 export default function App() {
+  const theme = usePersistentTheme({
+    prefix: 'protocol-apds',
+    legacyPrefixes: ['ai-studio-ui'],
+    unavailableAccents: ARCHIVED_ACCENTS,
+  })
   return (
-    <SidebarMorphProvider>
-      <AppShell />
-    </SidebarMorphProvider>
+    <ThemeProvider state={theme.state} actions={theme.actions}>
+      <SidebarMorphProvider>
+        <AppShell />
+      </SidebarMorphProvider>
+    </ThemeProvider>
   )
 }
 
 function AppShell() {
-  const [accent, setAccent] = useState<ThemeAccent>(loadAccent)
-  const [density, setDensity] = useState<Density>(() =>
-    readStorage(STORAGE_KEY_DENSITY, 'ai-studio-ui:density') === 'compact' ? 'compact' : 'comfortable'
-  )
-  const [theme, setTheme] = useState<ThemeMode>(() => {
-    const saved = readStorage(STORAGE_KEY_THEME, 'ai-studio-ui:theme')
-    return saved === 'light' || saved === 'hybrid' || saved === 'dark' ? saved : 'dark'
-  })
+  const { theme, accent, density } = useTheme()
+  const { setTheme, setAccent, setDensity } = useThemeActions()
 
   const isPhone = useMediaQuery(MEDIA.phone)
   const isCompact = useMediaQuery(MEDIA.compact)
@@ -161,11 +128,7 @@ function AppShell() {
   const [navSection, setNavSection] = useState<NavSection>('catalog')
   const activeSectionRef = useRef<NavSection>(activeSection)
   activeSectionRef.current = activeSection
-  const visitedSections = useRef(new Set<NavSection>())
-  const isFirstVisit = !visitedSections.current.has(activeSection)
-  useEffect(() => {
-    visitedSections.current.add(activeSection)
-  }, [activeSection])
+  const isFirstVisit = useFirstVisit(activeSection)
 
   const [sidebarMenu, setSidebarMenu] = useState<NavSection | null>(null)
   const [catalogCategory, setCatalogCategory] = useState<CatalogCategory>('All')
@@ -240,8 +203,8 @@ function AppShell() {
   )
 
   const [toasts, setToasts] = useState<ToastItem[]>([])
-  const toggleTheme = useCallback(() => setTheme((t) => nextThemeMode(t)), [])
-  const selectThemeMode = useCallback((mode: ThemeMode) => setTheme(mode), [])
+  const toggleTheme = useCallback(() => setTheme(nextThemeMode(theme)), [setTheme, theme])
+  const selectThemeMode = useCallback((mode: ThemeMode) => setTheme(mode), [setTheme])
   const openCommand = useCallback(() => sendOverlay({ type: 'open', overlay: 'command' }), [sendOverlay])
 
   // Preload secondary views after first pointer/keyboard intent (never during initial paint).
@@ -292,28 +255,6 @@ function AppShell() {
   const commandOpened = useOpenedOnce(commandOpen)
   const toastsOpened = useOpenedOnce(toasts.length > 0)
 
-  const appliedPalette = useRef<string | null>(null)
-  useLayoutEffect(() => {
-    const root = document.documentElement
-    const palette = `${theme}:${accent}`
-    const swapping = appliedPalette.current !== null && appliedPalette.current !== palette
-    appliedPalette.current = palette
-    if (swapping) root.classList.add('palette-swap')
-    root.classList.toggle('dark', theme === 'dark')
-    root.classList.toggle('hybrid', theme === 'hybrid')
-    root.dataset.accent = accent
-    root.dataset.density = density
-    if (swapping) {
-      void getComputedStyle(root).color
-      root.classList.remove('palette-swap')
-    }
-    const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-    if (metaTheme) metaTheme.content = THEME_META_COLOR[theme]
-    localStorage.setItem(STORAGE_KEY_THEME, theme)
-    localStorage.setItem(STORAGE_KEY_ACCENT, accent)
-    localStorage.setItem(STORAGE_KEY_DENSITY, density)
-  }, [theme, accent, density])
-
   const handleSaveApiKey = useCallback((key: string) => {
     setApiKey(key)
     if (key) localStorage.setItem(STORAGE_KEY_API, key)
@@ -363,10 +304,13 @@ function AppShell() {
   const openApiKeys = useCallback(() => sendOverlay({ type: 'open', overlay: 'apiKey' }), [sendOverlay])
   const openCodeDialog = useCallback(() => sendOverlay({ type: 'open', overlay: 'code' }), [sendOverlay])
   const openSettings = useCallback(() => sendOverlay({ type: 'open', overlay: 'settings' }), [sendOverlay])
-  const selectTheme = useCallback((mode: ThemeMode, nextAccent: ThemeAccent) => {
-    setTheme(mode)
-    setAccent(nextAccent)
-  }, [])
+  const selectTheme = useCallback(
+    (mode: ThemeMode, nextAccent: ThemeAccent) => {
+      setTheme(mode)
+      setAccent(nextAccent)
+    },
+    [setAccent, setTheme]
+  )
   const openApiKeysFromSettings = openApiKeys
 
   const commandItems = useMemo<CommandItemSpec[]>(
@@ -529,7 +473,7 @@ function AppShell() {
           </Suspense>
         ) : (
           <WorkspaceSheet isPhone={isPhone} isHybrid={isHybrid}>
-            <AnimatedView key={activeSection} animate={isFirstVisit}>
+            <Page.Root key={activeSection} animateIn={isFirstVisit}>
               <Suspense fallback={null}>
                 {activeSection === 'catalog' && (
                   <ComponentCatalogView
@@ -551,7 +495,7 @@ function AppShell() {
                   />
                 )}
               </Suspense>
-            </AnimatedView>
+            </Page.Root>
           </WorkspaceSheet>
         )}
 

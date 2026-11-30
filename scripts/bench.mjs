@@ -195,12 +195,15 @@ async function measure(page, cdp, fn, settleMs = 600) {
   }
 }
 
+/** Visible once the catalog (the landing view) has rendered its hero. */
+const CATALOG_READY = 'text=All-Purpose Design System'
+
 const VIEWS = [
   { id: 'chat', query: 'Chat Playground', ready: 'textarea[placeholder="Start typing a prompt..."]' },
   { id: 'stream', query: 'Stream Realtime', ready: 'main header >> text=Stream' },
   { id: 'build', query: 'Build Live', ready: 'main header >> text=Build' },
   { id: 'library', query: 'My Library', ready: 'main header >> text=My Library' },
-  { id: 'catalog', query: 'Component Catalog', ready: 'text=Signal Component System' },
+  { id: 'catalog', query: 'Component Catalog', ready: CATALOG_READY },
 ]
 
 async function gotoView(page, view) {
@@ -255,7 +258,7 @@ async function load(s, base) {
   const t0 = Date.now()
   await s.page.goto(base, { waitUntil: 'load' })
   await s.page.evaluate(() => document.fonts.ready)
-  await s.page.locator('text=Signal Component System').first().waitFor()
+  await s.page.locator(CATALOG_READY).first().waitFor()
   await sleep(1800) // first-visit entrance animations (900ms) + charts
   const wall = Date.now() - t0
   const perf = await s.page.evaluate(() => {
@@ -569,7 +572,7 @@ async function cmdShots() {
       const s = await newSession(browser, url, shot.profile, shot.theme)
       const { page } = s
       await page.goto(url, { waitUntil: 'load' })
-      await page.locator('text=Signal Component System').first().waitFor()
+      await page.locator(CATALOG_READY).first().waitFor()
       await settleForShot(page)
       const snap = (n) => page.screenshot({ path: join(dir, `${shot.name}-${n}.png`), animations: 'disabled', caret: 'hide' })
       await snap('catalog-top')
@@ -706,7 +709,7 @@ async function coverage(base) {
   const fontReqs = []
   page.on('requestfinished', (r) => r.resourceType() === 'font' && fontReqs.push(r.url().split('/').pop().slice(0, 60)))
   await page.goto(base, { waitUntil: 'load' })
-  await page.locator('text=Signal Component System').first().waitFor()
+  await page.locator(CATALOG_READY).first().waitFor()
   await settleForShot(page)
   const { result } = await cdp.send('Profiler.takePreciseCoverage')
   const { ruleUsage } = await cdp.send('CSS.stopRuleUsageTracking')
@@ -768,7 +771,7 @@ async function cmdBundle() {
     const browser = await chromium.launch()
     const s = await newSession(browser, url, 'desktop')
     await s.page.goto(url, { waitUntil: 'load' })
-    await s.page.locator('text=Signal Component System').first().waitFor()
+    await s.page.locator(CATALOG_READY).first().waitFor()
     await settleForShot(s.page)
     const fetched = { total: s.bytes.total, byType: { ...s.bytes.byType } }
     await s.context.close()
@@ -802,7 +805,7 @@ async function cmdProfileTyping() {
     const { server, url } = await serve(d.dir)
     const s = await newSession(browser, url, opts.profiles?.[0] ?? 'desktop')
     await s.page.goto(url, { waitUntil: 'load' })
-    await s.page.locator('text=Signal Component System').first().waitFor()
+    await s.page.locator(CATALOG_READY).first().waitFor()
     await sleep(1500)
     await gotoView(s.page, VIEWS[0])
     await sleep(1200)

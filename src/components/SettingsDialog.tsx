@@ -2,7 +2,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Tooltip } from '@/components/ui/tooltip'
-import { ProfileAvatar } from '@/components/Sidebar'
+import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { cn } from '@/lib/utils'
 import { PROFILE } from '@/data/profile'
 import {
