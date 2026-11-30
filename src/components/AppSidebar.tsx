@@ -144,15 +144,14 @@ export function AppSidebarFooter({ onOpenSettings }: { onOpenSettings: () => voi
 }
 
 export interface AppSidebarProps extends AppSidebarNav {
-  collapsed: boolean
   onNewPrompt: () => void
   onOpenSettings: () => void
 }
 
 /** Desktop/tablet rail. Memoized: the workbench re-renders on every keystroke; the rail has nothing to update. */
-export const AppSidebar = memo(function AppSidebar({ collapsed, onNewPrompt, onOpenSettings, ...nav }: AppSidebarProps) {
+export const AppSidebar = memo(function AppSidebar({ onNewPrompt, onOpenSettings, ...nav }: AppSidebarProps) {
   return (
-    <Sidebar.Root collapsed={collapsed}>
+    <Sidebar.Root>
       <Sidebar.Body>
         <Sidebar.Header>
           <AppSidebarBrand onSelect={() => nav.onSelectSection('chat')} />
@@ -168,13 +167,13 @@ export const AppSidebar = memo(function AppSidebar({ collapsed, onNewPrompt, onO
 })
 
 /** Phone navigation drawer content: same groups, full width, with a close button. */
-export function AppSidebarDrawer({ onClose, onNewPrompt, onOpenSettings, ...nav }: Omit<AppSidebarProps, 'collapsed'> & { onClose: () => void }) {
+export function AppSidebarDrawer({ onNewPrompt, onOpenSettings, ...nav }: AppSidebarProps) {
   return (
     <Sidebar.Root variant="drawer">
       <Sidebar.Body>
         <Sidebar.Header>
           <AppSidebarBrand onSelect={() => nav.onSelectSection('chat')} />
-          <Sidebar.Close onClose={onClose} />
+          <Sidebar.Close />
         </Sidebar.Header>
         <Sidebar.Action icon="add" tooltip="Create new prompt" onSelect={onNewPrompt}>
           Create prompt

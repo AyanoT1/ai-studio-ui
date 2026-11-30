@@ -48,6 +48,7 @@ Reference implementations are `composer.tsx` and `file-upload.tsx` (primitives) 
 
 | Pattern | Parts | What it gives you |
 | --- | --- | --- |
+| `app-shell.tsx` | `AppShell.Provider`, `Root`, `Rail`, `TopBar`, `DrawerTrigger`, `Drawer`, `Main`, `Inspector`, `InspectorClose`, `useAppShell`, `useAppShellActions` | The app frame as regions you arrange; leave out the ones an app doesn't need. Owns the responsive layout (drawer on phones, rail on tablets and desktops), the rail collapse (`Ctrl/Cmd + B`) and its choreography with the workspace sheet, and the inspector (docked on wide screens, a sheet otherwise). Views subscribe to the slice they read, so a collapse doesn't re-render them. |
 | `theme.tsx` | `ThemeProvider`, `useTheme`, `useThemeActions`, `usePersistentTheme` | Applies mode, accent and density to `<html>` (classes, `data-*`, meta theme-color). Persistence is a hook you can swap. |
 | `page.tsx` | `Page.Root`, `Header`, `Leading`, `Title`, `Actions`, `Body`, `Center`, `Stagger`, `useFirstVisit` | A workspace view: header with the signal underline, padded body regions, and first-visit fade and cascade. Insets double as the collapse/expand morph's padding bands. |
 | `sidebar.tsx` | `Sidebar.Root`, `Body`, `Header`, `Brand`, `Close`, `Action`, `Menus`, `Menu`, `SubMenu`, `Item`, `SubItem`, `Back`, `Separator`, `Label`, `Badge`, `Count`, `Dot`, `Chevron`, `Footer`, `FooterDecor`, `ThemeSwitch`, `FooterLink`, `Profile`, `SidebarTrigger` | Rail and phone-drawer navigation. Built in: drill-down sub-menus with an interruptible slide, the active-item glide, the collapse/expand morph with scroll preservation, a scrollable nav with fade masks, and the footer deck animation. |
@@ -166,5 +167,5 @@ CI (`.github/workflows/deploy.yml`) runs tests, the icon check and the build, th
 
 - **Theming (coming soon).** Skins beyond graphite and signal yellow. The token layer already separates roles from colors; the next step is making a full palette swap a supported, documented operation rather than a fork of `index.css`. The archived cobalt accent (`src/styles/archive/cobalt.css`) is the first test case.
 - **Texturing (coming soon).** Terrain contours, the signal stripe and HUD ornaments become an optional, swappable texture layer, so a skin can bring its own surface treatment or none at all.
-- **Patterns layer, continued.** An `AppShell` pattern that owns the sidebar collapse/expand choreography, the workspace sheet and the phone drawer; then `App.tsx` as pure arrangement, with a check that enforces the import boundaries between layers.
+- **Patterns layer, continued.** `App.tsx` as pure arrangement, with a check that enforces the import boundaries between layers; more shell regions (a second rail for Discord-style apps, a bottom tab bar, floating panels).
 - **Replica test.** Recreate an existing app's frontend using only arrangement of existing primitives and patterns, to prove the "no new CSS, no new components" goal.

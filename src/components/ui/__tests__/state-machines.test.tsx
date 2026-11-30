@@ -9,6 +9,7 @@ import { modalLayerTransition, type ModalHolder, type ModalLayer } from '@/compo
 import { FileUpload, useFileUpload } from '@/components/ui/file-upload'
 import { HoverCard, HoverCardContent, HoverCardTrigger, hoverCardTransition, type HoverCardEvent, type HoverCardState } from '@/components/ui/hover-card'
 import { overlayTransition } from '@/lib/use-overlay'
+import { appShellTransition, initialShellState } from '@/components/patterns/app-shell'
 
 describe('App overlay: one at a time, close-then-open', () => {
   it('opening replaces, a stale close is a no-op, toggle closes itself or takes over', () => {
@@ -293,5 +294,32 @@ describe('HoverCard: hover or press, whichever comes first', () => {
     fireEvent.click(trigger)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     vi.useRealTimers()
+  })
+})
+
+describe('AppShell: a rail or a drawer, never both', () => {
+  it('starts each layout at rest: compact collapses the rail and closes the inspector', () => {
+    expect(initialShellState('wide')).toEqual({ layout: 'wide', collapsed: false, inspectorOpen: true })
+    expect(initialShellState('compact')).toEqual({ layout: 'compact', collapsed: true, inspectorOpen: false })
+    expect(initialShellState('narrow')).toEqual({ layout: 'narrow', drawerOpen: false, inspectorOpen: false })
+  })
+
+  it('ignores a drawer on rail layouts and a collapse on phones', () => {
+    const wide = initialShellState('wide')
+    expect(appShellTransition(wide, { type: 'drawer', open: true })).toBe(wide)
+    const phone = initialShellState('narrow')
+    expect(appShellTransition(phone, { type: 'collapse', collapsed: true })).toBe(phone)
+  })
+
+  it('leaving the phone layout drops an open drawer', () => {
+    const open = appShellTransition(initialShellState('narrow'), { type: 'drawer', open: true })
+    expect(open).toMatchObject({ drawerOpen: true })
+    expect(appShellTransition(open, { type: 'layout', layout: 'compact' })).toEqual(initialShellState('compact'))
+  })
+
+  it('returns the same state for no-op events, so subscribers do not re-render', () => {
+    const wide = initialShellState('wide')
+    expect(appShellTransition(wide, { type: 'collapse', collapsed: false })).toBe(wide)
+    expect(appShellTransition(wide, { type: 'layout', layout: 'wide' })).toBe(wide)
   })
 })

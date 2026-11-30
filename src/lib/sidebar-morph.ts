@@ -56,26 +56,6 @@ interface SidebarMorphActionsValue {
 const SidebarMorphStateContext = createContext<SidebarMorphState | null>(null)
 const SidebarMorphActionsContext = createContext<SidebarMorphActionsValue | null>(null)
 
-export interface SidebarToggleContextValue {
-  collapsed: boolean
-  toggle: () => void
-}
-
-const SidebarToggleContext = createContext<SidebarToggleContextValue | null>(null)
-
-export function SidebarToggleProvider({
-  collapsed,
-  toggle,
-  children,
-}: SidebarToggleContextValue & { children: ReactNode }) {
-  const value = useMemo(() => ({ collapsed, toggle }), [collapsed, toggle])
-  return createElement(SidebarToggleContext.Provider, { value }, children)
-}
-
-export function useSidebarToggle(): SidebarToggleContextValue | null {
-  return useContext(SidebarToggleContext)
-}
-
 /**
  * Isolated morph state provider: `morph` state changes (start & 380ms settle) ONLY
  * re-render subscribers of `useSidebarMorphState()` (`Sidebar` and `WorkspaceSheet`),

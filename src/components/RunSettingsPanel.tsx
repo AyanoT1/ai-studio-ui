@@ -1,7 +1,7 @@
 import { memo, useState, useSyncExternalStore } from 'react'
 import * as Collapsible from '@radix-ui/react-collapsible'
 import { MODELS } from '@/data/presets'
-import { cn } from '@/lib/utils'
+import { AppShell } from '@/components/patterns/app-shell'
 import { Icon } from '@/components/ui/icon'
 import { Switch } from '@/components/ui/switch'
 import { Slider } from '@/components/ui/slider'
@@ -29,9 +29,6 @@ interface RunSettingsPanelProps {
   onChange: (patch: Partial<RunSettings>) => void
   onReset: () => void
   baseTokens: number
-  /** Docked beside the canvas (desktop) or inside a sheet (tablet/phone). */
-  variant?: 'docked' | 'sheet'
-  onClose?: () => void
 }
 
 /**
@@ -68,8 +65,6 @@ export const RunSettingsPanel = memo(function RunSettingsPanel({
   onChange,
   onReset,
   baseTokens,
-  variant = 'docked',
-  onClose,
 }: RunSettingsPanelProps) {
   const [advancedOpen, setAdvancedOpen] = useState(false)
   const [schemaOpen, setSchemaOpen] = useState(false)
@@ -91,12 +86,7 @@ export const RunSettingsPanel = memo(function RunSettingsPanel({
   }
 
   return (
-    <aside
-      className={cn(
-        'hybrid-dark flex h-full shrink-0 flex-col text-on-surface select-none',
-        variant === 'docked' ? 'm3-panel-right-in w-[300px] border-l border-outline-variant bg-surface-dim' : 'w-full'
-      )}
-    >
+    <div className="flex min-h-0 flex-1 flex-col select-none">
       {/* Header */}
       <div className="flex h-[52px] shrink-0 items-center justify-between px-4">
         <span className="text-[13.5px] font-medium text-on-surface">Run settings</span>
@@ -106,11 +96,7 @@ export const RunSettingsPanel = memo(function RunSettingsPanel({
               <Icon name="restart_alt" size={17} />
             </Button>
           </Tooltip>
-          {onClose && (
-            <Button variant="ghost" size="icon-sm" onClick={onClose} aria-label="Close run settings">
-              <Icon name="close" size={18} />
-            </Button>
-          )}
+          <AppShell.InspectorClose label="Close run settings" />
         </div>
       </div>
 
@@ -408,6 +394,6 @@ export const RunSettingsPanel = memo(function RunSettingsPanel({
           </DialogContent>
         </Dialog>
       )}
-    </aside>
+    </div>
   )
 })

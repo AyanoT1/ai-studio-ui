@@ -8,22 +8,17 @@ import {
   type ThemeAccent,
   type ThemeMode,
 } from '@/data/theme'
-import { cn } from '@/lib/utils'
 import { TooltipProvider } from '@/components/ui/tooltip'
-import { Button } from '@/components/ui/button'
-import { Icon } from '@/components/ui/icon'
-import { AppSidebar } from '@/components/AppSidebar'
+import { AppSidebar, AppSidebarDrawer } from '@/components/AppSidebar'
 import { BrandMark } from '@/components/patterns/brand'
 import { ProfileAvatar } from '@/components/ProfileAvatar'
-import { WorkspaceSheet } from '@/components/WorkspaceSheet'
-import { SidebarMorphProvider, SidebarToggleProvider, useSidebarMorphActions } from '@/lib/sidebar-morph'
+import { AppShell, useAppShellActions } from '@/components/patterns/app-shell'
 import { PROFILE } from '@/data/profile'
-import { MEDIA, useMediaQuery } from '@/lib/use-media-query'
 import { ComponentCatalogView } from '@/components/ComponentCatalogView'
 import type { CommandItemSpec } from '@/components/ui/command'
 import type { ToastItem } from '@/components/ui/toast'
 import type { PendingChatAction } from '@/components/chat-store'
-import { lazyNamed } from '@/lib/lazy'
+import { lazyNamed, useOpenedOnce } from '@/lib/lazy'
 import { Page, useFirstVisit } from '@/components/patterns/page'
 import { ThemeProvider, usePersistentTheme, useTheme, useThemeActions } from '@/components/patterns/theme'
 import { useOverlay } from '@/lib/use-overlay'
@@ -49,7 +44,6 @@ const ApiKeyDialog = lazyNamed(studioViews, 'ApiKeyDialog')
 const GetCodeDialog = lazyNamed(() => import('@/components/GetCodeDialog'), 'GetCodeDialog')
 const SettingsDialog = lazyNamed(() => import('@/components/SettingsDialog'), 'SettingsDialog')
 const CommandPalette = lazyNamed(() => import('@/components/ui/command'), 'CommandPalette')
-const MobileNavDrawer = lazyNamed(() => import('@/components/MobileNavDrawer'), 'MobileNavDrawer')
 const ToastViewport = lazyNamed(() => import('@/components/ui/toast'), 'ToastViewport')
 
 let preloadedCore = false
@@ -66,13 +60,6 @@ function preloadSecondarySurfaces() {
   void ApiKeyDialog.preload()
 }
 
-/** True from the first time `open` is true; lets a lazy dialog mount on first use and keep its exit animation. */
-function useOpenedOnce(open: boolean) {
-  const [opened, setOpened] = useState(open)
-  if (open && !opened) setOpened(true)
-  return opened || open
-}
-
 const SUBMENU_SECTIONS: NavSection[] = ['catalog', 'library']
 
 export default function App() {
@@ -83,40 +70,24 @@ export default function App() {
   })
   return (
     <ThemeProvider state={theme.state} actions={theme.actions}>
-      <SidebarMorphProvider>
-        <AppShell />
-      </SidebarMorphProvider>
+      <AppShell.Provider>
+        <Workbench />
+      </AppShell.Provider>
     </ThemeProvider>
   )
 }
 
-function AppShell() {
+function Workbench() {
   const { theme, accent, density } = useTheme()
   const { setTheme, setAccent, setDensity } = useThemeActions()
 
-  const isPhone = useMediaQuery(MEDIA.phone)
-  const isCompact = useMediaQuery(MEDIA.compact)
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => window.matchMedia(MEDIA.compact).matches)
-  const sidebarCollapsedRef = useRef(sidebarCollapsed)
-  sidebarCollapsedRef.current = sidebarCollapsed
-  const morphActions = useSidebarMorphActions()
-  const [rightPanelOpen, setRightPanelOpen] = useState(() => !window.matchMedia(MEDIA.compact).matches)
+  const { closeDrawer } = useAppShellActions()
   const overlay = useOverlay()
   const { send: sendOverlay, bind: bindOverlay } = overlay
-  const navOpen = overlay.active === 'nav'
   const settingsOpen = overlay.active === 'settings'
   const commandOpen = overlay.active === 'command'
   const codeDialogOpen = overlay.active === 'code'
   const apiKeyDialogOpen = overlay.active === 'apiKey'
-  useEffect(() => {
-    morphActions?.cancelMorph()
-    setSidebarCollapsed(isCompact)
-    setRightPanelOpen(!isCompact)
-  }, [isCompact, morphActions])
-  useEffect(() => {
-    if (isPhone) morphActions?.cancelMorph()
-    else sendOverlay({ type: 'close', overlay: 'nav' })
-  }, [isPhone, morphActions, sendOverlay])
 
   const [activeSection, setActiveSection] = useState<NavSection>('catalog')
   const [navSection, setNavSection] = useState<NavSection>('catalog')
@@ -169,9 +140,9 @@ function AppShell() {
       setNavSection('catalog')
       setActiveSection('catalog')
       setCatalogCategory(category)
-      sendOverlay({ type: 'close', overlay: 'nav' })
+      closeDrawer()
     },
-    [cancelPendingNav, sendOverlay]
+    [cancelPendingNav, closeDrawer]
   )
   const selectLibraryCategory = useCallback(
     (category: LibraryCategory) => {
@@ -179,9 +150,9 @@ function AppShell() {
       setNavSection('library')
       setActiveSection('library')
       setLibraryCategory(category)
-      sendOverlay({ type: 'close', overlay: 'nav' })
+      closeDrawer()
     },
-    [cancelPendingNav, sendOverlay]
+    [cancelPendingNav, closeDrawer]
   )
 
   const [toasts, setToasts] = useState<ToastItem[]>([])
@@ -229,7 +200,6 @@ function AppShell() {
   }, [sendOverlay])
 
   const [apiKey, setApiKey] = useState(() => readStorage(STORAGE_KEY_API, 'ai-studio-ui:gemini-api-key') ?? '')
-  const navDrawerOpened = useOpenedOnce(navOpen)
   const codeDialogOpened = useOpenedOnce(codeDialogOpen)
   const apiKeyDialogOpened = useOpenedOnce(apiKeyDialogOpen)
   const settingsOpened = useOpenedOnce(settingsOpen)
@@ -257,29 +227,12 @@ function AppShell() {
     [navigate]
   )
 
-  const toggleSidebar = useCallback(() => {
-    const next = !sidebarCollapsedRef.current
-    morphActions?.triggerToggle(next)
-    setSidebarCollapsed(next)
-  }, [morphActions])
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'b' && !isPhone) {
-        e.preventDefault()
-        toggleSidebar()
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [isPhone, toggleSidebar])
-  const closeNav = useCallback(() => sendOverlay({ type: 'close', overlay: 'nav' }), [sendOverlay])
   const navigateFromDrawer = useCallback(
     (section: NavSection) => {
       navigate(section)
-      if (!SUBMENU_SECTIONS.includes(section)) sendOverlay({ type: 'close', overlay: 'nav' })
+      if (!SUBMENU_SECTIONS.includes(section)) closeDrawer()
     },
-    [navigate, sendOverlay]
+    [closeDrawer, navigate]
   )
   const closeSidebarMenu = useCallback(() => setSidebarMenu(null), [])
   const openApiKeys = useCallback(() => sendOverlay({ type: 'open', overlay: 'apiKey' }), [sendOverlay])
@@ -361,38 +314,11 @@ function AppShell() {
     [navigate, notify, openApiKeys, openCodeDialog, theme]
   )
 
-  const isHybrid = theme === 'hybrid'
-
   return (
     <TooltipProvider>
-      <SidebarToggleProvider collapsed={sidebarCollapsed} toggle={toggleSidebar}>
-      <div className={cn('app-shell topo flex h-dvh w-screen overflow-hidden bg-surface-dim text-on-surface', isPhone && 'flex-col')}>
-        {/* Navigation: rail/sidebar on tablet+desktop, lazy drawer on phones */}
-        {isPhone ? (
-          navDrawerOpened && (
-            <Suspense fallback={null}>
-              <MobileNavDrawer
-                open={navOpen}
-                onOpenChange={bindOverlay.nav}
-                onClose={closeNav}
-                onSelectSection={navigateFromDrawer}
-                activeSection={navSection}
-                openMenu={sidebarMenu}
-                onCloseMenu={closeSidebarMenu}
-                catalogCategory={catalogCategory}
-                onSelectCatalogCategory={selectCatalogCategory}
-                libraryCategory={libraryCategory}
-                onSelectLibraryCategory={selectLibraryCategory}
-                onNewPrompt={handleNewPrompt}
-                onOpenApiKeys={openApiKeys}
-                hasApiKey={Boolean(apiKey)}
-                onOpenSettings={openSettings}
-              />
-            </Suspense>
-          )
-        ) : (
+      <AppShell.Root>
+        <AppShell.Rail>
           <AppSidebar
-            collapsed={sidebarCollapsed}
             onSelectSection={navigate}
             activeSection={navSection}
             openMenu={sidebarMenu}
@@ -406,47 +332,48 @@ function AppShell() {
             hasApiKey={Boolean(apiKey)}
             onOpenSettings={openSettings}
           />
-        )}
+        </AppShell.Rail>
 
-        {/* Phone top app bar */}
-        {isPhone && (
-          <header className="hybrid-dark flex h-14 shrink-0 items-center gap-1 px-1.5 pt-[env(safe-area-inset-top)] text-on-surface">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Open navigation"
-              onClick={() => sendOverlay({ type: 'open', overlay: 'nav' })}
-              className="h-[44px] w-[44px]"
-            >
-              <Icon name="menu" size={26} />
-            </Button>
-            <span className="flex min-w-0 flex-1 items-center gap-2">
-              <BrandMark className="h-5 w-5 shrink-0 text-primary-ink" />
-              <span className="type-display truncate text-[14px] uppercase text-on-surface">
-                Protocol<span className="text-on-surface-muted">/</span>APDS
-              </span>
+        <AppShell.Drawer>
+          <AppSidebarDrawer
+            onSelectSection={navigateFromDrawer}
+            activeSection={navSection}
+            openMenu={sidebarMenu}
+            onCloseMenu={closeSidebarMenu}
+            catalogCategory={catalogCategory}
+            onSelectCatalogCategory={selectCatalogCategory}
+            libraryCategory={libraryCategory}
+            onSelectLibraryCategory={selectLibraryCategory}
+            onNewPrompt={handleNewPrompt}
+            onOpenApiKeys={openApiKeys}
+            hasApiKey={Boolean(apiKey)}
+            onOpenSettings={openSettings}
+          />
+        </AppShell.Drawer>
+
+        <AppShell.TopBar>
+          <AppShell.DrawerTrigger />
+          <span className="flex min-w-0 flex-1 items-center gap-2">
+            <BrandMark className="h-5 w-5 shrink-0 text-primary-ink" />
+            <span className="type-display truncate text-[14px] uppercase text-on-surface">
+              Protocol<span className="text-on-surface-muted">/</span>APDS
             </span>
-            <button
-              type="button"
-              aria-label={`${PROFILE.name}, open settings`}
-              onClick={openSettings}
-              className="inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full hover:bg-surface-container-high"
-            >
-              <ProfileAvatar size={32} />
-            </button>
-          </header>
-        )}
+          </span>
+          <button
+            type="button"
+            aria-label={`${PROFILE.name}, open settings`}
+            onClick={openSettings}
+            className="inline-flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full hover:bg-surface-container-high"
+          >
+            <ProfileAvatar size={32} />
+          </button>
+        </AppShell.TopBar>
 
-        {/* Center Elevated Workspace Sheet (+ docked RunSettingsPanel when in Chat) */}
+        {/* Chat brings its own Main + Inspector; the other sections share one Main. */}
         {activeSection === 'chat' ? (
-          <Suspense fallback={<WorkspaceSheet isPhone={isPhone} isHybrid={isHybrid}>{null}</WorkspaceSheet>}>
+          <Suspense fallback={<AppShell.Main />}>
             <ChatWorkbenchView
               apiKey={apiKey}
-              isPhone={isPhone}
-              isHybrid={isHybrid}
-              isCompact={isCompact}
-              rightPanelOpen={rightPanelOpen}
-              onRightPanelOpenChange={setRightPanelOpen}
               onOpenCodeDialog={openCodeDialog}
               onNotify={notify}
               pendingAction={pendingChatAction}
@@ -454,7 +381,7 @@ function AppShell() {
             />
           </Suspense>
         ) : (
-          <WorkspaceSheet isPhone={isPhone} isHybrid={isHybrid}>
+          <AppShell.Main>
             <Page.Root key={activeSection} animateIn={isFirstVisit}>
               <Suspense fallback={null}>
                 {activeSection === 'catalog' && (
@@ -478,7 +405,7 @@ function AppShell() {
                 )}
               </Suspense>
             </Page.Root>
-          </WorkspaceSheet>
+          </AppShell.Main>
         )}
 
         {/* Modals: each mounts on first open (code-split), then stays for its exit animation. */}
@@ -525,8 +452,7 @@ function AppShell() {
             <ToastViewport toasts={toasts} onDismiss={dismissToast} />
           </Suspense>
         )}
-      </div>
-      </SidebarToggleProvider>
+      </AppShell.Root>
     </TooltipProvider>
   )
 }

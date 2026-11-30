@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useState } from 'react'
 
 /**
- * App-level overlays (modal dialogs, palette, nav drawer). At most one is open:
+ * App-level overlays (modal dialogs, palette). At most one is open:
  * the state is a single `Overlay | null`, so "two modals stacked" can't be
  * represented, and opening one closes the current one (close-then-open).
  * Modals outside this union (catalog demos) are kept single by the modal layer
  * in components/ui/modal-layer.tsx.
  */
-export const OVERLAYS = ['nav', 'settings', 'command', 'code', 'apiKey'] as const
+export const OVERLAYS = ['settings', 'command', 'code', 'apiKey'] as const
 export type Overlay = (typeof OVERLAYS)[number]
 
 export type OverlayEvent =

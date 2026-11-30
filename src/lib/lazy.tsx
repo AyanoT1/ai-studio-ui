@@ -34,3 +34,10 @@ export function lazyNamed<M extends Record<K, ComponentType<any>>, K extends key
   LazyNamed.displayName = `Lazy(${name})`
   return Object.assign(memo(LazyNamed), { preload }) as unknown as Preloadable<M[K]>
 }
+
+/** True from the first time `open` is true: a lazy dialog mounts on first use, then stays mounted for its exit animation. */
+export function useOpenedOnce(open: boolean): boolean {
+  const [opened, setOpened] = useState(open)
+  if (open && !opened) setOpened(true)
+  return opened || open
+}

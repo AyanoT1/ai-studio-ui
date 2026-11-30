@@ -14,7 +14,7 @@ import { Icon } from '@/components/ui/icon'
 import { Badge } from '@/components/ui/badge'
 import { BrandMark } from '@/components/patterns/brand'
 import { Page } from '@/components/patterns/page'
-import { WorkspaceSheet } from '@/components/WorkspaceSheet'
+import { AppShell, selectInspectorOpen, useAppShell, useAppShellActions } from '@/components/patterns/app-shell'
 import { SidebarTrigger } from '@/components/patterns/sidebar'
 import {
   Composer,
@@ -23,7 +23,6 @@ import {
   type ComposerContextValue,
   type ComposerDraftStore,
 } from '@/components/ui/composer'
-import { Sheet, SheetContent, SheetHiddenTitle } from '@/components/ui/sheet'
 import { HudDecor } from '@/components/ui/hud-decor'
 import { RunSettingsPanel } from '@/components/RunSettingsPanel'
 import { ChatTurn } from '@/components/ChatTurn'
@@ -243,11 +242,6 @@ const ChatComposerDock = memo(function ChatComposerDock({
 
 interface ChatWorkbenchViewProps {
   apiKey: string
-  isPhone: boolean
-  isHybrid: boolean
-  isCompact: boolean
-  rightPanelOpen: boolean
-  onRightPanelOpenChange: (open: boolean) => void
   onOpenCodeDialog: () => void
   onNotify: (toast: Omit<ToastItem, 'id'>) => void
   pendingAction: PendingChatAction | null
@@ -256,11 +250,6 @@ interface ChatWorkbenchViewProps {
 
 export const ChatWorkbenchView = memo(function ChatWorkbenchView({
   apiKey,
-  isPhone,
-  isHybrid,
-  isCompact,
-  rightPanelOpen,
-  onRightPanelOpenChange,
   onOpenCodeDialog,
   onNotify,
   pendingAction,
@@ -342,7 +331,8 @@ export const ChatWorkbenchView = memo(function ChatWorkbenchView({
   }, [])
 
   const resetSettings = useCallback(() => setSettings(DEFAULT_RUN_SETTINGS), [])
-  const closeRightPanel = useCallback(() => onRightPanelOpenChange(false), [onRightPanelOpenChange])
+  const rightPanelOpen = useAppShell(selectInspectorOpen)
+  const { toggleInspector } = useAppShellActions()
 
   const streamModelResponse = useCallback(
     async (conversationHistory: ChatTurnData[], userPromptText: string) => {
@@ -637,7 +627,7 @@ export const ChatWorkbenchView = memo(function ChatWorkbenchView({
 
   return (
     <>
-      <WorkspaceSheet isPhone={isPhone} isHybrid={isHybrid}>
+      <AppShell.Main>
         <Page.Root animateIn={animate}>
           {/* Top Prompt Toolbar */}
           <Page.Header inset="px-4">
@@ -699,7 +689,7 @@ export const ChatWorkbenchView = memo(function ChatWorkbenchView({
                 <Button
                   variant={rightPanelOpen ? 'surface' : 'ghost'}
                   size="icon"
-                  onClick={() => onRightPanelOpenChange(!rightPanelOpen)}
+                  onClick={toggleInspector}
                   aria-label="Toggle run settings"
                 >
                   <Icon name="tune" size={18} />
@@ -811,32 +801,11 @@ export const ChatWorkbenchView = memo(function ChatWorkbenchView({
             focusSeq={focusSeq}
           />
         </Page.Root>
-      </WorkspaceSheet>
+      </AppShell.Main>
 
-      {/* Right Run Settings Inspector */}
-      {rightPanelOpen && !isCompact && (
-        <RunSettingsPanel
-          settings={settings}
-          onChange={updateSettings}
-          onReset={resetSettings}
-          baseTokens={baseTokens}
-        />
-      )}
-      {isCompact && rightPanelOpen && (
-        <Sheet open={rightPanelOpen} onOpenChange={onRightPanelOpenChange}>
-          <SheetContent side="right" hideClose className="hybrid-dark w-[min(92vw,360px)] bg-surface-dim text-on-surface">
-            <SheetHiddenTitle>Run settings</SheetHiddenTitle>
-            <RunSettingsPanel
-              variant="sheet"
-              settings={settings}
-              onChange={updateSettings}
-              onReset={resetSettings}
-              baseTokens={baseTokens}
-              onClose={closeRightPanel}
-            />
-          </SheetContent>
-        </Sheet>
-      )}
+      <AppShell.Inspector label="Run settings">
+        <RunSettingsPanel settings={settings} onChange={updateSettings} onReset={resetSettings} baseTokens={baseTokens} />
+      </AppShell.Inspector>
     </>
   )
 })

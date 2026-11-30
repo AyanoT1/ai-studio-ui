@@ -9,12 +9,12 @@ import {
   SIDEBAR_EXPANDED_W,
   useSidebarMorphActions,
   useSidebarMorphState,
-  useSidebarToggle,
   type MorphParticipant,
   type SidebarMorphState,
 } from '@/lib/sidebar-morph'
 import { THEME_ICONS, THEME_LABELS, THEME_OPTIONS, nextThemeMode } from '@/data/theme'
 import { useTheme, useThemeActions } from './theme'
+import { selectCollapsed, useOptionalAppShell, useOptionalAppShellActions, useShellCollapsed } from './app-shell'
 
 /**
  * App sidebar as composable parts. Order, separators, labels, badges and
@@ -22,7 +22,7 @@ import { useTheme, useThemeActions } from './theme'
  * scroll that survives the morph, shared-element footer icons) lives in the
  * parts, so any arrangement gets it.
  *
- *   <Sidebar.Root collapsed={collapsed}>
+ *   <Sidebar.Root>   // inside AppShell.Rail it follows the shell's collapse
  *     <Sidebar.Body>
  *       <Sidebar.Header><Sidebar.Brand label="Acme" mark={<Logo />}>Acme</Sidebar.Brand></Sidebar.Header>
  *       <Sidebar.Action icon="add" onSelect={create}>New</Sidebar.Action>
@@ -166,15 +166,17 @@ interface SidebarReadPlan {
 }
 
 export interface SidebarRootProps {
+  /** Defaults to the shell's collapse state inside `AppShell`; pass it to drive a standalone rail. */
   collapsed?: boolean
   /** `rail`: desktop/tablet column that collapses to icons. `drawer`: full-width inside a phone nav sheet. */
   variant?: 'rail' | 'drawer'
   children: React.ReactNode
 }
 
-function SidebarRoot({ collapsed: collapsedProp = false, variant = 'rail', children }: SidebarRootProps) {
+function SidebarRoot({ collapsed: collapsedProp, variant = 'rail', children }: SidebarRootProps) {
   const drawer = variant === 'drawer'
-  const collapsed = drawer ? false : collapsedProp
+  const shellCollapsed = useShellCollapsed()
+  const collapsed = drawer ? false : (collapsedProp ?? shellCollapsed ?? false)
   const morphState = useSidebarMorphState()
   const morphActions = useSidebarMorphActions()
   const morphing = Boolean(morphState && !drawer)
@@ -576,13 +578,15 @@ function SidebarBrandMuted({ children }: { children: React.ReactNode }) {
   return <span className="text-on-surface-muted">{children}</span>
 }
 
-/** Close button for the drawer header. */
-function SidebarClose({ onClose, label = 'Close navigation' }: { onClose: () => void; label?: string }) {
+/** Close button for the drawer header. Inside `AppShell.Drawer` it closes the drawer by default. */
+function SidebarClose({ onClose, label = 'Close navigation' }: { onClose?: () => void; label?: string }) {
+  const shell = useOptionalAppShellActions()
+  const close = onClose ?? shell?.closeDrawer
   return (
     <Tooltip content={label} side="right">
       <button
         type="button"
-        onClick={onClose}
+        onClick={close}
         aria-label={label}
         className="relative z-10 ml-auto mr-1 inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-on-surface-variant transition-colors duration-100 hover:bg-surface-container-high hover:text-on-surface"
       >
@@ -1345,9 +1349,9 @@ function SidebarProfile({ name, role, avatar, onOpenSettings }: SidebarProfilePr
  * context so toggling never re-renders memoized workspace views.
  */
 export const SidebarTrigger = React.memo(function SidebarTrigger() {
-  const ctx = useSidebarToggle()
-  if (!ctx) return null
-  const { collapsed, toggle } = ctx
+  const collapsed = useOptionalAppShell(selectCollapsed, false)
+  const { toggleCollapsed: toggle } = useOptionalAppShellActions() ?? {}
+  if (!toggle) return null
   return (
     <span className="hidden sm:inline-flex items-center gap-2 -ml-1.5 shrink-0">
       <Tooltip content={collapsed ? 'Expand sidebar (Ctrl+B)' : 'Collapse sidebar (Ctrl+B)'} side="bottom">
