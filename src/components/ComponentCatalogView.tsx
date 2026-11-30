@@ -12,7 +12,7 @@ import { TIER1_ITEMS, type CatalogItem, type CatalogItemContext } from '@/compon
 import { EVERYDAY_ITEMS } from '@/components/catalog/everyday-items'
 import { CatalogDemoProvider } from '@/components/catalog/demo-context'
 import { resetDeferredMounts, useViewportWindow } from '@/components/catalog/deferred-mount'
-import { SidebarTrigger } from '@/components/Sidebar'
+import { SidebarTrigger } from '@/components/patterns/sidebar'
 import { Page } from '@/components/patterns/page'
 
 type Category = CatalogCategory

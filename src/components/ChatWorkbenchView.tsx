@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge'
 import { BrandMark } from '@/components/patterns/brand'
 import { Page } from '@/components/patterns/page'
 import { WorkspaceSheet } from '@/components/WorkspaceSheet'
-import { SidebarTrigger } from '@/components/Sidebar'
+import { SidebarTrigger } from '@/components/patterns/sidebar'
 import {
   Composer,
   createComposerDraftStore,

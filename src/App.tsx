@@ -1,11 +1,5 @@
 import { startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  CATALOG_SUBNAV,
-  LIBRARY_CATEGORY_COUNTS,
-  LIBRARY_SUBNAV,
-  type CatalogCategory,
-  type LibraryCategory,
-} from '@/data/navigation'
+import type { CatalogCategory, LibraryCategory } from '@/data/navigation'
 import {
   ARCHIVED_ACCENTS,
   THEME_ICONS,
@@ -18,7 +12,7 @@ import { cn } from '@/lib/utils'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
-import { Sidebar, type SidebarSubMenu } from '@/components/Sidebar'
+import { AppSidebar } from '@/components/AppSidebar'
 import { BrandMark } from '@/components/patterns/brand'
 import { ProfileAvatar } from '@/components/ProfileAvatar'
 import { WorkspaceSheet } from '@/components/WorkspaceSheet'
@@ -169,42 +163,29 @@ function AppShell() {
     [cancelPendingNav]
   )
 
-  const subMenus = useMemo<Partial<Record<NavSection, SidebarSubMenu>>>(
-    () => ({
-      catalog: {
-        title: 'UI Catalog',
-        items: CATALOG_SUBNAV,
-        activeId: catalogCategory,
-        onSelect: (id) => {
-          cancelPendingNav()
-          setNavSection('catalog')
-          setActiveSection('catalog')
-          setCatalogCategory(id as CatalogCategory)
-          sendOverlay({ type: 'close', overlay: 'nav' })
-        },
-      },
-      library: {
-        title: 'My Library',
-        items: LIBRARY_SUBNAV.map((item) => ({
-          ...item,
-          count: LIBRARY_CATEGORY_COUNTS[item.id],
-        })),
-        activeId: libraryCategory,
-        onSelect: (id) => {
-          cancelPendingNav()
-          setNavSection('library')
-          setActiveSection('library')
-          setLibraryCategory(id as LibraryCategory)
-          sendOverlay({ type: 'close', overlay: 'nav' })
-        },
-      },
-    }),
-    [cancelPendingNav, catalogCategory, libraryCategory, sendOverlay]
+  const selectCatalogCategory = useCallback(
+    (category: CatalogCategory) => {
+      cancelPendingNav()
+      setNavSection('catalog')
+      setActiveSection('catalog')
+      setCatalogCategory(category)
+      sendOverlay({ type: 'close', overlay: 'nav' })
+    },
+    [cancelPendingNav, sendOverlay]
+  )
+  const selectLibraryCategory = useCallback(
+    (category: LibraryCategory) => {
+      cancelPendingNav()
+      setNavSection('library')
+      setActiveSection('library')
+      setLibraryCategory(category)
+      sendOverlay({ type: 'close', overlay: 'nav' })
+    },
+    [cancelPendingNav, sendOverlay]
   )
 
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const toggleTheme = useCallback(() => setTheme(nextThemeMode(theme)), [setTheme, theme])
-  const selectThemeMode = useCallback((mode: ThemeMode) => setTheme(mode), [setTheme])
   const openCommand = useCallback(() => sendOverlay({ type: 'open', overlay: 'command' }), [sendOverlay])
 
   // Preload secondary views after first pointer/keyboard intent (never during initial paint).
@@ -396,33 +377,34 @@ function AppShell() {
                 onClose={closeNav}
                 onSelectSection={navigateFromDrawer}
                 activeSection={navSection}
-                subMenus={subMenus}
                 openMenu={sidebarMenu}
                 onCloseMenu={closeSidebarMenu}
+                catalogCategory={catalogCategory}
+                onSelectCatalogCategory={selectCatalogCategory}
+                libraryCategory={libraryCategory}
+                onSelectLibraryCategory={selectLibraryCategory}
                 onNewPrompt={handleNewPrompt}
                 onOpenApiKeys={openApiKeys}
                 hasApiKey={Boolean(apiKey)}
                 onOpenSettings={openSettings}
-                theme={theme}
-                onSelectTheme={selectThemeMode}
               />
             </Suspense>
           )
         ) : (
-          <Sidebar
+          <AppSidebar
             collapsed={sidebarCollapsed}
-            onToggleCollapse={toggleSidebar}
             onSelectSection={navigate}
             activeSection={navSection}
-            subMenus={subMenus}
             openMenu={sidebarMenu}
             onCloseMenu={closeSidebarMenu}
+            catalogCategory={catalogCategory}
+            onSelectCatalogCategory={selectCatalogCategory}
+            libraryCategory={libraryCategory}
+            onSelectLibraryCategory={selectLibraryCategory}
             onNewPrompt={handleNewPrompt}
             onOpenApiKeys={openApiKeys}
             hasApiKey={Boolean(apiKey)}
             onOpenSettings={openSettings}
-            theme={theme}
-            onSelectTheme={selectThemeMode}
           />
         )}
 

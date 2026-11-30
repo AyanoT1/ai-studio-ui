@@ -14,7 +14,7 @@ import {
 import type { SavedPrompt } from '@/types/studio'
 import { SAVED_PROMPTS } from '@/data/presets'
 import { LIBRARY_SUBNAV, type LibraryCategory } from '@/data/navigation'
-import { SidebarTrigger } from '@/components/Sidebar'
+import { SidebarTrigger } from '@/components/patterns/sidebar'
 import { Page } from '@/components/patterns/page'
 
 /* -------------------------------------------------------------------------- */
